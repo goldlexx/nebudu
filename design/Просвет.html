@@ -1,0 +1,799 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Просвет</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,300..600&family=Golos+Text:wght@400..700&display=swap">
+<style>
+/* Layout: asymmetric editorial page. One motif repeats: a window-shaped arch that fills with light as days pass. */
+:root{
+  --font-display:'Literata',Georgia,'Times New Roman',serif;
+  --font-body:'Golos Text',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --ground:#ECEEE8; --surface:#F7F8F3; --sunken:#E0E5DC;
+  --ink:#1B2529; --ink-2:#4B585D; --line:#C6CEC3;
+  --moss:#2F6B57; --dusk:#4B4F9A; --light:#F0B445;
+  --night:#1B2529; --on-night:#ECEFE8; --on-night-2:#A9B6B2;
+  --accent:var(--moss); --on-accent:#FFFFFF;
+  --r-s:10px; --r-m:18px; --r-l:28px;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --ground:#12191C; --surface:#1A2327; --sunken:#0E1417;
+    --ink:#EBEFE8; --ink-2:#A3AFAC; --line:#2E3A3E;
+    --moss:#72C7A5; --dusk:#A2A7F2; --light:#F2B84B;
+    --night:#0B1114; --on-night:#EBEFE8; --on-night-2:#9AA8A4;
+    --on-accent:#0F1518; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --ground:#12191C; --surface:#1A2327; --sunken:#0E1417;
+  --ink:#EBEFE8; --ink-2:#A3AFAC; --line:#2E3A3E;
+  --moss:#72C7A5; --dusk:#A2A7F2; --light:#F2B84B;
+  --night:#0B1114; --on-night:#EBEFE8; --on-night-2:#9AA8A4;
+  --on-accent:#0F1518; color-scheme:dark;
+}
+:root[data-product="drink"]{--accent:var(--dusk)}
+
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0; background:var(--ground); color:var(--ink);
+  font:400 1rem/1.6 var(--font-body); -webkit-text-size-adjust:100%;
+  padding-block:0;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+}
+.wrap{max-width:1200px;margin-inline:auto}
+h1,h2,h3{font-family:var(--font-display);font-weight:400;letter-spacing:-.015em;line-height:1.1;text-wrap:balance;margin:0}
+h2{font-size:clamp(2rem,4.4vw,3.35rem);font-weight:350;letter-spacing:-.02em}
+h3{font-size:1.375rem;font-weight:450}
+p{margin:0}
+a{color:inherit}
+button,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px;border-radius:8px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* the arch */
+.arch{
+  --w:96px; --p:.5;
+  position:relative; flex:none; overflow:hidden;
+  width:var(--w); height:calc(var(--w)*1.45);
+  border:2px solid var(--ink);
+  border-radius:calc(var(--w)/2) calc(var(--w)/2) 12px 12px;
+  background:color-mix(in srgb,var(--light) 16%,transparent);
+}
+.arch>i{position:absolute;left:0;right:0;bottom:0;height:calc(var(--p)*100%);background:var(--light);transition:height .8s cubic-bezier(.2,.7,.2,1)}
+.arch--logo{--w:20px;border-width:2px}
+.arch--logo>i{transition:none}
+
+/* header */
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px 20px;flex-wrap:wrap;padding-block:20px}
+.brand{display:inline-flex;align-items:center;gap:12px;text-decoration:none}
+.brand-name{font-family:var(--font-display);font-size:1.65rem;font-weight:500;letter-spacing:-.025em}
+.nav{display:flex;gap:2px;max-width:100%;overflow-x:auto;scrollbar-width:none}
+.nav::-webkit-scrollbar{display:none}
+.nav a{padding:10px 14px;border-radius:999px;text-decoration:none;color:var(--ink-2);font-size:.9375rem;white-space:nowrap}
+.nav a:hover{background:var(--sunken);color:var(--ink)}
+
+/* buttons, chips */
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:0 24px;border-radius:999px;border:1.5px solid var(--ink);font-weight:600;text-decoration:none;cursor:pointer;background:transparent;transition:transform .15s,background .15s}
+.btn:active{transform:translateY(1px)}
+.btn-primary{background:var(--ink);color:var(--ground)}
+.btn-primary:hover{background:color-mix(in srgb,var(--ink) 88%,var(--accent))}
+.btn-ghost:hover{background:var(--sunken)}
+.btn-accent{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn-light{background:var(--light);border-color:var(--light);color:#1B2529}
+.btn-line-night{border-color:var(--on-night-2);color:var(--on-night)}
+.chip{display:inline-flex;align-items:center;min-height:28px;padding:0 12px;border-radius:999px;background:var(--sunken);font-size:.8125rem;color:var(--ink-2);font-weight:500}
+.seg{display:inline-flex;gap:2px;padding:4px;border-radius:999px;background:var(--sunken)}
+.seg button{min-height:44px;padding:0 18px;border:0;border-radius:999px;background:transparent;font-weight:600;letter-spacing:.02em;cursor:pointer;color:var(--ink-2)}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-l);padding:clamp(18px,3vw,28px)}
+
+/* hero */
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(28px,5vw,72px);align-items:center;padding-block:clamp(20px,4vw,56px) clamp(56px,8vw,104px)}
+.hero h1{font-size:clamp(2.6rem,6.3vw,5.1rem);font-weight:300;line-height:1.02;letter-spacing:-.03em}
+.lead{font-size:clamp(1.0625rem,1.6vw,1.25rem);color:var(--ink-2);max-width:34rem;line-height:1.55}
+.hero-copy{display:grid;gap:clamp(18px,2.5vw,28px);justify-items:start;min-width:0}
+.cta-row{display:flex;flex-wrap:wrap;gap:12px}
+.fine{font-size:.9rem;color:var(--ink-2)}
+
+/* tracker card */
+.tracker{display:grid;gap:22px;min-width:0;box-shadow:0 28px 48px -32px color-mix(in srgb,var(--ink) 40%,transparent)}
+.tr-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.tr-body{display:flex;align-items:flex-end;gap:clamp(16px,3vw,28px)}
+.tr-body .arch{--w:clamp(84px,13vw,108px)}
+.tr-main{min-width:0;display:grid;gap:2px}
+.tr-label{color:var(--ink-2);font-weight:500}
+.tr-days{font-family:var(--font-display);font-size:clamp(3.6rem,9vw,5.6rem);font-weight:300;line-height:.95;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.tr-days small{font-size:1.25rem;font-weight:400;letter-spacing:0;color:var(--ink-2);margin-left:6px}
+.tr-clock{font-variant-numeric:tabular-nums;color:var(--ink-2);font-size:1.0625rem;letter-spacing:.02em}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:16px;margin:0;padding-top:20px;border-top:1px solid var(--line)}
+.stats dt{font-size:.8125rem;color:var(--ink-2)}
+.stats dd{margin:2px 0 0;font-family:var(--font-display);font-size:1.3rem;font-weight:450;line-height:1.2;font-variant-numeric:tabular-nums}
+.chips-row{display:flex;flex-wrap:wrap;gap:8px}
+.pill{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:transparent;cursor:pointer;font-size:.9375rem}
+.pill:hover{background:var(--sunken)}
+.pill[aria-pressed="true"]{background:var(--ink);color:var(--ground);border-color:var(--ink)}
+.tune summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+.tune-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding-top:8px}
+.field{display:grid;gap:6px;font-size:.875rem;color:var(--ink-2);min-width:0}
+.field input,.field textarea{width:100%;min-height:46px;padding:10px 14px;border-radius:var(--r-s);border:1px solid var(--line);background:var(--ground);color:var(--ink)}
+.field textarea{min-height:96px;resize:vertical;line-height:1.5}
+html[data-product="smoke"] .only-drink,html[data-product="drink"] .only-smoke{display:none}
+.note{font-size:.8125rem;color:var(--ink-2);line-height:1.5}
+</style>
+<style>
+/* sections */
+.sec{padding-block:clamp(52px,8vw,112px)}
+.sec-head{display:grid;gap:16px;max-width:44rem;margin-bottom:clamp(28px,5vw,52px)}
+.sec-head .lead{max-width:38rem}
+
+/* products */
+.prods{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.prod{display:flex;flex-direction:column;gap:22px;min-width:0;padding:clamp(22px,3.5vw,40px);border-radius:var(--r-l)}
+.prod--smoke{background:color-mix(in srgb,var(--moss) 15%,var(--surface))}
+.prod--drink{background:color-mix(in srgb,var(--dusk) 15%,var(--surface))}
+.prod-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.prod-name{font-family:var(--font-display);font-size:clamp(2rem,4vw,2.9rem);font-weight:450;letter-spacing:-.02em;line-height:1}
+.prod--smoke .prod-name{color:var(--moss)}
+.prod--drink .prod-name{color:var(--dusk)}
+.badge{display:inline-flex;align-items:center;min-height:30px;padding:0 12px;border-radius:999px;font-size:.8125rem;font-weight:600;border:1.5px solid currentColor}
+.prod--smoke .badge{color:var(--moss)}
+.prod--drink .badge{color:var(--dusk)}
+.ticks{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.ticks li{display:flex;gap:14px;align-items:baseline}
+.ticks li::before{content:"";flex:none;width:10px;height:14px;border-radius:5px 5px 2px 2px;background:var(--light);box-shadow:inset 0 0 0 1.5px var(--ink);transform:translateY(2px)}
+.prod-foot{margin-top:auto;padding-top:18px;border-top:1px solid color-mix(in srgb,var(--ink) 18%,transparent);font-size:.9375rem;color:var(--ink-2)}
+.week{display:flex;gap:8px}
+.week i{flex:1;height:34px;border-radius:12px 12px 4px 4px;background:color-mix(in srgb,var(--dusk) 22%,transparent)}
+.week i.on{background:var(--dusk)}
+.index{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0 32px;margin:clamp(36px,5vw,64px) 0 0;padding:0;list-style:none}
+.index li{border-top:1px solid var(--line);padding-block:16px}
+.index a{display:grid;gap:4px;text-decoration:none}
+.index strong{font-family:var(--font-display);font-size:1.2rem;font-weight:450}
+.index span{color:var(--ink-2);font-size:.9375rem}
+.index a:hover strong{text-decoration:underline;text-underline-offset:4px}
+
+/* recovery */
+.rec{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(24px,5vw,72px);align-items:start}
+.rec-panel{display:grid;gap:22px;min-width:0}
+.rec-time{font-family:var(--font-display);font-size:clamp(3rem,7vw,5rem);font-weight:300;letter-spacing:-.03em;line-height:1}
+.rec-now{min-height:5.5em;font-size:1.125rem;line-height:1.55;max-width:28rem}
+input[type=range]{width:100%;height:44px;accent-color:var(--accent);cursor:pointer;margin:0}
+.rec-list{list-style:none;margin:0;padding:0;display:grid}
+.rec-item{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 18px;width:100%;text-align:left;padding:16px 4px;border:0;border-top:1px solid var(--line);background:transparent;cursor:pointer;opacity:.55}
+.rec-item .arch{--w:18px;grid-row:span 2;align-self:start;margin-top:4px}
+.rec-item .arch>i{height:0}
+.rec-item b{font-family:var(--font-display);font-size:1.25rem;font-weight:450}
+.rec-item span{color:var(--ink-2);font-size:.9375rem;line-height:1.5}
+.rec-item.is-passed{opacity:1}
+.rec-item.is-passed .arch>i{height:100%}
+.rec-item.is-current{opacity:1;background:var(--surface)}
+.rec-item.is-current b{color:var(--accent)}
+.caveat{margin-top:clamp(24px,4vw,40px);max-width:44rem;color:var(--ink-2);font-size:.9375rem;line-height:1.6;padding-left:16px;border-left:3px solid var(--light)}
+.warn{margin-top:14px;padding:14px 16px;border-radius:var(--r-m);background:color-mix(in srgb,var(--light) 22%,var(--surface));color:var(--ink);font-size:.9375rem;line-height:1.55}
+
+/* diary */
+.diary{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:clamp(24px,5vw,64px);align-items:start}
+.form{display:grid;gap:18px}
+.form fieldset{border:0;margin:0;padding:0;display:grid;gap:10px}
+.form legend{font-weight:600;padding:0;margin-bottom:6px}
+.opt{position:relative;display:block}
+.opt input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.opt span{display:flex;align-items:center;gap:12px;min-height:50px;padding:0 16px;border:1.5px solid var(--line);border-radius:var(--r-m);background:var(--ground)}
+.opt span::before{content:"";width:16px;height:16px;border-radius:50%;border:2px solid var(--ink-2)}
+.opt input:checked+span{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--surface))}
+.opt input:checked+span::before{background:var(--accent);border-color:var(--accent);box-shadow:inset 0 0 0 3px var(--surface)}
+.opt input:focus-visible+span{outline:3px solid var(--accent);outline-offset:2px}
+.cal-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.cal .wd{font-size:.75rem;color:var(--ink-2);text-align:center;padding-bottom:4px}
+.day{aspect-ratio:1;min-height:40px;border-radius:12px;border:1.5px solid transparent;background:var(--sunken);font-size:.8125rem;cursor:pointer;font-variant-numeric:tabular-nums}
+.day.ok{background:var(--accent);color:var(--on-accent)}
+.day.hard{background:color-mix(in srgb,var(--accent) 30%,var(--surface))}
+.day.slip{background:transparent;border:1.5px dashed var(--ink-2)}
+.day.none{background:transparent;border:1.5px dotted var(--line);color:var(--ink-2)}
+.day.is-sel{outline:3px solid var(--ink);outline-offset:2px}
+.blank{visibility:hidden}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;margin:16px 0 0;padding:0;list-style:none;font-size:.8125rem;color:var(--ink-2)}
+.legend li{display:flex;align-items:center;gap:8px}
+.legend i{width:16px;height:16px;border-radius:5px;background:var(--sunken);border:1.5px solid transparent}
+.legend .ok{background:var(--accent)}
+.legend .hard{background:color-mix(in srgb,var(--accent) 30%,var(--surface))}
+.legend .slip{background:transparent;border:1.5px dashed var(--ink-2)}
+.dayinfo{margin-top:16px;padding:16px 18px;border-radius:var(--r-m);background:var(--surface);border:1px solid var(--line);min-height:92px;display:grid;gap:4px;align-content:start}
+.dayinfo strong{font-family:var(--font-display);font-size:1.125rem;font-weight:450}
+
+/* achievements */
+.ach{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:20px 12px;list-style:none;margin:0;padding:0}
+.ach li{display:grid;justify-items:center;gap:10px;text-align:center}
+.ach .arch{--w:64px}
+.ach .arch>i{height:0;transition:none}
+.ach .is-on .arch>i{height:100%}
+.ach .is-off .arch{border-style:dashed;border-color:var(--ink-2)}
+.ach .is-off{color:var(--ink-2)}
+.ach b{font-family:var(--font-display);font-weight:450;font-size:1.0625rem;line-height:1.2}
+.ach small{display:block;font-size:.8125rem;color:var(--ink-2)}
+</style>
+<style>
+/* craving support: the one dark, quiet moment */
+.night{background:var(--night);color:var(--on-night);border-radius:var(--r-l);padding:clamp(24px,5vw,64px);display:grid;gap:clamp(28px,5vw,56px)}
+.night h2{color:var(--on-night)}
+.night .lead{color:var(--on-night-2)}
+.night-top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.9fr);gap:clamp(24px,5vw,64px);align-items:center}
+.night-copy{display:grid;gap:20px;justify-items:start;min-width:0}
+.breath-wrap{display:grid;justify-items:center;gap:18px}
+.breath-stage{position:relative;width:min(100%,320px);aspect-ratio:1;display:grid;place-items:center}
+.breath-ring{position:absolute;inset:0;border-radius:50%;border:1.5px dashed color-mix(in srgb,var(--on-night) 35%,transparent)}
+.breath{width:62%;aspect-ratio:1;border-radius:50%;background:var(--light);transform:scale(.62);transition-property:transform;transition-timing-function:ease-in-out;transition-duration:6s}
+.breath.is-in{transform:scale(1)}
+.breath-text{position:absolute;color:#1B2529;font-family:var(--font-display);font-size:1.6rem;font-weight:450;text-align:center;line-height:1.1;pointer-events:none}
+.breath-meta{color:var(--on-night-2);font-size:.9375rem;min-height:1.5em;font-variant-numeric:tabular-nums}
+.steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;counter-reset:s}
+.steps>li{counter-increment:s;display:grid;gap:12px;align-content:start;padding:20px;border-radius:var(--r-m);border:1px solid color-mix(in srgb,var(--on-night) 22%,transparent);min-width:0}
+.steps h3{color:var(--on-night);font-size:1.25rem;display:flex;gap:10px;align-items:baseline}
+.steps h3::before{content:counter(s);font-family:var(--font-body);font-size:.875rem;font-weight:600;color:var(--light)}
+.steps p{color:var(--on-night-2);font-size:.9375rem;line-height:1.55}
+.wait-clock{font-family:var(--font-display);font-size:2.4rem;font-weight:300;font-variant-numeric:tabular-nums;color:var(--on-night)}
+.reasons{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.reasons li{padding:10px 14px;border-radius:12px;background:color-mix(in srgb,var(--on-night) 9%,transparent);font-size:.9375rem;line-height:1.45;overflow-wrap:anywhere}
+.reason-form{display:flex;gap:8px}
+.reason-form input{flex:1;min-width:0;min-height:46px;padding:0 14px;border-radius:12px;border:1px solid color-mix(in srgb,var(--on-night) 30%,transparent);background:transparent;color:var(--on-night)}
+.reason-form input::placeholder{color:var(--on-night-2)}
+.reason-form .btn{min-height:46px;padding:0 18px}
+.night :focus-visible{outline-color:var(--light)}
+.sos{font-size:.9375rem;color:var(--on-night-2);max-width:48rem;line-height:1.6}
+
+/* android */
+.droid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.8fr);gap:clamp(28px,6vw,88px);align-items:center}
+.droid-copy{display:grid;gap:22px;justify-items:start;min-width:0}
+.phone{justify-self:center;width:min(100%,300px);aspect-ratio:9/18;border-radius:40px;border:9px solid var(--ink);background:var(--night);padding:22px 14px;display:grid;align-content:start;gap:12px;overflow:hidden}
+.pw{border-radius:24px;padding:16px;background:color-mix(in srgb,var(--on-night) 11%,var(--night));color:var(--on-night);min-width:0}
+.pw-small{display:flex;gap:14px;align-items:flex-end;width:60%}
+.pw-small .arch{--w:46px;border-color:var(--on-night)}
+.pw-small strong{font-family:var(--font-display);font-size:2.3rem;font-weight:350;line-height:.9;display:block}
+.pw small{display:block;color:var(--on-night-2);font-size:.75rem;line-height:1.3;margin-top:4px}
+.pw-wide{display:grid;gap:4px}
+.pw-wide strong{font-family:var(--font-display);font-size:1.9rem;font-weight:350;line-height:1.1}
+.pw-bar{height:8px;border-radius:99px;background:color-mix(in srgb,var(--on-night) 18%,transparent);overflow:hidden;margin-top:8px}
+.pw-bar i{display:block;height:100%;background:var(--light);border-radius:99px;transition:width .8s}
+.phone-note{justify-self:center;font-size:.8125rem;color:var(--ink-2);margin-top:14px;text-align:center}
+
+/* trust */
+.trust{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(28px,6vw,88px)}
+.trust-list{display:grid;margin:0;padding:0;list-style:none}
+.trust-list li{display:grid;gap:6px;padding-block:22px;border-top:1px solid var(--line)}
+.trust-list li:last-child{border-bottom:1px solid var(--line)}
+.trust-list p{color:var(--ink-2);max-width:36rem}
+
+/* faq */
+.faq{max-width:50rem}
+.faq details{border-top:1px solid var(--line)}
+.faq details:last-child{border-bottom:1px solid var(--line)}
+.faq summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:16px;min-height:64px;padding-block:14px;font-family:var(--font-display);font-size:1.25rem;font-weight:450}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";font-family:var(--font-body);font-size:1.6rem;line-height:1;color:var(--ink-2);transition:transform .2s}
+.faq details[open] summary::after{transform:rotate(45deg)}
+.faq details p{padding-bottom:22px;color:var(--ink-2);max-width:40rem}
+
+/* footer, toast */
+.foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:20px 40px;padding-block:40px;border-top:1px solid var(--line);color:var(--ink-2);font-size:.9375rem}
+.foot p{max-width:32rem}
+.foot-links{display:flex;flex-wrap:wrap;gap:4px 18px}
+.foot-links a{min-height:44px;display:inline-flex;align-items:center}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translate(-50%,24px);opacity:0;pointer-events:none;background:var(--ink);color:var(--ground);padding:14px 20px;border-radius:999px;font-weight:500;max-width:calc(100% - 32px);transition:opacity .25s,transform .25s;z-index:20}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* responsive */
+@media (max-width:900px){
+  .hero,.rec,.diary,.droid,.trust,.night-top,.prods{grid-template-columns:minmax(0,1fr)}
+  .steps{grid-template-columns:minmax(0,1fr)}
+  .hero-card{order:2}
+  .phone{width:min(100%,280px)}
+}
+@media (max-width:480px){
+  .top{padding-block:14px}
+  .tune-grid{grid-template-columns:minmax(0,1fr)}
+  .seg button{padding:0 14px}
+  .tr-days small{display:block;margin:4px 0 0}
+  .btn{width:100%}
+  .cta-row{width:100%}
+  .reason-form .btn{width:auto}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
+}
+</style>
+<script>document.documentElement.setAttribute('data-product','smoke');</script>
+
+<header class="top wrap">
+  <a class="brand" href="#top" aria-label="Просвет, в начало страницы">
+    <span class="arch arch--logo" aria-hidden="true" style="--p:.55"><i></i></span>
+    <span class="brand-name">Просвет</span>
+  </a>
+  <nav class="nav" aria-label="Разделы сайта">
+    <a href="#tracker">Счётчик</a>
+    <a href="#products">Два трекера</a>
+    <a href="#recovery">Восстановление</a>
+    <a href="#diary">Отчёты</a>
+    <a href="#achievements">Достижения</a>
+    <a href="#support">Когда тянет</a>
+    <a href="#android">Android</a>
+    <a href="#faq">Вопросы</a>
+  </nav>
+</header>
+
+<main id="top">
+<section class="hero wrap">
+  <div class="hero-copy">
+    <h1>Считайте не то, что бросили, а то, что вернули</h1>
+    <p class="lead">Два бесплатных трекера для тех, кто отказывается от сигарет или алкоголя. Дни, деньги, самочувствие и поддержка в минуту, когда тянет.</p>
+    <div class="cta-row">
+      <a class="btn btn-primary" href="#tracker">Попробовать счётчик</a>
+      <a class="btn btn-ghost" href="#products">Посмотреть трекеры</a>
+    </div>
+    <p class="fine">Без рекламы и платных тарифов. Сайт не заменяет врача.</p>
+  </div>
+
+  <article class="card tracker hero-card" id="tracker" aria-label="Пример счётчика">
+    <div class="tr-head">
+      <div class="seg" role="group" aria-label="Выберите трекер" data-seg>
+        <button type="button" aria-pressed="true" data-product="smoke">НЕ КУРЮ</button>
+        <button type="button" aria-pressed="false" data-product="drink">НЕ ПЬЮ</button>
+      </div>
+      <span class="chip">Пример</span>
+    </div>
+    <div class="tr-body">
+      <div class="arch" id="trArch" style="--p:.5" role="img" aria-label="Прогресс до следующей отметки"><i></i></div>
+      <div class="tr-main">
+        <p class="tr-label" id="trLabel">Без сигарет</p>
+        <p class="tr-days"><span id="trDays">45</span><small id="trDaysWord">дней</small></p>
+        <p class="tr-clock" id="trClock" aria-hidden="true">07:23:00</p>
+      </div>
+    </div>
+    <dl class="stats">
+      <div><dt>Сэкономлено</dt><dd id="stMoney">7 474 ₽</dd></div>
+      <div><dt id="stCountLabel">Не выкурено</dt><dd id="stCount">679 сигарет</dd></div>
+      <div><dt>Следующая отметка</dt><dd id="stNext">Два месяца, через 14 дней</dd></div>
+    </dl>
+    <div class="chips-row" role="group" aria-label="Сколько времени прошло в примере" id="presets">
+      <button type="button" class="pill" data-days="1" aria-pressed="false">1 день</button>
+      <button type="button" class="pill" data-days="7" aria-pressed="false">Неделя</button>
+      <button type="button" class="pill" data-days="30" aria-pressed="false">Месяц</button>
+      <button type="button" class="pill" data-days="100" aria-pressed="false">100 дней</button>
+      <button type="button" class="pill" data-days="365" aria-pressed="false">Год</button>
+    </div>
+    <details class="tune">
+      <summary>Настроить пример под себя</summary>
+      <div class="tune-grid">
+        <label class="field">Дней без<input id="inDays" type="number" inputmode="numeric" min="0" max="3650" value="45"></label>
+        <label class="field only-smoke">Сигарет в день<input id="inCigs" type="number" inputmode="numeric" min="1" max="100" value="15"></label>
+        <label class="field only-smoke">Цена пачки, ₽<input id="inPack" type="number" inputmode="numeric" min="0" max="5000" value="220"></label>
+        <label class="field only-drink">Порций в неделю<input id="inDrinks" type="number" inputmode="numeric" min="1" max="200" value="10"></label>
+        <label class="field only-drink">Цена порции, ₽<input id="inDprice" type="number" inputmode="numeric" min="0" max="5000" value="250"></label>
+      </div>
+    </details>
+    <p class="note">Это пример для знакомства. Цифры считаются прямо на этой странице, ничего не сохраняется и не отправляется.</p>
+  </article>
+</section>
+
+<section class="sec wrap" id="products">
+  <div class="sec-head">
+    <h2>Два трекера, одна спокойная идея</h2>
+    <p class="lead">Каждый день без сигареты или рюмки видно целиком: сколько прошло, что вы сохранили и что вас ждёт дальше.</p>
+  </div>
+  <div class="prods">
+    <article class="prod prod--smoke">
+      <div class="prod-top"><h3 class="prod-name">НЕ КУРЮ</h3><span class="badge">Бесплатно</span></div>
+      <p class="lead">Трекер отказа от курения. Считает дни и часы, сколько денег осталось у вас и сколько сигарет не выкурено.</p>
+      <ul class="ticks">
+        <li>Статистика прогресса по дням и часам</li>
+        <li>Экономия денег по вашей цене и привычке</li>
+        <li>Ориентиры восстановления организма</li>
+        <li>Поддержка, когда тянет закурить</li>
+      </ul>
+      <p class="prod-foot">Для тех, кто хочет видеть, как дни складываются в результат.</p>
+    </article>
+    <article class="prod prod--drink">
+      <div class="prod-top"><h3 class="prod-name">НЕ ПЬЮ</h3><span class="badge">Закрытое тестирование</span></div>
+      <p class="lead">Трекер трезвости. Дни без алкоголя, сэкономленные деньги, ежедневные отчёты и история, где виден весь путь.</p>
+      <ul class="ticks">
+        <li>Счётчик трезвых дней и отметки пути</li>
+        <li>Экономия денег на несостоявшихся порциях</li>
+        <li>Ежедневный отчёт и история без оценок</li>
+        <li>Поддержка, когда тянет выпить</li>
+      </ul>
+      <div class="week" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></div>
+      <p class="prod-foot">Продукт пока тестируется в закрытом режиме. Когда он будет готов к открытому запуску, об этом сообщим здесь.</p>
+    </article>
+  </div>
+  <ul class="index">
+    <li><a href="#tracker"><strong>Статистика и экономия</strong><span>Дни, часы, деньги и отметки в одном счётчике</span></a></li>
+    <li><a href="#recovery"><strong>Восстановление организма</strong><span>Общие ориентиры по времени, без обещаний</span></a></li>
+    <li><a href="#diary"><strong>Отчёты и история</strong><span>Короткая запись за день и календарь пути</span></a></li>
+    <li><a href="#achievements"><strong>Достижения</strong><span>Отметки за первые сутки, неделю, месяц и дальше</span></a></li>
+    <li><a href="#support"><strong>Поддержка при тяге</strong><span>Дыхание, пауза и ваши причины под рукой</span></a></li>
+  </ul>
+</section>
+
+<section class="sec wrap" id="recovery">
+  <div class="sec-head">
+    <h2>Что обычно происходит с организмом со временем</h2>
+    <p class="lead">Передвигайте ползунок или выберите отметку. Это общие ориентиры, а не прогноз для конкретного человека.</p>
+  </div>
+  <div class="rec">
+    <div class="rec-panel">
+      <div class="seg" role="group" aria-label="Выберите трекер" data-seg>
+        <button type="button" aria-pressed="true" data-product="smoke">НЕ КУРЮ</button>
+        <button type="button" aria-pressed="false" data-product="drink">НЕ ПЬЮ</button>
+      </div>
+      <div>
+        <p class="note">Прошло</p>
+        <p class="rec-time" id="recTime">2 недели</p>
+      </div>
+      <p class="rec-now" id="recNow" aria-live="polite"></p>
+      <label class="sr" for="recRange">Сколько времени прошло</label>
+      <input type="range" id="recRange" min="0" max="5" step="1" value="2">
+    </div>
+    <div>
+      <ol class="rec-list" id="recList"></ol>
+    </div>
+  </div>
+  <p class="caveat">Ориентиры собраны по общим медицинским обзорам и не являются диагнозом или гарантией. У каждого организма свой темп: у одних быстрее, у других медленнее. Вопросы о здоровье лучше обсуждать с врачом.</p>
+  <p class="warn only-drink">Если вы пили много и долго, резкий отказ от алкоголя может быть опасен для здоровья. Сначала обратитесь к врачу.</p>
+</section>
+<section class="sec wrap" id="diary">
+  <div class="sec-head">
+    <h2>Отчёт за минуту и история, где виден весь путь</h2>
+    <p class="lead">Отметьте, как прошёл день, и запишите пару слов. В истории тяжёлые дни и срывы остаются частью пути, а не поводом для упрёка.</p>
+  </div>
+  <div class="diary">
+    <form class="card form" id="reportForm">
+      <fieldset>
+        <legend>Как прошёл сегодняшний день?</legend>
+        <label class="opt"><input type="radio" name="state" value="ok" checked><span>Всё спокойно</span></label>
+        <label class="opt"><input type="radio" name="state" value="hard"><span>Было тяжело, но справился</span></label>
+        <label class="opt"><input type="radio" name="state" value="slip"><span>Был срыв</span></label>
+      </fieldset>
+      <label class="field">Что помогало или что заметили<textarea id="reportNote" maxlength="240" placeholder="Например: после обеда потянуло, прошёлся пешком"></textarea></label>
+      <button class="btn btn-accent" type="submit">Сохранить отчёт</button>
+      <p class="note">В примере отчёт живёт, пока открыта страница.</p>
+    </form>
+    <div>
+      <div class="cal-head"><h3>История за пять недель</h3><span class="chip">Примерные записи</span></div>
+      <div class="cal" id="cal" role="group" aria-label="Календарь отчётов"></div>
+      <ul class="legend" aria-label="Обозначения">
+        <li><i class="ok"></i>Спокойно</li>
+        <li><i class="hard"></i>Тяжело</li>
+        <li><i class="slip"></i>Срыв</li>
+        <li><i></i>Нет отчёта</li>
+      </ul>
+      <div class="dayinfo" id="dayInfo" aria-live="polite"></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec wrap" id="achievements">
+  <div class="sec-head">
+    <h2>Отметки, которые открываются по вашему счёту</h2>
+    <p class="lead">Окно наполняется светом, когда проходит очередной срок. Здесь они открываются по примеру из счётчика выше.</p>
+  </div>
+  <ul class="ach" id="achList"></ul>
+</section>
+
+<section class="sec wrap" id="support">
+  <div class="night">
+    <div class="night-top">
+      <div class="night-copy">
+        <h2>Тянет? Давайте переждём вместе</h2>
+        <p class="lead">Волна тяги обычно спадает за несколько минут. Подышите, дождитесь таймера и вспомните, зачем вы начали.</p>
+        <button type="button" class="btn btn-light" id="breathBtn">Начать дыхание</button>
+      </div>
+      <div class="breath-wrap">
+        <div class="breath-stage" aria-hidden="true">
+          <div class="breath-ring"></div>
+          <div class="breath" id="breath"></div>
+          <div class="breath-text" id="breathText">Готовы?</div>
+        </div>
+        <p class="breath-meta" id="breathMeta" aria-live="polite">Вдох 4 секунды, выдох 6</p>
+      </div>
+    </div>
+    <ol class="steps">
+      <li>
+        <h3>Переждите 5 минут</h3>
+        <p>Не спорьте с желанием. Просто дайте времени пройти.</p>
+        <div class="wait-clock" id="waitClock">05:00</div>
+        <button type="button" class="btn btn-line-night" id="waitBtn">Запустить таймер</button>
+        <p id="waitMsg" aria-live="polite"></p>
+      </li>
+      <li>
+        <h3>Смените обстановку</h3>
+        <p>Выпейте воды, выйдите на воздух, пройдитесь по комнате или умойтесь. Тело переключается быстрее, чем кажется.</p>
+      </li>
+      <li>
+        <h3>Вспомните свои причины</h3>
+        <ul class="reasons" id="reasons">
+          <li>Хочу спокойно подниматься по лестнице</li>
+          <li>Хочу сохранить деньги для поездки</li>
+        </ul>
+        <form class="reason-form" id="reasonForm">
+          <label class="sr" for="reasonIn">Новая причина</label>
+          <input id="reasonIn" maxlength="90" placeholder="Своя причина">
+          <button class="btn btn-line-night" type="submit">Добавить</button>
+        </form>
+      </li>
+    </ol>
+    <p class="sos">Если вам очень плохо, вы боитесь за своё здоровье или за себя, обратитесь за помощью к врачу или вызовите скорую по местному номеру экстренной помощи (во многих странах это 112). Сайт не заменяет такую помощь.</p>
+  </div>
+</section>
+
+<section class="sec wrap" id="android">
+  <div class="droid">
+    <div class="droid-copy">
+      <h2>Скоро: бесплатное приложение для Android</h2>
+      <p class="lead">Счётчик будет под рукой прямо на главном экране. Виджет покажет дни и сэкономленные деньги, пока вы не открыли приложение.</p>
+      <ul class="ticks">
+        <li>Виджеты для главного экрана</li>
+        <li>Те же трекеры «НЕ КУРЮ» и «НЕ ПЬЮ»</li>
+        <li>Бесплатно, без рекламы</li>
+      </ul>
+      <p class="note">Приложение в разработке. Даты выхода пока нет. Рисунок справа показывает идею и не является финальным дизайном.</p>
+    </div>
+    <div>
+      <div class="phone" aria-label="Макет экрана телефона с виджетами" role="img">
+        <div class="pw pw-small">
+          <div class="arch" id="pwArch" style="--p:.5"><i></i></div>
+          <div><strong id="pwDays">45</strong><small id="pwLabel">дней без сигарет</small></div>
+        </div>
+        <div class="pw pw-wide">
+          <small>Сэкономлено</small>
+          <strong id="pwMoney">7 474 ₽</strong>
+          <div class="pw-bar"><i id="pwBar" style="width:50%"></i></div>
+          <small id="pwNext">До отметки «Два месяца»</small>
+        </div>
+      </div>
+      <p class="phone-note">Виджеты живут на ваших данных из примера</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec wrap" id="trust">
+  <div class="trust">
+    <h2>Проект, которому не нужно ничего продавать</h2>
+    <ul class="trust-list">
+      <li><h3>Бесплатно</h3><p>Все возможности открыты без оплаты. В проекте нет рекламы и платных тарифов.</p></li>
+      <li><h3>Не вместо врача</h3><p>Трекеры помогают видеть путь и справляться с тягой. Они не лечат и не ставят диагнозы. Если нужна медицинская помощь, обратитесь к специалисту.</p></li>
+      <li><h3>Без громких обещаний</h3><p>Мы не обещаем результат и не называем цифры, которых не можем подтвердить. «НЕ ПЬЮ» сейчас в закрытом тестировании.</p></li>
+    </ul>
+  </div>
+</section>
+
+<section class="sec wrap" id="faq">
+  <div class="sec-head"><h2>Вопросы и ответы</h2></div>
+  <div class="faq">
+    <details><summary>Это правда бесплатно?</summary><p>Да. Проект бесплатный, в нём нет рекламы и платных тарифов.</p></details>
+    <details><summary>Можно ли уже попробовать «НЕ ПЬЮ»?</summary><p>Пока нет. Трекер находится в закрытом тестировании. Информация об открытом запуске появится на этом сайте.</p></details>
+    <details><summary>Что будет, если я сорвусь?</summary><p>Срыв бывает у многих и не отменяет вашего пути. В истории он отмечается как день, а не как конец. Можно записать, что случилось, и продолжить.</p></details>
+    <details><summary>Безопасно ли резко бросать алкоголь?</summary><p>Если вы пили много и долго, резкий отказ может быть опасен для здоровья. Сначала обратитесь к врачу.</p></details>
+    <details><summary>Когда выйдет приложение для Android?</summary><p>Дата пока не объявлена. Приложение будет бесплатным и получит виджеты для главного экрана.</p></details>
+    <details><summary>Заменяет ли сайт врача?</summary><p>Нет. Мы показываем общие ориентиры и помогаем в трудный момент, но не ставим диагнозы и не назначаем лечение.</p></details>
+  </div>
+</section>
+</main>
+
+<footer class="foot wrap">
+  <div>
+    <a class="brand" href="#top" aria-label="Просвет, в начало страницы"><span class="arch arch--logo" aria-hidden="true" style="--p:.55"><i></i></span><span class="brand-name">Просвет</span></a>
+    <p style="margin-top:12px">Бесплатные трекеры «НЕ КУРЮ» и «НЕ ПЬЮ». Прототип сайта: тексты и цифры в примерах не относятся к реальным людям.</p>
+  </div>
+  <nav class="foot-links" aria-label="Нижнее меню">
+    <a href="#products">Два трекера</a><a href="#recovery">Восстановление</a><a href="#support">Когда тянет</a><a href="#android">Android</a><a href="#faq">Вопросы</a>
+  </nav>
+</footer>
+<div class="toast" id="toast" role="status"></div>
+<script>
+(function(){
+'use strict';
+var DAY=864e5, OFF=7*36e5+23*6e4;
+var MS=[{d:1,n:'Первые сутки'},{d:3,n:'Три дня'},{d:7,n:'Неделя'},{d:14,n:'Две недели'},{d:30,n:'Месяц'},{d:60,n:'Два месяца'},{d:100,n:'100 дней'},{d:180,n:'Полгода'},{d:365,n:'Год'},{d:730,n:'Два года'}];
+var S={product:'smoke',start:Date.now()-45*DAY-OFF,cigs:15,pack:220,drinks:10,dprice:250};
+var REC={
+ smoke:[
+  {t:'20 минут',ms:20*6e4,h:'Пульс и давление у многих возвращаются ближе к обычным значениям.'},
+  {t:'12 часов',ms:12*36e5,h:'Уровень угарного газа в крови снижается, кислороду проще доходить до тканей.'},
+  {t:'2 недели',ms:14*DAY,h:'Кровообращение обычно улучшается, подниматься по лестнице часто становится легче.'},
+  {t:'3 месяца',ms:90*DAY,h:'Функция лёгких у многих улучшается, кашель встречается реже.'},
+  {t:'9 месяцев',ms:270*DAY,h:'Кашель и одышка у многих заметно уменьшаются, дышать становится свободнее.'},
+  {t:'1 год',ms:365*DAY,h:'Риск ишемической болезни сердца примерно вдвое ниже, чем у продолжающих курить.'}],
+ drink:[
+  {t:'1 день',ms:DAY,h:'Организм выводит алкоголь. Сон бывает неровным, а настроение переменчивым. Это нормально для первых суток.'},
+  {t:'3 дня',ms:3*DAY,h:'Многие чувствуют усталость и раздражительность. Помогают вода, еда и отдых.'},
+  {t:'1 неделя',ms:7*DAY,h:'Сон у многих становится глубже, по утрам яснее голова.'},
+  {t:'2 недели',ms:14*DAY,h:'Часто легче с концентрацией и энергией, меньше перепадов настроения.'},
+  {t:'1 месяц',ms:30*DAY,h:'Печень получает возможность восстанавливаться. У части людей жировая нагрузка на неё уменьшается.'},
+  {t:'3 месяца',ms:90*DAY,h:'Многие отмечают устойчивый сон и самочувствие, новые привычки закрепляются.'}]
+};
+var recIdx=2, achKey='';
+function $(s){return document.querySelector(s)}
+function $$(s){return Array.prototype.slice.call(document.querySelectorAll(s))}
+function plural(n,f){var a=Math.abs(n)%100,b=a%10;if(a>10&&a<20)return f[2];if(b>1&&b<5)return f[1];if(b===1)return f[0];return f[2]}
+var nf=new Intl.NumberFormat('ru-RU',{maximumFractionDigits:0});
+function rub(v){return nf.format(Math.round(v))+' ₽'}
+function pad(n){return n<10?'0'+n:''+n}
+function num(id,def,min,max){var v=parseInt($(id).value,10);if(isNaN(v))v=def;return Math.min(max,Math.max(min,v))}
+function elapsed(){return Math.max(0,Date.now()-S.start)}
+function setText(id,t){var e=document.getElementById(id);if(e&&e.textContent!==t)e.textContent=t}
+function leftText(days){
+  if(days>=1){var d=Math.ceil(days);return d+' '+plural(d,['день','дня','дней'])}
+  var h=Math.max(1,Math.ceil(days*24));return h+' '+plural(h,['час','часа','часов'])
+}
+function render(){
+  var ms=elapsed(), dAll=ms/DAY, days=Math.floor(dAll), rest=ms-days*DAY;
+  var hh=Math.floor(rest/36e5), mm=Math.floor(rest%36e5/6e4), ss=Math.floor(rest%6e4/1e3);
+  var smoke=S.product==='smoke';
+  var money=smoke?dAll*S.cigs/20*S.pack:dAll/7*S.drinks*S.dprice;
+  var cnt=smoke?Math.floor(dAll*S.cigs):Math.floor(dAll/7*S.drinks);
+  var cw=smoke?plural(cnt,['сигарета','сигареты','сигарет']):plural(cnt,['порция','порции','порций']);
+  var prev=0,next=null;
+  for(var i=0;i<MS.length;i++){if(MS[i].d>dAll){next=MS[i];break}prev=MS[i].d}
+  var p=next?Math.min(1,Math.max(.04,(dAll-prev)/(next.d-prev))):1;
+  var nextTxt=next?next.n+', через '+leftText(next.d-dAll):'Все отметки открыты';
+  setText('trLabel',smoke?'Без сигарет':'Без алкоголя');
+  setText('trDays',nf.format(days));
+  setText('trDaysWord',plural(days,['день','дня','дней']));
+  setText('trClock',pad(hh)+':'+pad(mm)+':'+pad(ss));
+  setText('stMoney',rub(money));
+  setText('stCountLabel',smoke?'Не выкурено':'Не выпито');
+  setText('stCount',nf.format(cnt)+' '+cw);
+  setText('stNext',nextTxt);
+  var arch=$('#trArch');arch.style.setProperty('--p',p.toFixed(3));
+  arch.setAttribute('aria-label',next?'До отметки «'+next.n+'»: '+Math.round(p*100)+'%':'Все отметки открыты');
+  setText('pwDays',nf.format(days));
+  setText('pwLabel',plural(days,['день','дня','дней'])+(smoke?' без сигарет':' без алкоголя'));
+  setText('pwMoney',rub(money));
+  setText('pwNext',next?'До отметки «'+next.n+'»':'Все отметки открыты');
+  $('#pwArch').style.setProperty('--p',p.toFixed(3));
+  $('#pwBar').style.width=Math.round(p*100)+'%';
+  $$('#presets .pill').forEach(function(b){b.setAttribute('aria-pressed',String(Math.abs(dAll-parseInt(b.dataset.days,10))<1))});
+  var key=days>=0?MS.filter(function(m){return dAll>=m.d}).length:0;
+  if(String(key)!==achKey){achKey=String(key);renderAch(dAll)}
+}
+function renderAch(dAll){
+  var h='';
+  MS.forEach(function(m){
+    var on=dAll>=m.d;
+    h+='<li class="'+(on?'is-on':'is-off')+'"><div class="arch" style="--p:1"><i></i></div><b>'+m.n+'</b><small>'+(on?'открыто':'через '+leftText(m.d-dAll))+'</small></li>';
+  });
+  $('#achList').innerHTML=h;
+}
+function syncRec(){
+  var list=REC[S.product], ms=elapsed(), n=0;
+  for(var i=0;i<list.length;i++){if(list[i].ms<=ms)n=i}
+  recIdx=n;renderRec();
+}
+function renderRec(){
+  var list=REC[S.product], r=list[recIdx];
+  $('#recRange').value=recIdx;
+  $('#recRange').setAttribute('aria-valuetext',r.t);
+  setText('recTime',r.t);setText('recNow',r.h);
+  var h='';
+  list.forEach(function(x,i){
+    var c=i<recIdx?'is-passed':(i===recIdx?'is-passed is-current':'');
+    h+='<li><button type="button" class="rec-item '+c+'" data-i="'+i+'"'+(i===recIdx?' aria-current="true"':'')+'><span class="arch" aria-hidden="true"><i></i></span><b>'+x.t+'</b><span>'+x.h+'</span></button></li>';
+  });
+  $('#recList').innerHTML=h;
+}
+function setProduct(p){
+  S.product=p;document.documentElement.setAttribute('data-product',p);
+  $$('[data-seg] button').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.product===p))});
+  render();syncRec();renderCal();
+}
+function setDays(d){
+  S.start=Date.now()-d*DAY-(d===0?0:OFF);
+  $('#inDays').value=d;render();syncRec();
+}
+$$('[data-seg] button').forEach(function(b){b.addEventListener('click',function(){setProduct(b.dataset.product)})});
+$$('#presets .pill').forEach(function(b){b.addEventListener('click',function(){setDays(parseInt(b.dataset.days,10))})});
+$('#inDays').addEventListener('input',function(){setDays(num('#inDays',0,0,3650))});
+[['#inCigs','cigs',15,1,100],['#inPack','pack',220,0,5000],['#inDrinks','drinks',10,1,200],['#inDprice','dprice',250,0,5000]].forEach(function(c){
+  $(c[0]).addEventListener('input',function(){S[c[1]]=num(c[0],c[2],c[3],c[4]);render()});
+});
+$('#recRange').addEventListener('input',function(e){recIdx=parseInt(e.target.value,10);renderRec()});
+$('#recList').addEventListener('click',function(e){var b=e.target.closest('.rec-item');if(b){recIdx=parseInt(b.dataset.i,10);renderRec()}});
+
+
+/* history calendar */
+var LBL={ok:'Спокойный день',hard:'Было тяжело, но справился',slip:'Срыв',none:'Отчёта нет'};
+var PAT='oooohooooooohooooooosoohoooooohoo';
+var NOTES={4:'После обеда потянуло. Вышел пройтись, через десять минут отпустило.',11:'Шумный день на работе. Было тяжело, дотерпел до вечера.',19:'Сорвался на встрече с друзьями. Завтра продолжаю, записал, что стало триггером.',22:'Плохо спал, весь день на нервах. Помогли вода и прогулка.',29:'Тянуло по дороге домой. Подышал, и стало легче.'};
+var E=[],sel=29,i0;
+for(i0=0;i0<34;i0++){E.push({s:i0===19?'slip':(NOTES[i0]?'hard':'ok'),note:NOTES[i0]||''})}
+E.push({s:'none',note:''});
+function dayDate(i){var d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()-(34-i));return d}
+function renderCal(){
+  var h='',wd=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'],k;
+  wd.forEach(function(w){h+='<div class="wd" aria-hidden="true">'+w+'</div>'});
+  var first=(dayDate(0).getDay()+6)%7;
+  for(k=0;k<first;k++)h+='<span class="blank"></span>';
+  E.forEach(function(e,i){
+    var d=dayDate(i);
+    h+='<button type="button" class="day '+e.s+(i===sel?' is-sel':'')+'" data-i="'+i+'" aria-pressed="'+(i===sel)+'" aria-label="'+d.toLocaleDateString('ru-RU',{day:'numeric',month:'long'})+': '+LBL[e.s]+'">'+d.getDate()+'</button>';
+  });
+  $('#cal').innerHTML=h;
+  var e2=E[sel],box=$('#dayInfo');
+  box.textContent='';
+  var t=document.createElement('strong');
+  t.textContent=dayDate(sel).toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long'})+(sel===34?' (сегодня)':'');
+  var s=document.createElement('span');s.textContent=LBL[e2.s];
+  box.appendChild(t);box.appendChild(s);
+  var n=document.createElement('p');n.className='note';
+  n.textContent=e2.note?e2.note:(sel===34&&e2.s==='none'?'Заполните отчёт слева, и этот день появится в истории.':'Записей нет.');
+  box.appendChild(n);
+}
+$('#cal').addEventListener('click',function(e){var b=e.target.closest('.day');if(b){sel=parseInt(b.dataset.i,10);renderCal()}});
+
+var toastT=null;
+function toast(m){var t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(function(){t.classList.remove('show')},3200)}
+$('#reportForm').addEventListener('submit',function(e){
+  e.preventDefault();
+  var st=document.querySelector('input[name="state"]:checked').value;
+  E[34]={s:st,note:$('#reportNote').value.trim().slice(0,240)};
+  sel=34;renderCal();$('#reportNote').value='';
+  toast('Отчёт за сегодня сохранён');
+});
+
+/* breathing */
+var br={on:false,t:null,n:0};
+function breathLoop(){
+  if(!br.on)return;
+  var c=$('#breath');
+  c.style.transitionDuration='4s';c.classList.add('is-in');setText('breathText','Вдох');
+  br.t=setTimeout(function(){
+    if(!br.on)return;
+    c.style.transitionDuration='6s';c.classList.remove('is-in');setText('breathText','Выдох');
+    br.t=setTimeout(function(){br.n++;setText('breathMeta','Циклов: '+br.n+'. Продолжайте, пока не станет легче');breathLoop()},6000);
+  },4000);
+}
+$('#breathBtn').addEventListener('click',function(){
+  var b=$('#breathBtn'),c=$('#breath');
+  if(br.on){
+    br.on=false;clearTimeout(br.t);c.classList.remove('is-in');
+    setText('breathText','Готовы?');setText('breathMeta','Вдох 4 секунды, выдох 6');b.textContent='Начать дыхание';
+  }else{
+    br.on=true;br.n=0;b.textContent='Остановить';setText('breathMeta','Дышите вместе с кругом');breathLoop();
+  }
+});
+
+/* five-minute wait */
+var wt={on:false,end:0,iv:null},WAIT=5*60*1e3;
+function waitTick(){
+  var left=Math.max(0,wt.end-Date.now());
+  setText('waitClock',pad(Math.floor(left/6e4))+':'+pad(Math.floor(left%6e4/1e3)));
+  if(left<=0){
+    clearInterval(wt.iv);wt.on=false;$('#waitBtn').textContent='Запустить ещё раз';
+    setText('waitMsg','Пять минут прошли. Вы справились с этой волной. Как себя чувствуете?');
+  }
+}
+$('#waitBtn').addEventListener('click',function(){
+  var b=$('#waitBtn');
+  if(wt.on){clearInterval(wt.iv);wt.on=false;b.textContent='Запустить таймер';setText('waitClock','05:00');setText('waitMsg','');return}
+  wt.on=true;wt.end=Date.now()+WAIT;b.textContent='Остановить';setText('waitMsg','');
+  waitTick();wt.iv=setInterval(waitTick,250);
+});
+
+/* reasons */
+$('#reasonForm').addEventListener('submit',function(e){
+  e.preventDefault();
+  var inp=$('#reasonIn'),v=inp.value.trim();
+  if(!v||$('#reasons').children.length>=8)return;
+  var li=document.createElement('li');li.textContent=v;$('#reasons').appendChild(li);inp.value='';
+});
+
+/* start */
+document.documentElement.setAttribute('data-product',S.product);
+render();syncRec();renderCal();
+setInterval(render,1000);
+})();
+</script>
+
+</body></html>

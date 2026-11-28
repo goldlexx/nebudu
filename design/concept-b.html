@@ -1,0 +1,2945 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Просвет — цифровой спутник отказа от курения и алкоголя (Концепция дизайна)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Onest:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      /* Light Theme: Дневная ясность */
+      --bg-canvas: #F2F5F4;
+      --bg-surface: #FFFFFF;
+      --bg-subtle: #E5ECE9;
+      --bg-subtle-hover: #DAE4E0;
+      --bg-device: #E8EEEC;
+      --ink-primary: #13201E;
+      --ink-secondary: #495B57;
+      --ink-muted: #6E7F7B;
+      --border-hairline: rgba(19, 32, 30, 0.12);
+      --border-strong: rgba(19, 32, 30, 0.24);
+
+      /* Track & Semantic Accents */
+      --accent-teal: #1D786B;
+      --accent-teal-soft: rgba(29, 120, 107, 0.11);
+      --accent-smoke: #216B82;
+      --accent-smoke-soft: rgba(33, 107, 130, 0.11);
+      --accent-alcohol: #54619E;
+      --accent-alcohol-soft: rgba(84, 97, 158, 0.12);
+      --accent-relief: #BA6D34;
+      --accent-relief-soft: rgba(186, 109, 52, 0.12);
+      --accent-relief-ink: #FFFFFF;
+      --accent-warning-bg: #F6EFE7;
+      --accent-warning-border: rgba(186, 109, 52, 0.35);
+
+      /* Dynamic active track color (switched via JS) */
+      --track-accent: var(--accent-smoke);
+      --track-accent-soft: var(--accent-smoke-soft);
+
+      --font-sans: 'Onest', 'Segoe UI Variable', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      --radius-sm: 8px;
+      --radius-md: 14px;
+      --radius-lg: 20px;
+      --radius-pill: 999px;
+      --container-max: 1240px;
+      --header-h: 68px;
+      --transition-fast: 180ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    [data-theme="dark"] {
+      /* Dark Theme: Ночной покой */
+      --bg-canvas: #0E1514;
+      --bg-surface: #151F1D;
+      --bg-subtle: #1D2927;
+      --bg-subtle-hover: #253431;
+      --bg-device: #111A18;
+      --ink-primary: #E7EFED;
+      --ink-secondary: #9BB0AA;
+      --ink-muted: #708580;
+      --border-hairline: rgba(231, 239, 237, 0.11);
+      --border-strong: rgba(231, 239, 237, 0.24);
+
+      --accent-teal: #49B8A8;
+      --accent-teal-soft: rgba(73, 184, 168, 0.14);
+      --accent-smoke: #58AEC9;
+      --accent-smoke-soft: rgba(88, 174, 201, 0.14);
+      --accent-alcohol: #8A97D6;
+      --accent-alcohol-soft: rgba(138, 151, 214, 0.15);
+      --accent-relief: #E09358;
+      --accent-relief-soft: rgba(224, 147, 88, 0.15);
+      --accent-relief-ink: #131B19;
+      --accent-warning-bg: rgba(224, 147, 88, 0.09);
+      --accent-warning-border: rgba(224, 147, 88, 0.32);
+    }
+
+    [data-track="alcohol"] {
+      --track-accent: var(--accent-alcohol);
+      --track-accent-soft: var(--accent-alcohol-soft);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      font-size: 16px;
+      line-height: 1.55;
+      color: var(--ink-primary);
+      background-color: var(--bg-canvas);
+      transition: background-color 240ms ease, color 240ms ease;
+      overflow-x: clip;
+    }
+
+    h1, h2, h3, h4, p, ul, ol {
+      margin: 0;
+    }
+
+    button, input, textarea, select {
+      font: inherit;
+      color: inherit;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--track-accent);
+      outline-offset: 3px;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .container {
+      width: 100%;
+      max-width: var(--container-max);
+      margin: 0 auto;
+      padding: 0 32px;
+    }
+
+    /* Header */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      height: var(--header-h);
+      background-color: color-mix(in srgb, var(--bg-canvas) 88%, transparent);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
+    .header-inner {
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 11px;
+      min-width: 0;
+    }
+
+    .brand-mark {
+      width: 32px;
+      height: 32px;
+      flex-shrink: 0;
+      color: var(--track-accent);
+      transition: color var(--transition-fast);
+    }
+
+    .brand-text {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .brand-name {
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-draft {
+      font-size: 12px;
+      color: var(--ink-muted);
+      white-space: nowrap;
+    }
+
+    .main-nav {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+    }
+
+    .main-nav a {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      transition: color var(--transition-fast);
+      white-space: nowrap;
+    }
+
+    .main-nav a:hover {
+      color: var(--ink-primary);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .theme-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      height: 38px;
+      padding: 0 13px;
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-pill);
+      background: var(--bg-surface);
+      color: var(--ink-secondary);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
+    }
+
+    .theme-btn:hover {
+      background: var(--bg-subtle);
+      color: var(--ink-primary);
+    }
+
+    .sos-header-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 38px;
+      padding: 0 15px;
+      border: 1px solid transparent;
+      border-radius: var(--radius-pill);
+      background: var(--accent-relief);
+      color: var(--accent-relief-ink);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: opacity var(--transition-fast), transform var(--transition-fast);
+    }
+
+    .sos-header-btn:hover {
+      opacity: 0.92;
+      transform: translateY(-1px);
+    }
+
+    .sos-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+      opacity: 0.85;
+    }
+
+    /* Mobile Quick Jump Strip */
+    .mobile-jump {
+      display: none;
+      border-bottom: 1px solid var(--border-hairline);
+      background: var(--bg-canvas);
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .mobile-jump::-webkit-scrollbar {
+      display: none;
+    }
+
+    .mobile-jump-inner {
+      display: flex;
+      gap: 8px;
+      padding: 10px 16px;
+      width: max-content;
+    }
+
+    .mobile-jump a {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      padding: 6px 12px;
+      border-radius: var(--radius-pill);
+      background: var(--bg-subtle);
+      white-space: nowrap;
+    }
+
+    /* Section Architecture */
+    .section {
+      padding: 80px 0;
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
+    .section--compact {
+      padding: 56px 0;
+    }
+
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 32px;
+      margin-bottom: 40px;
+    }
+
+    .section-title {
+      font-size: clamp(26px, 3vw, 36px);
+      font-weight: 600;
+      line-height: 1.16;
+      letter-spacing: -0.025em;
+      max-width: 24ch;
+    }
+
+    .section-lead {
+      font-size: 16px;
+      color: var(--ink-secondary);
+      max-width: 52ch;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      min-height: 46px;
+      padding: 0 22px;
+      border-radius: var(--radius-pill);
+      border: 1px solid transparent;
+      font-size: 15px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast), transform var(--transition-fast);
+    }
+
+    .btn-primary {
+      background: var(--track-accent);
+      color: #FFFFFF;
+    }
+
+    [data-theme="dark"] .btn-primary {
+      color: #0D1413;
+      font-weight: 600;
+    }
+
+    .btn-primary:hover {
+      opacity: 0.92;
+      transform: translateY(-1px);
+    }
+
+    .btn-secondary {
+      background: var(--bg-surface);
+      border-color: var(--border-strong);
+      color: var(--ink-primary);
+    }
+
+    .btn-secondary:hover {
+      background: var(--bg-subtle);
+    }
+
+    .btn-relief {
+      background: var(--accent-relief-soft);
+      border-color: var(--accent-warning-border);
+      color: var(--ink-primary);
+    }
+
+    .btn-relief:hover {
+      background: var(--accent-relief);
+      color: var(--accent-relief-ink);
+    }
+
+    /* Hero + Interactive Instrument */
+    .hero {
+      padding: 56px 0 76px;
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+      gap: 56px;
+      align-items: start;
+    }
+
+    .hero-copy {
+      padding-top: 12px;
+    }
+
+    .status-line {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 14px;
+      border-radius: var(--radius-pill);
+      background: var(--bg-subtle);
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      margin-bottom: 24px;
+      max-width: 100%;
+    }
+
+    .status-pulse {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent-teal);
+      flex-shrink: 0;
+    }
+
+    .hero-title {
+      font-size: clamp(34px, 4.3vw, 54px);
+      font-weight: 600;
+      line-height: 1.08;
+      letter-spacing: -0.03em;
+      max-width: 15ch;
+      margin-bottom: 22px;
+    }
+
+    .hero-desc {
+      font-size: 18px;
+      line-height: 1.55;
+      color: var(--ink-secondary);
+      max-width: 48ch;
+      margin-bottom: 30px;
+    }
+
+    .hero-cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 36px;
+    }
+
+    .hero-pillars {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+      padding-top: 24px;
+      border-top: 1px solid var(--border-hairline);
+    }
+
+    .pillar-label {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink-primary);
+      margin-bottom: 4px;
+    }
+
+    .pillar-sub {
+      font-size: 13px;
+      line-height: 1.45;
+      color: var(--ink-secondary);
+    }
+
+    /* Interactive Instrument Panel */
+    .instrument {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-lg);
+      padding: 28px;
+    }
+
+    .instrument-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+    }
+
+    .track-switch {
+      display: inline-grid;
+      grid-template-columns: 1fr 1fr;
+      padding: 4px;
+      border-radius: var(--radius-pill);
+      background: var(--bg-subtle);
+      gap: 4px;
+    }
+
+    .track-tab {
+      min-height: 36px;
+      padding: 0 16px;
+      border: 0;
+      border-radius: var(--radius-pill);
+      background: transparent;
+      color: var(--ink-secondary);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color var(--transition-fast), color var(--transition-fast);
+    }
+
+    .track-tab[aria-selected="true"] {
+      background: var(--bg-surface);
+      color: var(--ink-primary);
+    }
+
+    .track-badge {
+      font-size: 12px;
+      font-weight: 500;
+      padding: 5px 11px;
+      border-radius: var(--radius-pill);
+      background: var(--track-accent-soft);
+      color: var(--track-accent);
+    }
+
+    .instrument-readout {
+      display: grid;
+      grid-template-columns: 148px minmax(0, 1fr);
+      gap: 24px;
+      align-items: center;
+      padding: 20px 0 24px;
+      border-top: 1px solid var(--border-hairline);
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
+    .horizon-ring-wrap {
+      position: relative;
+      width: 148px;
+      height: 148px;
+      display: grid;
+      place-items: center;
+    }
+
+    .horizon-ring-svg {
+      width: 100%;
+      height: 100%;
+      transform: rotate(-90deg);
+    }
+
+    .ring-track {
+      fill: none;
+      stroke: var(--bg-subtle);
+      stroke-width: 10;
+    }
+
+    .ring-progress {
+      fill: none;
+      stroke: var(--track-accent);
+      stroke-width: 10;
+      stroke-linecap: round;
+      transition: stroke-dashoffset 400ms cubic-bezier(0.22, 1, 0.36, 1), stroke var(--transition-fast);
+    }
+
+    .ring-center {
+      position: absolute;
+      text-align: center;
+      padding: 0 12px;
+    }
+
+    .ring-days {
+      display: block;
+      font-size: 32px;
+      font-weight: 600;
+      line-height: 1.05;
+      letter-spacing: -0.03em;
+    }
+
+    .ring-unit {
+      font-size: 13px;
+      color: var(--ink-secondary);
+    }
+
+    .metrics-stack {
+      display: grid;
+      gap: 14px;
+    }
+
+    .metric-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+    }
+
+    .metric-key {
+      font-size: 14px;
+      color: var(--ink-secondary);
+    }
+
+    .metric-val {
+      font-size: 20px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      text-align: right;
+    }
+
+    .instrument-controls {
+      padding-top: 20px;
+      display: grid;
+      gap: 16px;
+    }
+
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .preset-label {
+      font-size: 13px;
+      color: var(--ink-secondary);
+      margin-right: 4px;
+    }
+
+    .preset-btn {
+      min-height: 32px;
+      padding: 0 12px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-canvas);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color var(--transition-fast), border-color var(--transition-fast);
+    }
+
+    .preset-btn.is-active {
+      background: var(--track-accent-soft);
+      border-color: var(--track-accent);
+      color: var(--track-accent);
+    }
+
+    .sliders-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .slider-field {
+      display: grid;
+      gap: 6px;
+    }
+
+    .slider-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--ink-secondary);
+    }
+
+    .slider-meta strong {
+      color: var(--ink-primary);
+      font-weight: 600;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--track-accent);
+      cursor: pointer;
+    }
+
+    .safety-note {
+      display: none;
+      margin-top: 16px;
+      padding: 13px 15px;
+      border-radius: var(--radius-md);
+      background: var(--accent-warning-bg);
+      border: 1px solid var(--accent-warning-border);
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--ink-primary);
+    }
+
+    .safety-note.is-visible {
+      display: block;
+    }
+
+    /* Ecosystem Ledger (Architectural Split, NOT cards) */
+    .ecosystem-ledger {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      border-top: 1px solid var(--border-strong);
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
+    .ledger-col {
+      padding: 28px 28px 28px 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .ledger-col + .ledger-col {
+      padding-left: 28px;
+      border-left: 1px solid var(--border-hairline);
+    }
+
+    .ledger-col:last-child {
+      padding-right: 0;
+    }
+
+    .ledger-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .ledger-title {
+      font-size: 22px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+
+    .pill-state {
+      font-size: 12px;
+      font-weight: 500;
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
+      background: var(--bg-subtle);
+      color: var(--ink-secondary);
+      white-space: nowrap;
+    }
+
+    .pill-state--live {
+      background: var(--accent-teal-soft);
+      color: var(--accent-teal);
+    }
+
+    .pill-state--test {
+      background: var(--accent-alcohol-soft);
+      color: var(--accent-alcohol);
+    }
+
+    .ledger-copy {
+      font-size: 15px;
+      color: var(--ink-secondary);
+      margin-bottom: 16px;
+    }
+
+    .ledger-list {
+      list-style: none;
+      padding: 0;
+      display: grid;
+      gap: 8px;
+      font-size: 14px;
+      color: var(--ink-primary);
+    }
+
+    .ledger-list li {
+      padding-left: 16px;
+      position: relative;
+    }
+
+    .ledger-list li::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 9px;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--track-accent);
+    }
+
+    .ledger-foot {
+      padding-top: 16px;
+      border-top: 1px solid var(--border-hairline);
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 6px;
+    }
+
+    .bot-handle {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+    }
+
+    .text-action {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--track-accent);
+      background: none;
+      border: 0;
+      padding: 6px 0;
+      cursor: pointer;
+      text-decoration: underline;
+      text-underline-offset: 4px;
+    }
+
+    /* Recovery Visualization */
+    .recovery-shell {
+      display: grid;
+      gap: 28px;
+    }
+
+    .recovery-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .stage-rail {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .stage-step {
+      text-align: left;
+      padding: 14px 14px 16px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-surface);
+      cursor: pointer;
+      display: grid;
+      gap: 6px;
+      transition: border-color var(--transition-fast), background-color var(--transition-fast);
+    }
+
+    .stage-step.is-reached {
+      border-color: color-mix(in srgb, var(--track-accent) 45%, transparent);
+    }
+
+    .stage-step[aria-current="step"] {
+      background: var(--track-accent-soft);
+      border-color: var(--track-accent);
+    }
+
+    .stage-time {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--track-accent);
+    }
+
+    .stage-name {
+      font-size: 14px;
+      font-weight: 500;
+      line-height: 1.3;
+    }
+
+    .stage-detail-pane {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+      gap: 36px;
+      padding: 28px;
+      border-radius: var(--radius-lg);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      align-items: center;
+    }
+
+    .stage-detail-title {
+      font-size: 24px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      margin-bottom: 10px;
+    }
+
+    .stage-detail-desc {
+      font-size: 16px;
+      color: var(--ink-secondary);
+      max-width: 56ch;
+      margin-bottom: 16px;
+    }
+
+    .stage-disclaimer {
+      font-size: 13px;
+      color: var(--ink-muted);
+    }
+
+    .bio-bars {
+      display: grid;
+      gap: 14px;
+    }
+
+    .bio-row {
+      display: grid;
+      gap: 6px;
+    }
+
+    .bio-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      color: var(--ink-secondary);
+    }
+
+    .bio-track {
+      height: 8px;
+      border-radius: var(--radius-pill);
+      background: var(--bg-subtle);
+      overflow: hidden;
+    }
+
+    .bio-fill {
+      height: 100%;
+      border-radius: var(--radius-pill);
+      background: var(--track-accent);
+      transition: width 360ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Craving Support Workspace */
+    .sos-band {
+      background: var(--bg-surface);
+    }
+
+    .sos-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+      gap: 44px;
+      align-items: start;
+    }
+
+    .sos-mode-tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+
+    .sos-tab {
+      min-height: 38px;
+      padding: 0 15px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-canvas);
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .sos-tab[aria-selected="true"] {
+      background: var(--accent-relief);
+      border-color: var(--accent-relief);
+      color: var(--accent-relief-ink);
+    }
+
+    .sos-stage {
+      padding: 28px;
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-canvas);
+      min-height: 290px;
+      display: grid;
+      align-content: center;
+    }
+
+    .breath-box {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+    }
+
+    .breath-orb-wrap {
+      width: 144px;
+      height: 144px;
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+      position: relative;
+    }
+
+    .breath-orb-outer {
+      position: absolute;
+      inset: 6px;
+      border-radius: 50%;
+      border: 1px dashed var(--border-strong);
+    }
+
+    .breath-orb {
+      grid-area: 1 / 1;
+      width: 82px;
+      height: 82px;
+      border-radius: 50%;
+      background: var(--accent-teal-soft);
+      border: 2px solid var(--accent-teal);
+      transition: transform 950ms ease-in-out, background-color 400ms ease;
+    }
+
+    .breath-count {
+      grid-area: 1 / 1;
+      position: relative;
+      z-index: 1;
+      font-size: 24px;
+      font-weight: 600;
+    }
+
+    .breath-info {
+      display: grid;
+      gap: 10px;
+    }
+
+    .breath-phase {
+      font-size: 20px;
+      font-weight: 600;
+    }
+
+    .breath-hint {
+      font-size: 14px;
+      color: var(--ink-secondary);
+      max-width: 38ch;
+    }
+
+    .timer-display {
+      font-size: 42px;
+      font-weight: 600;
+      letter-spacing: -0.03em;
+      margin-bottom: 10px;
+    }
+
+    .checklist-simple {
+      list-style: none;
+      padding: 0;
+      display: grid;
+      gap: 10px;
+      margin: 14px 0 18px;
+    }
+
+    .checklist-simple li {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 14px;
+      color: var(--ink-secondary);
+    }
+
+    .checklist-simple input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      margin-top: 2px;
+      accent-color: var(--accent-teal);
+    }
+
+    .sos-medical-box {
+      padding: 16px;
+      border-radius: var(--radius-md);
+      background: var(--accent-warning-bg);
+      border: 1px solid var(--accent-warning-border);
+      font-size: 14px;
+      line-height: 1.5;
+      margin-top: 16px;
+    }
+
+    /* Personal Workbench: Calendar, Diary, Achievements */
+    .workbench {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+      gap: 32px;
+      align-items: start;
+    }
+
+    .wb-panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-lg);
+      padding: 26px;
+    }
+
+    .wb-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+
+    .wb-title {
+      font-size: 19px;
+      font-weight: 600;
+    }
+
+    .calendar-legend {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--ink-secondary);
+      margin-bottom: 14px;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .legend-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+    }
+
+    .dot-clean { background: var(--track-accent); }
+    .dot-hard { background: var(--accent-relief); }
+    .dot-slip { background: var(--border-strong); }
+
+    .calendar-weekdays {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+      margin-bottom: 6px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    .calendar-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+    }
+
+    .cal-day {
+      aspect-ratio: 1 / 1;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-canvas);
+      font-size: 13px;
+      font-weight: 500;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: transform var(--transition-fast), border-color var(--transition-fast);
+    }
+
+    .cal-day:hover {
+      border-color: var(--border-strong);
+    }
+
+    .cal-day[data-state="clean"] {
+      background: var(--track-accent-soft);
+      border-color: var(--track-accent);
+      color: var(--track-accent);
+      font-weight: 600;
+    }
+
+    .cal-day[data-state="hard"] {
+      background: var(--accent-relief-soft);
+      border-color: var(--accent-relief);
+      color: var(--accent-relief);
+      font-weight: 600;
+    }
+
+    .cal-day[data-state="slip"] {
+      background: var(--bg-subtle);
+      border-style: dashed;
+      color: var(--ink-secondary);
+    }
+
+    .cal-day.is-selected {
+      box-shadow: inset 0 0 0 2px var(--ink-primary);
+    }
+
+    .day-inspector {
+      margin-top: 16px;
+      padding: 13px 15px;
+      border-radius: var(--radius-md);
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-hairline);
+      font-size: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .wb-tabs {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 18px;
+      border-bottom: 1px solid var(--border-hairline);
+      padding-bottom: 12px;
+    }
+
+    .wb-tab {
+      min-height: 36px;
+      padding: 0 14px;
+      border-radius: var(--radius-pill);
+      border: 0;
+      background: transparent;
+      color: var(--ink-secondary);
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .wb-tab[aria-selected="true"] {
+      background: var(--bg-subtle);
+      color: var(--ink-primary);
+      font-weight: 600;
+    }
+
+    .diary-form {
+      display: grid;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .mood-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .mood-pill {
+      min-height: 32px;
+      padding: 0 12px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-canvas);
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .mood-pill[aria-pressed="true"] {
+      background: var(--track-accent-soft);
+      border-color: var(--track-accent);
+      color: var(--track-accent);
+      font-weight: 600;
+    }
+
+    .diary-input {
+      width: 100%;
+      min-height: 70px;
+      padding: 11px 13px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-canvas);
+      resize: vertical;
+      font-size: 14px;
+    }
+
+    .diary-entries {
+      display: grid;
+      gap: 10px;
+      max-height: 230px;
+      overflow-y: auto;
+    }
+
+    .diary-entry {
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-hairline);
+      font-size: 14px;
+    }
+
+    .diary-entry-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--ink-muted);
+      margin-bottom: 4px;
+    }
+
+    .achievements-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .ach-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-canvas);
+    }
+
+    .ach-row.is-locked {
+      opacity: 0.62;
+    }
+
+    .ach-glyph {
+      width: 38px;
+      height: 38px;
+      flex-shrink: 0;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      background: var(--bg-subtle);
+      color: var(--ink-muted);
+    }
+
+    .ach-row.is-unlocked .ach-glyph {
+      background: var(--track-accent-soft);
+      color: var(--track-accent);
+    }
+
+    .ach-name {
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .ach-sub {
+      font-size: 13px;
+      color: var(--ink-secondary);
+    }
+
+    /* Android Widgets Showcase */
+    .widgets-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+      gap: 44px;
+      align-items: center;
+    }
+
+    .android-phone {
+      background: var(--bg-device);
+      border: 1px solid var(--border-strong);
+      border-radius: 32px;
+      padding: 20px;
+      max-width: 440px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .android-statusbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: var(--ink-secondary);
+      padding: 0 6px 16px;
+    }
+
+    .widget-stack {
+      display: grid;
+      gap: 14px;
+    }
+
+    .widget-row-top {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .m3-widget {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: 22px;
+      padding: 15px 16px;
+      display: grid;
+      gap: 8px;
+    }
+
+    .m3-widget--wide {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .m3-w-label {
+      font-size: 12px;
+      color: var(--ink-secondary);
+      font-weight: 500;
+    }
+
+    .m3-w-value {
+      font-size: 24px;
+      font-weight: 600;
+      letter-spacing: -0.025em;
+      line-height: 1.1;
+    }
+
+    .m3-w-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: var(--radius-pill);
+      background: var(--accent-relief);
+      color: var(--accent-relief-ink);
+      font-size: 13px;
+      font-weight: 600;
+      border: 0;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .week-dots {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 8px;
+      padding-top: 6px;
+    }
+
+    .w-day {
+      display: grid;
+      justify-items: center;
+      gap: 5px;
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+
+    .w-bar {
+      width: 100%;
+      height: 22px;
+      border-radius: 7px;
+      background: var(--bg-subtle);
+    }
+
+    .w-bar.is-on {
+      background: var(--track-accent);
+    }
+
+    .widget-notes {
+      display: grid;
+      gap: 18px;
+    }
+
+    .widget-spec {
+      padding-left: 16px;
+      border-left: 2px solid var(--border-strong);
+    }
+
+    .widget-spec h3 {
+      font-size: 16px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .widget-spec p {
+      font-size: 14px;
+      color: var(--ink-secondary);
+    }
+
+    /* Project Principles Strip */
+    .principles-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      border-top: 1px solid var(--border-strong);
+    }
+
+    .principle-cell {
+      padding: 24px 20px 20px 0;
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
+    .principle-cell + .principle-cell {
+      padding-left: 20px;
+      border-left: 1px solid var(--border-hairline);
+    }
+
+    .principle-name {
+      font-size: 17px;
+      font-weight: 600;
+      margin-bottom: 8px;
+      line-height: 1.25;
+    }
+
+    .principle-desc {
+      font-size: 14px;
+      color: var(--ink-secondary);
+      line-height: 1.45;
+    }
+
+    /* Footer */
+    .site-footer {
+      padding: 48px 0 64px;
+      font-size: 14px;
+      color: var(--ink-secondary);
+    }
+
+    .footer-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+      gap: 40px;
+      align-items: start;
+    }
+
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px 24px;
+      margin-top: 16px;
+    }
+
+    .footer-links a {
+      color: var(--ink-primary);
+      font-weight: 500;
+      text-decoration: underline;
+      text-underline-offset: 4px;
+    }
+
+    .footer-note {
+      font-size: 13px;
+      line-height: 1.55;
+      color: var(--ink-muted);
+    }
+
+    /* SOS Modal Overlay */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: rgba(14, 21, 20, 0.62);
+      backdrop-filter: blur(6px);
+      display: none;
+      place-items: center;
+      padding: 20px;
+    }
+
+    .modal-backdrop.is-open {
+      display: grid;
+    }
+
+    .modal-dialog {
+      width: 100%;
+      max-width: 560px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      padding: 28px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .modal-close {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-canvas);
+      cursor: pointer;
+      font-size: 18px;
+      display: grid;
+      place-items: center;
+    }
+
+    /* Responsive: Tablet & Mobile (390px target) */
+    @media (max-width: 1024px) {
+      .hero-grid,
+      .stage-detail-pane,
+      .sos-grid,
+      .workbench,
+      .widgets-layout,
+      .footer-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .ecosystem-ledger {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .ledger-col,
+      .ledger-col + .ledger-col {
+        padding: 24px 0;
+        border-left: 0;
+        border-top: 1px solid var(--border-hairline);
+      }
+
+      .ledger-col:first-child {
+        border-top: 0;
+      }
+
+      .stage-rail {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+
+      .principles-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .principle-cell:nth-child(odd) {
+        padding-left: 0;
+        border-left: 0;
+      }
+    }
+
+    @media (max-width: 720px) {
+      .container {
+        padding: 0 18px;
+      }
+
+      .main-nav,
+      .brand-draft,
+      .theme-label {
+        display: none;
+      }
+
+      .mobile-jump {
+        display: block;
+      }
+
+      .site-header {
+        height: 60px;
+      }
+
+      .theme-btn {
+        width: 38px;
+        padding: 0;
+        justify-content: center;
+      }
+
+      .sos-header-btn {
+        padding: 0 12px;
+        font-size: 12px;
+      }
+
+      .hero {
+        padding: 32px 0 48px;
+      }
+
+      .hero-title {
+        font-size: 32px;
+      }
+
+      .hero-desc {
+        font-size: 16px;
+      }
+
+      .hero-pillars {
+        grid-template-columns: 1fr;
+        gap: 14px;
+      }
+
+      .instrument {
+        padding: 20px 18px;
+      }
+
+      .instrument-readout {
+        grid-template-columns: 1fr;
+        justify-items: center;
+        text-align: center;
+      }
+
+      .metrics-stack {
+        width: 100%;
+      }
+
+      .sliders-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .section {
+        padding: 48px 0;
+      }
+
+      .section-head {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
+        margin-bottom: 26px;
+      }
+
+      .stage-rail {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .stage-detail-pane {
+        padding: 20px 18px;
+        gap: 20px;
+      }
+
+      .breath-box {
+        flex-direction: column;
+        text-align: center;
+      }
+
+      .wb-panel {
+        padding: 18px 16px;
+      }
+
+      .android-phone {
+        padding: 14px;
+        border-radius: 24px;
+      }
+
+      .widget-row-top {
+        grid-template-columns: 1fr;
+      }
+
+      .principles-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .principle-cell,
+      .principle-cell + .principle-cell {
+        padding: 18px 0;
+        border-left: 0;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body data-track="smoke">
+
+  <!-- Header -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="#top" class="brand" aria-label="Просвет — в начало">
+        <!-- Custom SVG Horizon Aperture Mark -->
+        <svg class="brand-mark" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+          <path d="M5 10.5C7.8 6.5 11.7 4.5 16 4.5C20.3 4.5 24.2 6.5 27 10.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+          <path d="M5 21.5C7.8 25.5 11.7 27.5 16 27.5C20.3 27.5 24.2 25.5 27 21.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" opacity="0.45"/>
+          <circle cx="16" cy="16" r="3.6" fill="currentColor"/>
+        </svg>
+        <span class="brand-text">
+          <span class="brand-name">Просвет</span>
+          <span class="brand-draft">рабочая концепция</span>
+        </span>
+      </a>
+
+      <nav class="main-nav" aria-label="Разделы">
+        <a href="#ecosystem">Экосистема</a>
+        <a href="#support">Поддержка</a>
+        <a href="#recovery">Восстановление</a>
+        <a href="#diary">Дневник</a>
+        <a href="#widgets">Виджеты</a>
+        <a href="#principles">Принципы</a>
+      </nav>
+
+      <div class="header-actions">
+        <button type="button" class="theme-btn" id="themeToggle" aria-label="Переключить тему" aria-pressed="false">
+          <svg id="themeIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+          <span class="theme-label" id="themeLabel">Тёмная</span>
+        </button>
+
+        <button type="button" class="sos-header-btn" id="openSosModal">
+          <span class="sos-dot" aria-hidden="true"></span>
+          <span>Тяга сейчас</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <nav class="mobile-jump" aria-label="Быстрая навигация">
+    <div class="mobile-jump-inner">
+      <a href="#ecosystem">Направления</a>
+      <a href="#support">Тяга сейчас</a>
+      <a href="#recovery">Восстановление</a>
+      <a href="#diary">Дневник и календарь</a>
+      <a href="#widgets">Виджеты Android</a>
+      <a href="#principles">Принципы</a>
+    </div>
+  </nav>
+
+  <main id="top">
+    <!-- Hero & Interactive Counter -->
+    <section class="hero">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <div class="status-line">
+            <span class="status-pulse" aria-hidden="true"></span>
+            <span>Бесплатный социальный проект — без рекламы и подписок</span>
+          </div>
+
+          <h1 class="hero-title">Спокойная опора для дней без сигарет и алкоголя</h1>
+
+          <p class="hero-desc">
+            «Просвет» помогает видеть реальный ход времени, пережидать острые минуты тяги и бережно фиксировать самочувствие. Без нравоучений, платных тарифов и сбора лишних данных.
+          </p>
+
+          <div class="hero-cta-row">
+            <a class="btn btn-primary" href="https://t.me/ne_kuryu_progress_bot" target="_blank" rel="noopener noreferrer">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M22 2L11 13"/><path d="M22 2L15 22L11 13L2 9L22 2Z"/>
+              </svg>
+              <span>Открыть бот НЕ КУРЮ в Telegram</span>
+            </a>
+
+            <button type="button" class="btn btn-relief" id="heroSosBtn">
+              Помощь при тяге
+            </button>
+          </div>
+
+          <div class="hero-pillars">
+            <div>
+              <div class="pillar-label">НЕ КУРЮ уже работает</div>
+              <div class="pillar-sub">Действующий Telegram-бот @ne_kuryu_progress_bot</div>
+            </div>
+            <div>
+              <div class="pillar-label">НЕ ПЬЮ в закрытом тесте</div>
+              <div class="pillar-sub">Бот @happy_without_alcohol_bot с бережным режимом</div>
+            </div>
+            <div>
+              <div class="pillar-label">Впереди — Android</div>
+              <div class="pillar-sub">Бесплатное приложение и виджеты для главного экрана</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Interactive Counter Instrument -->
+        <aside class="instrument" aria-label="Интерактивный счётчик прогресса">
+          <div class="instrument-top">
+            <div class="track-switch" role="tablist" aria-label="Выбор направления">
+              <button type="button" class="track-tab" role="tab" id="tabSmoke" aria-selected="true" data-track-btn="smoke">НЕ КУРЮ</button>
+              <button type="button" class="track-tab" role="tab" id="tabAlcohol" aria-selected="false" data-track-btn="alcohol">НЕ ПЬЮ</button>
+            </div>
+            <span class="track-badge" id="instrumentStatusBadge">Действует в Telegram</span>
+          </div>
+
+          <div class="instrument-readout">
+            <div class="horizon-ring-wrap">
+              <svg class="horizon-ring-svg" viewBox="0 0 140 140" aria-hidden="true">
+                <circle class="ring-track" cx="70" cy="70" r="58"/>
+                <circle class="ring-progress" id="ringProgress" cx="70" cy="70" r="58" stroke-dasharray="364.42" stroke-dashoffset="180"/>
+              </svg>
+              <div class="ring-center">
+                <span class="ring-days tabular" id="readoutDays">14</span>
+                <span class="ring-unit" id="readoutDaysWord">дней</span>
+              </div>
+            </div>
+
+            <div class="metrics-stack">
+              <div class="metric-row">
+                <span class="metric-key">Сэкономлено по вашим тратам</span>
+                <span class="metric-val tabular" id="readoutMoney">3 500 ₽</span>
+              </div>
+              <div class="metric-row">
+                <span class="metric-key" id="readoutAvoidedLabel">Сигарет не выкурено</span>
+                <span class="metric-val tabular" id="readoutAvoided">210 шт.</span>
+              </div>
+              <div class="metric-row">
+                <span class="metric-key">Ближайший ориентир</span>
+                <span class="metric-val" id="readoutMilestone" style="font-size: 15px;">Дыхание ровнее</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="instrument-controls">
+            <div class="preset-row">
+              <span class="preset-label">Смоделировать срок:</span>
+              <button type="button" class="preset-btn" data-days="1">1 день</button>
+              <button type="button" class="preset-btn is-active" data-days="14">14 дней</button>
+              <button type="button" class="preset-btn" data-days="30">30 дней</button>
+              <button type="button" class="preset-btn" data-days="90">90 дней</button>
+            </div>
+
+            <div class="sliders-grid">
+              <label class="slider-field">
+                <span class="slider-meta">
+                  <span>Дней без срыва</span>
+                  <strong class="tabular" id="daysInputVal">14 дн.</strong>
+                </span>
+                <input type="range" id="daysSlider" min="1" max="180" value="14">
+              </label>
+
+              <label class="slider-field">
+                <span class="slider-meta">
+                  <span id="spendLabel">Расход в день</span>
+                  <strong class="tabular" id="spendInputVal">250 ₽</strong>
+                </span>
+                <input type="range" id="spendSlider" min="50" max="1500" step="50" value="250">
+              </label>
+            </div>
+          </div>
+
+          <div class="safety-note" id="alcoholSafetyBanner" role="note">
+            <strong>Важно для безопасности:</strong> при регулярном и длительном употреблении алкоголя резкий самостоятельный отказ может вызвать тяжёлую абстиненцию. Если есть физическая зависимость, тремор или бессонница — посоветуйтесь с врачом до резкого прекращения.
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- Ecosystem & Two Directions -->
+    <section class="section" id="ecosystem">
+      <div class="container">
+        <div class="section-head">
+          <h2 class="section-title">Два отдельных пути и будущий дом на Android</h2>
+          <p class="section-lead">
+            Отказ от никотина и отказ от алкоголя отличаются по ритму, триггерам и медицинским рискам. Поэтому у каждого направления свой сценарий, объединённый спокойным интерфейсом.
+          </p>
+        </div>
+
+        <div class="ecosystem-ledger">
+          <article class="ledger-col">
+            <div>
+              <div class="ledger-head">
+                <h3 class="ledger-title">НЕ КУРЮ</h3>
+                <span class="pill-state pill-state--live">Работает сейчас</span>
+              </div>
+              <p class="ledger-copy">
+                Помогает пройти первые часы и недели без сигарет, вейпов и стиков: фиксирует чистые дни, считает экономию и даёт быструю опору при внезапной тяге.
+              </p>
+              <ul class="ledger-list">
+                <li>Счётчик времени и невыкуренных сигарет</li>
+                <li>Дыхательная пауза на пике желания закурить</li>
+                <li>Ориентиры восстановления дыхания и вкуса</li>
+              </ul>
+            </div>
+            <div class="ledger-foot">
+              <span class="bot-handle">@ne_kuryu_progress_bot</span>
+              <a class="text-action" href="https://t.me/ne_kuryu_progress_bot" target="_blank" rel="noopener noreferrer">Запустить в Telegram</a>
+            </div>
+          </article>
+
+          <article class="ledger-col">
+            <div>
+              <div class="ledger-head">
+                <h3 class="ledger-title">НЕ ПЬЮ</h3>
+                <span class="pill-state pill-state--test">Закрытое тестирование</span>
+              </div>
+              <p class="ledger-copy">
+                Спокойное пространство для тех, кто выбирает трезвость. Без стыда, давления и подсчёта чужих ошибок, с акцентом на сон, ясность утра и безопасность.
+              </p>
+              <ul class="ledger-list">
+                <li>Трекер трезвых дней и сэкономленного бюджета</li>
+                <li>Навигатор вечерних и социальных триггеров</li>
+                <li>Отдельное предупреждение о рисках резкой отмены</li>
+              </ul>
+            </div>
+            <div class="ledger-foot">
+              <span class="bot-handle">@happy_without_alcohol_bot</span>
+              <button type="button" class="text-action" id="switchToAlcoholBtn">Показать режим НЕ ПЬЮ</button>
+            </div>
+          </article>
+
+          <article class="ledger-col">
+            <div>
+              <div class="ledger-head">
+                <h3 class="ledger-title">Android-приложение</h3>
+                <span class="pill-state">Следующий этап</span>
+              </div>
+              <p class="ledger-copy">
+                Офлайн-хранение на устройстве, чистый журнал состояний и виджеты рабочего стола, чтобы счётчик и кнопка помощи всегда были в одном касании.
+              </p>
+              <ul class="ledger-list">
+                <li>Данные остаются на телефоне без облачной привязки</li>
+                <li>Три формата виджетов под светлую и тёмную тему</li>
+                <li>Полностью бесплатно — без скрытых функций</li>
+              </ul>
+            </div>
+            <div class="ledger-foot">
+              <span class="bot-handle">Концепция и прототип</span>
+              <a class="text-action" href="#widgets">Смотреть виджеты</a>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Rapid Support During Cravings -->
+    <section class="section sos-band" id="support">
+      <div class="container sos-grid">
+        <div>
+          <h2 class="section-title" style="margin-bottom: 16px;">Быстрый доступ к поддержке, когда накрывает тяга</h2>
+          <p class="section-lead" style="margin-bottom: 22px;">
+            Импульс закурить или выпить часто ощущается как бесконечный, но острый пик обычно длится несколько минут. Задача этого экрана — не читать лекции, а помочь спокойно пережить ближайшие 3–5 минут.
+          </p>
+
+          <div class="sos-mode-tabs" role="tablist" aria-label="Инструменты помощи при тяге">
+            <button type="button" class="sos-tab" role="tab" aria-selected="true" data-sos-tab="breath">Дыхание 4–4–6</button>
+            <button type="button" class="sos-tab" role="tab" aria-selected="false" data-sos-tab="timer">Пауза 5 минут</button>
+            <button type="button" class="sos-tab" role="tab" aria-selected="false" data-sos-tab="actions">Что сделать сейчас</button>
+          </div>
+
+          <div class="sos-medical-box">
+            <strong>Когда важно обратиться за медицинской помощью:</strong> при отказе от алкоголя после длительного или частого употребления симптомы вроде сильной дрожи, скачков давления, высокой потливости, галлюцинаций или спутанности сознания требуют наблюдения врача (в экстренных ситуациях — 103 или 112).
+          </div>
+        </div>
+
+        <div class="sos-stage" id="sosInlineStage">
+          <!-- Dynamically rendered by JS and mirrored in SOS modal -->
+        </div>
+      </div>
+    </section>
+
+    <!-- Body Recovery Visualization -->
+    <section class="section" id="recovery">
+      <div class="container">
+        <div class="section-head">
+          <h2 class="section-title">Восстановление организма во времени</h2>
+          <p class="section-lead">
+            Переключайте этапы, чтобы увидеть, что обычно меняется в организме в выбранном направлении. Счётчик выше автоматически подсвечивает пройденные этапы.
+          </p>
+        </div>
+
+        <div class="recovery-shell">
+          <div class="recovery-toolbar">
+            <div class="track-switch" role="group" aria-label="Направление восстановления">
+              <button type="button" class="track-tab" data-track-btn="smoke" aria-selected="true">Для НЕ КУРЮ</button>
+              <button type="button" class="track-tab" data-track-btn="alcohol" aria-selected="false">Для НЕ ПЬЮ</button>
+            </div>
+            <span class="stage-disclaimer">Ориентиры носят информационный характер; сроки индивидуальны и не являются медицинской гарантией.</span>
+          </div>
+
+          <div class="stage-rail" id="stageRail" role="list"></div>
+
+          <div class="stage-detail-pane" id="stageDetailPane">
+            <div>
+              <div class="stage-time" id="stageTimeLabel" style="margin-bottom: 8px;">14 дней</div>
+              <h3 class="stage-detail-title" id="stageTitle">Дышать и двигаться легче</h3>
+              <p class="stage-detail-desc" id="stageDesc">
+                У многих людей к концу второй недели заметнее выравнивается дыхание при ходьбе, уменьшается утренняя тяжесть, а рецепторы вкуса и обоняния продолжают восстанавливаться.
+              </p>
+              <p class="stage-disclaimer" id="stageCaveat">
+                Индивидуальное восстановление зависит от стажа, общего здоровья и режима сна.
+              </p>
+            </div>
+
+            <div class="bio-bars" id="bioBars"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Diary, Calendar, Achievements -->
+    <section class="section" id="diary">
+      <div class="container">
+        <div class="section-head">
+          <h2 class="section-title">Дневник, календарь и тихие ориентиры пути</h2>
+          <p class="section-lead">
+            Демонстрация личного пространства: отмечайте дни в календаре нажатием, сохраняйте короткие заметки о самочувствии и смотрите, как срыв не стирает весь прошлый опыт.
+          </p>
+        </div>
+
+        <div class="workbench">
+          <!-- Calendar Panel -->
+          <div class="wb-panel">
+            <div class="wb-header">
+              <h3 class="wb-title">Календарь ритма (Ноябрь)</h3>
+              <span class="pill-state">Нажмите на день для смены</span>
+            </div>
+
+            <div class="calendar-legend">
+              <span class="legend-item"><span class="legend-dot dot-clean"></span>Чистый день</span>
+              <span class="legend-item"><span class="legend-dot dot-hard"></span>Трудный, но удержался</span>
+              <span class="legend-item"><span class="legend-dot dot-slip"></span>Срыв — опыт сохранён</span>
+            </div>
+
+            <div class="calendar-weekdays" aria-hidden="true">
+              <span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span>
+            </div>
+
+            <div class="calendar-grid" id="calendarGrid"></div>
+
+            <div class="day-inspector" id="dayInspector">
+              <span id="dayInspectorText"><strong>14 ноября:</strong> спокойный чистый день без заметных триггеров.</span>
+              <button type="button" class="text-action" id="cycleDayStateBtn">Изменить отметку</button>
+            </div>
+          </div>
+
+          <!-- Diary & Achievements Panel -->
+          <div class="wb-panel">
+            <div class="wb-tabs" role="tablist" aria-label="Дневник и достижения">
+              <button type="button" class="wb-tab" role="tab" id="tabDiary" aria-selected="true" data-wb-tab="diary">Дневник состояния</button>
+              <button type="button" class="wb-tab" role="tab" id="tabAch" aria-selected="false" data-wb-tab="ach">Ориентиры пути</button>
+            </div>
+
+            <div id="wbDiaryPane">
+              <form class="diary-form" id="diaryForm">
+                <div class="mood-pills" role="group" aria-label="Текущее состояние">
+                  <button type="button" class="mood-pill" aria-pressed="true" data-mood="Спокойно">Спокойно</button>
+                  <button type="button" class="mood-pill" aria-pressed="false" data-mood="Волна тяги">Волна тяги</button>
+                  <button type="button" class="mood-pill" aria-pressed="false" data-mood="Усталость">Усталость</button>
+                  <button type="button" class="mood-pill" aria-pressed="false" data-mood="Ясность">Ясность</button>
+                </div>
+
+                <textarea class="diary-input" id="diaryNoteInput" placeholder="Короткая заметка: что помогло сегодня или какой момент оказался непростым..."></textarea>
+
+                <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
+                  <span style="font-size: 12px; color: var(--ink-muted);">Демо в браузере: записи никуда не отправляются</span>
+                  <button type="submit" class="btn btn-primary" style="min-height: 38px; padding: 0 18px; font-size: 14px;">Сохранить запись</button>
+                </div>
+              </form>
+
+              <div class="diary-entries" id="diaryEntries"></div>
+            </div>
+
+            <div id="wbAchPane" hidden>
+              <div class="achievements-list" id="achievementsList"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Future Android Widgets -->
+    <section class="section" id="widgets">
+      <div class="container widgets-layout">
+        <div class="widget-notes">
+          <h2 class="section-title">Будущие Android-виджеты на главном экране</h2>
+          <p class="section-lead">
+            Виджеты синхронизируются с выбранным вами направлением и показателями из счётчика выше — без навязчивых уведомлений и баннеров.
+          </p>
+
+          <div class="widget-spec">
+            <h3>Компактная пара 2×1</h3>
+            <p>Счётчик дней и сэкономленная сумма всегда перед глазами при разблокировке телефона.</p>
+          </div>
+
+          <div class="widget-spec">
+            <h3>Панель быстрого действия 4×1</h3>
+            <p>Одна кнопка запускает дыхательную паузу или протокол отсрочки, не открывая ленту новостей.</p>
+          </div>
+
+          <div class="widget-spec">
+            <h3>Недельный ритм 4×2</h3>
+            <p>Показывает последние семь дней отметок и ближайший этап физиологического восстановления.</p>
+          </div>
+
+          <div>
+            <button type="button" class="btn btn-secondary" id="widgetThemePreviewBtn">
+              Переключить тему виджетов
+            </button>
+          </div>
+        </div>
+
+        <div class="android-phone" aria-label="Макет виджетов для Android">
+          <div class="android-statusbar">
+            <span class="tabular">22:40</span>
+            <span id="widgetTrackTag">Режим: НЕ КУРЮ</span>
+            <span>Android</span>
+          </div>
+
+          <div class="widget-stack">
+            <div class="widget-row-top">
+              <div class="m3-widget">
+                <span class="m3-w-label" id="wTrackName">Без сигарет</span>
+                <span class="m3-w-value tabular" id="wDays">14 дн.</span>
+                <span class="m3-w-label" id="wSubSaved">Экономия: 3 500 ₽</span>
+              </div>
+
+              <div class="m3-widget">
+                <span class="m3-w-label">Ориентир</span>
+                <span class="m3-w-value" id="wMilestoneShort" style="font-size: 16px; line-height: 1.25;">Дыхание ровнее</span>
+                <span class="m3-w-label" id="wAvoided">210 шт. пропущено</span>
+              </div>
+            </div>
+
+            <div class="m3-widget m3-widget--wide">
+              <div>
+                <div class="m3-w-label">Если накрыла тяга</div>
+                <div style="font-size: 15px; font-weight: 600;">Пауза 4–4–6 на одну минуту</div>
+              </div>
+              <button type="button" class="m3-w-pill" id="widgetSosLaunch">Дышать</button>
+            </div>
+
+            <div class="m3-widget">
+              <div style="display: flex; justify-content: space-between; align-items: center;">
+                <span class="m3-w-label">Последние 7 дней</span>
+                <span class="m3-w-label">Просвет</span>
+              </div>
+              <div class="week-dots">
+                <div class="w-day"><div class="w-bar is-on"></div><span>Пн</span></div>
+                <div class="w-day"><div class="w-bar is-on"></div><span>Вт</span></div>
+                <div class="w-day"><div class="w-bar is-on"></div><span>Ср</span></div>
+                <div class="w-day"><div class="w-bar is-on"></div><span>Чт</span></div>
+                <div class="w-day"><div class="w-bar is-on"></div><span>Пт</span></div>
+                <div class="w-day"><div class="w-bar is-on"></div><span>Сб</span></div>
+                <div class="w-day"><div class="w-bar is-on"></div><span>Вс</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Project Principles -->
+    <section class="section section--compact" id="principles">
+      <div class="container">
+        <div class="section-head">
+          <h2 class="section-title">Принципы проекта</h2>
+          <p class="section-lead">
+            Инструмент поддержки не должен зарабатывать на тревоге человека или удерживать внимание искусственными приёмами.
+          </p>
+        </div>
+
+        <div class="principles-grid">
+          <div class="principle-cell">
+            <h3 class="principle-name">Полностью бесплатно</h3>
+            <p class="principle-desc">Базовые и продвинутые функции открыты сразу и для всех без исключений.</p>
+          </div>
+          <div class="principle-cell">
+            <h3 class="principle-name">Без рекламы</h3>
+            <p class="principle-desc">Никаких баннеров, партнёрских интеграций и отвлекающих предложений внутри процесса.</p>
+          </div>
+          <div class="principle-cell">
+            <h3 class="principle-name">Без подписок</h3>
+            <p class="principle-desc">Нет пробных периодов, регулярных списаний или закрытых «премиум-дней».</p>
+          </div>
+          <div class="principle-cell">
+            <h3 class="principle-name">Без платных функций</h3>
+            <p class="principle-desc">Календарь, дневник, дыхательная поддержка и будущие виджеты доступны целиком.</p>
+          </div>
+          <div class="principle-cell">
+            <h3 class="principle-name">Без продажи данных</h3>
+            <p class="principle-desc">Личные заметки и статистика не передаются брокерам данных и рекламным сетям.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div>
+        <div style="font-size: 17px; font-weight: 600; color: var(--ink-primary);">«Просвет» — рабочая дизайн-концепция</div>
+        <p style="margin-top: 8px; max-width: 54ch;">
+          Социальный цифровой проект помощи в отказе от курения и алкоголя. Название и графический знак в этом макете являются предварительным предложением и не утверждены как финальный бренд.
+        </p>
+        <div class="footer-links">
+          <a href="https://t.me/ne_kuryu_progress_bot" target="_blank" rel="noopener noreferrer">Действующий бот НЕ КУРЮ (@ne_kuryu_progress_bot)</a>
+          <span style="color: var(--ink-secondary);">НЕ ПЬЮ (@happy_without_alcohol_bot — закрытое тестирование)</span>
+        </div>
+      </div>
+
+      <p class="footer-note">
+        Все материалы концепции носят информационный характер, не заменяют консультацию врача и не содержат индивидуальных медицинских гарантий. При признаках тяжёлой алкогольной абстиненции обратитесь за профессиональной медицинской помощью.
+      </p>
+    </div>
+  </footer>
+
+  <!-- Rapid SOS Craving Modal -->
+  <div class="modal-backdrop" id="sosModal" role="dialog" aria-modal="true" aria-labelledby="sosModalTitle">
+    <div class="modal-dialog">
+      <div class="modal-head">
+        <div>
+          <h2 id="sosModalTitle" style="font-size: 22px; font-weight: 600;">Опора при острой тяге</h2>
+          <p style="font-size: 13px; color: var(--ink-secondary);">Выберите спокойный инструмент на ближайшие минуты</p>
+        </div>
+        <button type="button" class="modal-close" id="closeSosModal" aria-label="Закрыть окно помощи">✕</button>
+      </div>
+
+      <div class="sos-mode-tabs" role="tablist" aria-label="Инструменты в окне помощи">
+        <button type="button" class="sos-tab" role="tab" aria-selected="true" data-sos-tab="breath">Дыхание 4–4–6</button>
+        <button type="button" class="sos-tab" role="tab" aria-selected="false" data-sos-tab="timer">Пауза 5 минут</button>
+        <button type="button" class="sos-tab" role="tab" aria-selected="false" data-sos-tab="actions">Что сделать сейчас</button>
+      </div>
+
+      <div class="sos-stage" id="sosModalStage"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const state = {
+        theme: 'light',
+        track: 'smoke',
+        days: 14,
+        spendPerDay: 250,
+        selectedStageIdx: 3,
+        sosMode: 'breath',
+        breathRunning: false,
+        breathPhaseIdx: 0,
+        breathSecLeft: 4,
+        timerRunning: false,
+        timerSecLeft: 300,
+        selectedCalDay: 14,
+        wbTab: 'diary',
+        selectedMood: 'Спокойно'
+      };
+
+      const recoveryData = {
+        smoke: [
+          {
+            minDays: 0,
+            time: '20 минут',
+            name: 'Пульс и сосуды',
+            title: 'Первое снижение нагрузки на сосуды',
+            desc: 'Частота сердечных сокращений и периферическое давление начинают постепенно выравниваться после последней затяжки.',
+            caveat: 'Это ранний ориентир реакции сосудистой системы; субъективные ощущения могут меняться по-разному.',
+            bars: [
+              { label: 'Стабильность пульса', pct: 25 },
+              { label: 'Уровень CO в крови', pct: 15 },
+              { label: 'Комфорт дыхания', pct: 12 }
+            ]
+          },
+          {
+            minDays: 0.5,
+            time: '12–24 часа',
+            name: 'Угарный газ снижается',
+            title: 'Кровь переносит больше кислорода',
+            desc: 'Концентрация угарного газа (CO) в крови снижается до обычного уровня, за счёт чего тканям легче получать кислород.',
+            caveat: 'Привычка тянуться за сигаретой в эти часы может ощущаться острее — это нормальная часть перестройки.',
+            bars: [
+              { label: 'Стабильность пульса', pct: 45 },
+              { label: 'Очищение от CO', pct: 75 },
+              { label: 'Комфорт дыхания', pct: 22 }
+            ]
+          },
+          {
+            minDays: 2,
+            time: '48–72 часа',
+            name: 'Вкус и обоняние',
+            title: 'Никотин выводится, рецепторы оживают',
+            desc: 'Основная часть никотина покидает организм. Запахи и оттенки вкуса еды постепенно становятся отчётливее.',
+            caveat: 'Первые трое суток часто бывают самыми напряжёнными эмоционально — используйте дыхательную паузу.',
+            bars: [
+              { label: 'Выведение никотина', pct: 80 },
+              { label: 'Чувствительность вкуса', pct: 55 },
+              { label: 'Комфорт дыхания', pct: 35 }
+            ]
+          },
+          {
+            minDays: 14,
+            time: '2 недели',
+            name: 'Дышать легче',
+            title: 'Движение и сон становятся ровнее',
+            desc: 'Кровообращение и работа лёгких постепенно перестраиваются: прогулки и подъёмы по лестнице даются спокойнее.',
+            caveat: 'Иногда появляется кашель — реснитчатый эпителий бронхов очищает дыхательные пути.',
+            bars: [
+              { label: 'Выносливость при ходьбе', pct: 68 },
+              { label: 'Чувствительность вкуса', pct: 78 },
+              { label: 'Свобода от острой тяги', pct: 64 }
+            ]
+          },
+          {
+            minDays: 30,
+            time: '1–3 месяца',
+            name: 'Ровное дыхание',
+            title: 'Дыхательные пути адаптируются к чистому воздуху',
+            desc: 'Уменьшается ощущение утренней тяжести в груди, повседневная физическая нагрузка переносится заметно легче.',
+            caveat: 'Долговременные изменения продолжаются и после первого квартала.',
+            bars: [
+              { label: 'Выносливость при ходьбе', pct: 84 },
+              { label: 'Утренняя лёгкость', pct: 82 },
+              { label: 'Свобода от рутинной тяги', pct: 79 }
+            ]
+          },
+          {
+            minDays: 180,
+            time: '6–12 месяцев',
+            name: 'Устойчивый ресурс',
+            title: 'Снижение долгосрочных рисков',
+            desc: 'Организм работает без регулярного поступления продуктов горения и никотина, снижая накопительную нагрузку на сердце и бронхи.',
+            caveat: 'Отказ от курения — одна из самых заметных инвестиций в ресурс организма в любом возрасте.',
+            bars: [
+              { label: 'Дыхательный комфорт', pct: 92 },
+              { label: 'Сердечно-сосудистый ресурс', pct: 88 },
+              { label: 'Устойчивость привычки', pct: 94 }
+            ]
+          }
+        ],
+        alcohol: [
+          {
+            minDays: 1,
+            time: '24 часа',
+            name: 'Первые сутки',
+            title: 'Завершение переработки этанола',
+            desc: 'Организм выводит продукты распада алкоголя и начинает восстанавливать водный баланс.',
+            caveat: 'Важно: при выраженной физической зависимости отказ должен проходить под контролем врача.',
+            bars: [
+              { label: 'Водный баланс', pct: 35 },
+              { label: 'Глубина сна', pct: 20 },
+              { label: 'Утренняя ясность', pct: 28 }
+            ]
+          },
+          {
+            minDays: 3,
+            time: '3–5 дней',
+            name: 'Выравнивание сна',
+            title: 'Нервная система перестраивается',
+            desc: 'При лёгком и умеренном употреблении в прошлом к концу первой недели постепенно уходит тяжесть, хотя сон может быть прерывистым.',
+            caveat: 'Если сохраняются тремор, тревога или учащённый пульс — обратитесь за очной медицинской оценкой.',
+            bars: [
+              { label: 'Водный баланс', pct: 68 },
+              { label: 'Глубина сна', pct: 44 },
+              { label: 'Утренняя ясность', pct: 48 }
+            ]
+          },
+          {
+            minDays: 14,
+            time: '2 недели',
+            name: 'Спокойное утро',
+            title: 'Стабильнее давление, кожа и пищеварение',
+            desc: 'У многих людей уменьшаются утренние отёки, выравнивается фон энергии в течение дня и снижается нагрузка на слизистую желудка.',
+            caveat: 'Сроки восстановления зависят от длительности предшествующего употребления.',
+            bars: [
+              { label: 'Водный баланс', pct: 84 },
+              { label: 'Глубина сна', pct: 72 },
+              { label: 'Утренняя ясность', pct: 74 }
+            ]
+          },
+          {
+            minDays: 30,
+            time: '1 месяц',
+            name: 'Ресурс печени и сна',
+            title: 'Печень и обмен веществ работают спокойнее',
+            desc: 'При отсутствии сопутствующих заболеваний снижается нагрузка на печёночные ферменты, а фазы глубокого сна становятся устойчивее.',
+            caveat: 'Точную оценку состояния печени и анализов даёт только врач.',
+            bars: [
+              { label: 'Метаболическая нагрузка', pct: 82 },
+              { label: 'Глубина сна', pct: 85 },
+              { label: 'Ровность настроения', pct: 76 }
+            ]
+          },
+          {
+            minDays: 90,
+            time: '3 месяца',
+            name: 'Стабильный ритм',
+            title: 'Меньше импульсивной тяги в привычных сценариях',
+            desc: 'Сформированы альтернативные способы отдыха вечером и в выходные; концентрация внимания становится ровнее.',
+            caveat: 'Психологические триггеры могут возвращаться в периоды стресса — это нормально.',
+            bars: [
+              { label: 'Метаболическая нагрузка', pct: 90 },
+              { label: 'Глубина сна', pct: 91 },
+              { label: 'Ровность настроения', pct: 88 }
+            ]
+          },
+          {
+            minDays: 180,
+            time: '6+ месяцев',
+            name: 'Долгий горизонт',
+            title: 'Устойчивый трезвый уклад',
+            desc: 'Иммунная система, сосуды и нервная система функционируют без регулярного токсического вмешательства.',
+            caveat: 'Поддержка врача или сообщества остаётся полезной на любом сроке.',
+            bars: [
+              { label: 'Сосудистый ресурс', pct: 92 },
+              { label: 'Качество отдыха', pct: 94 },
+              { label: 'Устойчивость привычки', pct: 93 }
+            ]
+          }
+        ]
+      };
+
+      // Calendar sample states for November (30 days)
+      const calStates = {};
+      const calNotes = {
+        3: 'Вечерняя прогулка вместо привычного перекура.',
+        8: 'Сложный рабочий разговор, помогла 5-минутная пауза.',
+        11: 'Короткий срыв вечером. Зафиксировано без самообвинений — на следующий день ритм продолжен.',
+        14: 'Спокойный чистый день без заметных триггеров.'
+      };
+      for (let d = 1; d <= 30; d++) {
+        if (d <= 14) {
+          if (d === 8) calStates[d] = 'hard';
+          else if (d === 11) calStates[d] = 'slip';
+          else calStates[d] = 'clean';
+        } else {
+          calStates[d] = 'empty';
+        }
+      }
+
+      const diaryEntries = [
+        { date: 'Сегодня, 20:15', mood: 'Спокойно', text: 'После ужина захотелось выйти на балкон по привычке. Выпил стакан воды и сделал два цикла дыхания — через 4 минуты отпустило.' },
+        { date: 'Вчера, 09:10', mood: 'Ясность', text: 'Проснулся с лёгкой головой. Заметил, что перестал просыпаться среди ночи.' }
+      ];
+
+      // Helpers
+      function pluralDays(n) {
+        const mod10 = n % 10, mod100 = n % 100;
+        if (mod10 === 1 && mod100 !== 11) return 'день';
+        if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return 'дня';
+        return 'дней';
+      }
+
+      function formatRub(n) {
+        return n.toLocaleString('ru-RU') + ' ₽';
+      }
+
+      // Theme toggling
+      const themeToggle = document.getElementById('themeToggle');
+      const themeLabel = document.getElementById('themeLabel');
+      const themeIcon = document.getElementById('themeIcon');
+
+      function applyTheme(theme) {
+        state.theme = theme;
+        document.documentElement.setAttribute('data-theme', theme);
+        const isDark = theme === 'dark';
+        themeToggle.setAttribute('aria-pressed', String(isDark));
+        themeLabel.textContent = isDark ? 'Светлая' : 'Тёмная';
+        themeIcon.innerHTML = isDark
+          ? '<circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>'
+          : '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>';
+      }
+
+      themeToggle.addEventListener('click', () => {
+        applyTheme(state.theme === 'light' ? 'dark' : 'light');
+      });
+
+      document.getElementById('widgetThemePreviewBtn').addEventListener('click', () => {
+        applyTheme(state.theme === 'light' ? 'dark' : 'light');
+      });
+
+      // Track Switching (Smoke vs Alcohol)
+      function setTrack(track) {
+        state.track = track;
+        document.body.setAttribute('data-track', track);
+        document.querySelectorAll('[data-track-btn]').forEach(btn => {
+          btn.setAttribute('aria-selected', String(btn.dataset.trackBtn === track));
+        });
+
+        const badge = document.getElementById('instrumentStatusBadge');
+        const safety = document.getElementById('alcoholSafetyBanner');
+        const spendLabel = document.getElementById('spendLabel');
+
+        if (track === 'smoke') {
+          badge.textContent = 'Действует в Telegram';
+          safety.classList.remove('is-visible');
+          spendLabel.textContent = 'Траты в день';
+        } else {
+          badge.textContent = 'Закрытое тестирование';
+          safety.classList.add('is-visible');
+          spendLabel.textContent = 'Траты в день (ср.)';
+        }
+
+        // Clamp stage selection for new track
+        const stages = recoveryData[track];
+        let bestIdx = 0;
+        stages.forEach((s, i) => {
+          if (state.days >= s.minDays) bestIdx = i;
+        });
+        state.selectedStageIdx = bestIdx;
+
+        renderInstrument();
+        renderRecovery();
+        renderAchievements();
+        if (state.sosMode === 'actions') renderSosPanels();
+      }
+
+      document.querySelectorAll('[data-track-btn]').forEach(btn => {
+        btn.addEventListener('click', () => setTrack(btn.dataset.trackBtn));
+      });
+
+      document.getElementById('switchToAlcoholBtn').addEventListener('click', () => {
+        setTrack('alcohol');
+        document.getElementById('top').scrollIntoView({ behavior: 'smooth' });
+      });
+
+      // Counter / Instrument Render
+      const daysSlider = document.getElementById('daysSlider');
+      const spendSlider = document.getElementById('spendSlider');
+
+      function renderInstrument() {
+        const d = state.days;
+        const saved = d * state.spendPerDay;
+        const stages = recoveryData[state.track];
+        let currentMilestone = stages[0];
+        stages.forEach(s => { if (d >= s.minDays) currentMilestone = s; });
+
+        document.getElementById('readoutDays').textContent = d;
+        document.getElementById('readoutDaysWord').textContent = pluralDays(d);
+        document.getElementById('readoutMoney').textContent = formatRub(saved);
+        document.getElementById('daysInputVal').textContent = d + ' дн.';
+        document.getElementById('spendInputVal').textContent = formatRub(state.spendPerDay);
+        document.getElementById('readoutMilestone').textContent = currentMilestone.name;
+
+        const avoidedLabel = document.getElementById('readoutAvoidedLabel');
+        const avoidedVal = document.getElementById('readoutAvoided');
+
+        if (state.track === 'smoke') {
+          const cigs = Math.max(1, Math.round(state.spendPerDay / 16.5)) * d;
+          avoidedLabel.textContent = 'Оценочно не выкурено';
+          avoidedVal.textContent = cigs.toLocaleString('ru-RU') + ' шт.';
+        } else {
+          const dryWeekends = Math.max(0, Math.floor((d / 7) * 2));
+          avoidedLabel.textContent = 'Спокойных выходных дней';
+          avoidedVal.textContent = dryWeekends + ' дн.';
+        }
+
+        // Ring progress (90-day horizon scale for visual feedback)
+        const circumference = 2 * Math.PI * 58;
+        const pct = Math.min(1, d / 90);
+        document.getElementById('ringProgress').style.strokeDashoffset = (circumference * (1 - pct)).toFixed(2);
+
+        // Sync Android Widgets
+        document.getElementById('widgetTrackTag').textContent = state.track === 'smoke' ? 'Режим: НЕ КУРЮ' : 'Режим: НЕ ПЬЮ';
+        document.getElementById('wTrackName').textContent = state.track === 'smoke' ? 'Без сигарет' : 'Без алкоголя';
+        document.getElementById('wDays').textContent = d + ' ' + pluralDays(d);
+        document.getElementById('wSubSaved').textContent = 'Экономия: ' + formatRub(saved);
+        document.getElementById('wMilestoneShort').textContent = currentMilestone.name;
+        document.getElementById('wAvoided').textContent = avoidedVal.textContent;
+
+        // Preset highlight
+        document.querySelectorAll('.preset-btn').forEach(b => {
+          b.classList.toggle('is-active', Number(b.dataset.days) === d);
+        });
+      }
+
+      daysSlider.addEventListener('input', (e) => {
+        state.days = Number(e.target.value);
+        renderInstrument();
+        renderRecovery();
+        renderAchievements();
+      });
+
+      spendSlider.addEventListener('input', (e) => {
+        state.spendPerDay = Number(e.target.value);
+        renderInstrument();
+      });
+
+      document.querySelectorAll('.preset-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.days = Number(btn.dataset.days);
+          daysSlider.value = state.days;
+          renderInstrument();
+          renderRecovery();
+          renderAchievements();
+        });
+      });
+
+      // Recovery Stages Render
+      function renderRecovery() {
+        const stages = recoveryData[state.track];
+        const rail = document.getElementById('stageRail');
+        rail.innerHTML = '';
+
+        stages.forEach((st, idx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'stage-step' + (state.days >= st.minDays ? ' is-reached' : '');
+          if (idx === state.selectedStageIdx) btn.setAttribute('aria-current', 'step');
+          btn.innerHTML = `<span class="stage-time">${st.time}</span><span class="stage-name">${st.name}</span>`;
+          btn.addEventListener('click', () => {
+            state.selectedStageIdx = idx;
+            renderRecovery();
+          });
+          rail.appendChild(btn);
+        });
+
+        const active = stages[state.selectedStageIdx] || stages[0];
+        document.getElementById('stageTimeLabel').textContent = active.time;
+        document.getElementById('stageTitle').textContent = active.title;
+        document.getElementById('stageDesc').textContent = active.desc;
+        document.getElementById('stageCaveat').textContent = active.caveat;
+
+        const barsWrap = document.getElementById('bioBars');
+        barsWrap.innerHTML = active.bars.map(b => `
+          <div class="bio-row">
+            <div class="bio-labels">
+              <span>${b.label}</span>
+              <span class="tabular">${b.pct}%</span>
+            </div>
+            <div class="bio-track"><div class="bio-fill" style="width: ${b.pct}%"></div></div>
+          </div>
+        `).join('');
+      }
+
+      // SOS Tools (Breath 4-4-6, 5-min timer, Quick Actions)
+      const breathPhases = [
+        { label: 'Медленный вдох', sec: 4, scale: 1.28, hint: 'Спокойно вдыхайте через нос на 4 счёта.' },
+        { label: 'Мягкая пауза', sec: 4, scale: 1.28, hint: 'Удерживайте воздух без напряжения.' },
+        { label: 'Длинный выдох', sec: 6, scale: 0.85, hint: 'Плавно выдыхайте, опуская плечи.' }
+      ];
+
+      let breathInterval = null;
+      let timerInterval = null;
+
+      function getSosHtml() {
+        if (state.sosMode === 'breath') {
+          const ph = breathPhases[state.breathPhaseIdx];
+          const orbScale = state.breathRunning ? ph.scale : 1;
+          return `
+            <div class="breath-box">
+              <div class="breath-orb-wrap">
+                <div class="breath-orb-outer"></div>
+                <div class="breath-orb" style="transform: scale(${orbScale})"></div>
+                <span class="breath-count tabular">${state.breathSecLeft}</span>
+              </div>
+              <div class="breath-info">
+                <div class="breath-phase">${state.breathRunning ? ph.label : 'Готовы начать цикл?'}</div>
+                <p class="breath-hint">${ph.hint}</p>
+                <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:4px;">
+                  <button type="button" class="btn btn-primary" data-sos-action="toggle-breath" style="min-height:40px; padding:0 18px; font-size:14px;">
+                    ${state.breathRunning ? 'Остановить' : 'Начать дыхание'}
+                  </button>
+                  <button type="button" class="btn btn-secondary" data-sos-action="reset-breath" style="min-height:40px; padding:0 16px; font-size:14px;">Сброс</button>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+
+        if (state.sosMode === 'timer') {
+          const mm = String(Math.floor(state.timerSecLeft / 60)).padStart(2, '0');
+          const ss = String(state.timerSecLeft % 60).padStart(2, '0');
+          return `
+            <div>
+              <div style="font-size:14px; color:var(--ink-secondary); margin-bottom:6px;">Отложите решение ровно на пять минут</div>
+              <div class="timer-display tabular">${mm}:${ss}</div>
+              <p style="font-size:14px; color:var(--ink-secondary); margin-bottom:16px;">
+                Пока идёт таймер, не нужно решать «навсегда» — достаточно продержаться до нуля.
+              </p>
+              <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                <button type="button" class="btn btn-primary" data-sos-action="toggle-timer" style="min-height:40px; padding:0 18px; font-size:14px;">
+                  ${state.timerRunning ? 'Пауза' : 'Запустить 5 минут'}
+                </button>
+                <button type="button" class="btn btn-secondary" data-sos-action="reset-timer" style="min-height:40px; padding:0 16px; font-size:14px;">Сброс</button>
+              </div>
+            </div>
+          `;
+        }
+
+        const actionsList = state.track === 'smoke'
+          ? [
+              'Выпейте стакан прохладной воды мелкими глотками.',
+              'Смените место: выйдите из зоны привычного перекура.',
+              'Займите руки на 3 минуты: разомните кисти или помойте лицо.'
+            ]
+          : [
+              'Сразу смените сценарий вечера: плотно поужинайте или выпейте тёплый чай.',
+              'Уберите алкоголь из поля зрения и покиньте компанию, если чувствуете давление.',
+              'Напишите доверенному человеку или откройте дневник состояния.'
+            ];
+
+        return `
+          <div>
+            <div style="font-size:17px; font-weight:600; margin-bottom:4px;">Три простых шага на сейчас (${state.track === 'smoke' ? 'НЕ КУРЮ' : 'НЕ ПЬЮ'})</div>
+            <p style="font-size:13px; color:var(--ink-secondary);">Отмечайте выполненное, чтобы переключить внимание:</p>
+            <ul class="checklist-simple">
+              ${actionsList.map((item, idx) => `
+                <li>
+                  <input type="checkbox" id="chk_${idx}">
+                  <label for="chk_${idx}">${item}</label>
+                </li>
+              `).join('')}
+            </ul>
+          </div>
+        `;
+      }
+
+      function renderSosPanels() {
+        const html = getSosHtml();
+        document.getElementById('sosInlineStage').innerHTML = html;
+        document.getElementById('sosModalStage').innerHTML = html;
+
+        document.querySelectorAll('[data-sos-tab]').forEach(tab => {
+          tab.setAttribute('aria-selected', String(tab.dataset.sosTab === state.sosMode));
+        });
+      }
+
+      function handleSosClick(e) {
+        const tab = e.target.closest('[data-sos-tab]');
+        if (tab) {
+          state.sosMode = tab.dataset.sosTab;
+          renderSosPanels();
+          return;
+        }
+        const actionBtn = e.target.closest('[data-sos-action]');
+        if (!actionBtn) return;
+        const act = actionBtn.dataset.sosAction;
+
+        if (act === 'toggle-breath') {
+          state.breathRunning = !state.breathRunning;
+          if (state.breathRunning && !breathInterval) {
+            breathInterval = setInterval(() => {
+              if (!state.breathRunning) return;
+              state.breathSecLeft -= 1;
+              if (state.breathSecLeft <= 0) {
+                state.breathPhaseIdx = (state.breathPhaseIdx + 1) % breathPhases.length;
+                state.breathSecLeft = breathPhases[state.breathPhaseIdx].sec;
+              }
+              if (state.sosMode === 'breath') renderSosPanels();
+            }, 1000);
+          }
+          renderSosPanels();
+        } else if (act === 'reset-breath') {
+          state.breathRunning = false;
+          state.breathPhaseIdx = 0;
+          state.breathSecLeft = 4;
+          renderSosPanels();
+        } else if (act === 'toggle-timer') {
+          state.timerRunning = !state.timerRunning;
+          if (state.timerRunning && !timerInterval) {
+            timerInterval = setInterval(() => {
+              if (!state.timerRunning) return;
+              if (state.timerSecLeft > 0) state.timerSecLeft -= 1;
+              else state.timerRunning = false;
+              if (state.sosMode === 'timer') renderSosPanels();
+            }, 1000);
+          }
+          renderSosPanels();
+        } else if (act === 'reset-timer') {
+          state.timerRunning = false;
+          state.timerSecLeft = 300;
+          renderSosPanels();
+        }
+      }
+
+      document.addEventListener('click', handleSosClick);
+
+      // SOS Modal controls
+      const sosModal = document.getElementById('sosModal');
+      function openSos() {
+        sosModal.classList.add('is-open');
+        document.getElementById('closeSosModal').focus();
+      }
+      function closeSos() {
+        sosModal.classList.remove('is-open');
+      }
+
+      document.getElementById('openSosModal').addEventListener('click', openSos);
+      document.getElementById('heroSosBtn').addEventListener('click', openSos);
+      document.getElementById('widgetSosLaunch').addEventListener('click', () => {
+        state.sosMode = 'breath';
+        renderSosPanels();
+        openSos();
+      });
+      document.getElementById('closeSosModal').addEventListener('click', closeSos);
+      sosModal.addEventListener('click', (e) => { if (e.target === sosModal) closeSos(); });
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && sosModal.classList.contains('is-open')) closeSos(); });
+
+      // Calendar Workbench
+      const stateTexts = {
+        clean: 'чистый день без срывов.',
+        hard: 'была заметная тяга, но удалось переждать.',
+        slip: 'был срыв; опыт сохранён, путь продолжается.',
+        empty: 'день ещё не отмечен.'
+      };
+
+      function renderCalendar() {
+        const grid = document.getElementById('calendarGrid');
+        grid.innerHTML = '';
+        for (let d = 1; d <= 30; d++) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'cal-day tabular' + (d === state.selectedCalDay ? ' is-selected' : '');
+          btn.dataset.state = calStates[d];
+          btn.textContent = d;
+          btn.setAttribute('aria-label', `${d} ноября — ${stateTexts[calStates[d]]}`);
+          btn.addEventListener('click', () => {
+            state.selectedCalDay = d;
+            renderCalendar();
+          });
+          grid.appendChild(btn);
+        }
+
+        const st = calStates[state.selectedCalDay];
+        const note = calNotes[state.selectedCalDay] || stateTexts[st];
+        document.getElementById('dayInspectorText').innerHTML = `<strong>${state.selectedCalDay} ноября:</strong> ${note}`;
+      }
+
+      document.getElementById('cycleDayStateBtn').addEventListener('click', () => {
+        const order = ['clean', 'hard', 'slip', 'empty'];
+        const curr = calStates[state.selectedCalDay];
+        calStates[state.selectedCalDay] = order[(order.indexOf(curr) + 1) % order.length];
+        renderCalendar();
+      });
+
+      // Workbench Tabs, Diary & Achievements
+      document.querySelectorAll('[data-wb-tab]').forEach(tab => {
+        tab.addEventListener('click', () => {
+          state.wbTab = tab.dataset.wbTab;
+          document.querySelectorAll('[data-wb-tab]').forEach(t => {
+            t.setAttribute('aria-selected', String(t.dataset.wbTab === state.wbTab));
+          });
+          document.getElementById('wbDiaryPane').hidden = state.wbTab !== 'diary';
+          document.getElementById('wbAchPane').hidden = state.wbTab !== 'ach';
+        });
+      });
+
+      document.querySelectorAll('[data-mood]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.selectedMood = btn.dataset.mood;
+          document.querySelectorAll('[data-mood]').forEach(b => {
+            b.setAttribute('aria-pressed', String(b.dataset.mood === state.selectedMood));
+          });
+        });
+      });
+
+      function escapeHtml(str) {
+        return str.replace(/[&<>"']/g, ch => ({
+          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[ch]));
+      }
+
+      function renderDiary() {
+        const wrap = document.getElementById('diaryEntries');
+        wrap.innerHTML = diaryEntries.map(item => `
+          <div class="diary-entry">
+            <div class="diary-entry-meta">
+              <span>${escapeHtml(item.date)}</span>
+              <strong>${escapeHtml(item.mood)}</strong>
+            </div>
+            <div>${escapeHtml(item.text)}</div>
+          </div>
+        `).join('');
+      }
+
+      document.getElementById('diaryForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const input = document.getElementById('diaryNoteInput');
+        const text = input.value.trim();
+        if (!text) return;
+        const now = new Date();
+        const hh = String(now.getHours()).padStart(2, '0');
+        const mm = String(now.getMinutes()).padStart(2, '0');
+        diaryEntries.unshift({
+          date: `Только что, ${hh}:${mm}`,
+          mood: state.selectedMood,
+          text
+        });
+        input.value = '';
+        renderDiary();
+      });
+
+      function renderAchievements() {
+        const list = [
+          { days: 1, title: 'Первые 24 часа', sub: 'Сделан первый спокойный шаг без привычного автоматизма' },
+          { days: 7, title: 'Неделя в новом ритме', sub: 'Пройдены первые рабочие дни и первые выходные' },
+          { days: 14, title: 'Две недели ясности', sub: 'Начинают выравниваться утреннее самочувствие и сон' },
+          { days: 30, title: 'Полный месяц', sub: 'Опыт преодоления разных триггеров в течение месяца' },
+          { days: 90, title: 'Сезон без зависимости', sub: 'Устойчивый новый уклад жизни' }
+        ];
+        const wrap = document.getElementById('achievementsList');
+        wrap.innerHTML = list.map(a => {
+          const unlocked = state.days >= a.days;
+          return `
+            <div class="ach-row ${unlocked ? 'is-unlocked' : 'is-locked'}">
+              <div class="ach-glyph" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  ${unlocked ? '<polyline points="20 6 9 17 4 12"/>' : '<circle cx="12" cy="12" r="8"/>'}
+                </svg>
+              </div>
+              <div>
+                <div class="ach-name">${a.title}</div>
+                <div class="ach-sub">${a.sub}</div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // Initialize
+      renderInstrument();
+      renderRecovery();
+      renderSosPanels();
+      renderCalendar();
+      renderDiary();
+      renderAchievements();
+    })();
+  </script>
+</body>
+</html>

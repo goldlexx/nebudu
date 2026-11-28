@@ -1,0 +1,25 @@
+# Dependencies
+node_modules/
+
+# Build outputs
+dist/
+website/dist/
+*.tsbuildinfo
+
+# Logs & temp files
+*.log
+npm-debug.log*
+.vite/
+coverage/
+tmp/
+
+# Environment & secrets
+.env
+.env.*
+*.pem
+*.key
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+*.local

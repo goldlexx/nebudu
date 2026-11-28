@@ -1,0 +1,79 @@
+/* =====================================================================
+   «Не буду.» — дизайн-система D2
+   Принцип: точка — это день. Зелёная точка логотипа = знак препинания,
+   счётчик, отметка в календаре, кнопка помощи и узел пути.
+   Токены названы по ролям Material 3, чтобы переехать в Android 1:1.
+   ===================================================================== */
+:root {
+  color-scheme: light;
+  /* утверждённая палитра */
+  --green: #49CC2C;
+  --graphite: #191919;
+  --paper: #F7F5F4;
+  --white: #FFFFFF;
+
+  /* роли (≈ Material 3) */
+  --primary: var(--green);
+  --on-primary: var(--graphite);
+  --background: var(--paper);
+  --surface: var(--white);
+  --surface-sunken: #EDEAE8;
+  --on-surface: var(--graphite);
+  --on-surface-variant: #4D4B49;
+  --on-surface-muted: #6F6C69;
+  --outline: rgba(25, 25, 25, .14);
+  --outline-strong: rgba(25, 25, 25, .34);
+  --primary-text: #1C6B0D; /* зелёный для мелкого текста на светлом */
+  --primary-soft: rgba(73, 204, 44, .16);
+  --warn-bg: #FBF3E8;
+  --warn-line: #C47A1E;
+  --warn-ink: #5A3608;
+  --shadow: 0 30px 60px -40px rgba(25, 25, 25, .35);
+
+  --font: 'Segoe UI Variable Display', 'Segoe UI Variable', 'Segoe UI', 'SF Pro Display', system-ui, -apple-system, 'Helvetica Neue', Roboto, Arial, sans-serif;
+  --r-card: 28px;
+  --r-field: 14px;
+  --r-pill: 999px;
+  --gutter: clamp(18px, 4vw, 32px);
+  --max: 1200px;
+  --header-h: 68px;
+  --ease: cubic-bezier(.22, 1, .36, 1);
+}
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --background: #191919;
+  --surface: #232322;
+  --surface-sunken: #121212;
+  --on-surface: #F7F5F4;
+  --on-surface-variant: #C9C5C1;
+  --on-surface-muted: #9C9792;
+  --outline: rgba(247, 245, 244, .14);
+  --outline-strong: rgba(247, 245, 244, .34);
+  --primary-text: #49CC2C;
+  --primary-soft: rgba(73, 204, 44, .2);
+  --warn-bg: rgba(224, 156, 66, .12);
+  --warn-line: #E09C42;
+  --warn-ink: #F5CFA0;
+  --shadow: 0 30px 60px -40px rgba(0, 0, 0, .8);
+}
+
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) {
+    color-scheme: dark;
+    --background: #191919;
+    --surface: #232322;
+    --surface-sunken: #121212;
+    --on-surface: #F7F5F4;
+    --on-surface-variant: #C9C5C1;
+    --on-surface-muted: #9C9792;
+    --outline: rgba(247, 245, 244, .14);
+    --outline-strong: rgba(247, 245, 244, .34);
+    --primary-text: #49CC2C;
+    --primary-soft: rgba(73, 204, 44, .2);
+    --warn-bg: rgba(224, 156, 66, .12);
+    --warn-line: #E09C42;
+    --warn-ink: #F5CFA0;
+    --shadow: 0 30px 60px -40px rgba(0, 0, 0, .8);
+  }
+}

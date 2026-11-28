@@ -1,0 +1,984 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="light" data-track="smoke">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#F7F5F4" id="themeColor">
+<title>Не буду. — Моя жизнь. Мой выбор.</title>
+<script>
+  /* Тема по системе до первой отрисовки — без вспышки. Ничего не сохраняется. */
+  (function(){var d=matchMedia('(prefers-color-scheme: dark)').matches;
+  document.documentElement.dataset.theme=d?'dark':'light';
+  var m=document.getElementById('themeColor');if(m)m.content=d?'#191919':'#F7F5F4';})();
+</script>
+<style>
+/* =====================================================================
+   «Не буду.» — дизайн-система D2
+   Принцип: точка — это день. Зелёная точка логотипа = знак препинания,
+   счётчик, отметка в календаре, кнопка помощи и узел пути.
+   Токены названы по ролям Material 3, чтобы переехать в Android 1:1.
+   ===================================================================== */
+:root{
+  color-scheme:light;
+  /* утверждённая палитра */
+  --green:#49CC2C; --graphite:#191919; --paper:#F7F5F4; --white:#FFFFFF;
+  /* роли (≈ Material 3) */
+  --primary:var(--green);
+  --on-primary:var(--graphite);
+  --background:var(--paper);
+  --surface:var(--white);
+  --surface-sunken:#EDEAE8;
+  --on-surface:var(--graphite);
+  --on-surface-variant:#4D4B49;
+  --on-surface-muted:#6F6C69;
+  --outline:rgba(25,25,25,.14);
+  --outline-strong:rgba(25,25,25,.34);
+  --primary-text:#1C6B0D;           /* зелёный для мелкого текста на светлом */
+  --primary-soft:rgba(73,204,44,.16);
+  --warn-bg:#FBF3E8; --warn-line:#C47A1E; --warn-ink:#5A3608;
+  --shadow:0 30px 60px -40px rgba(25,25,25,.35);
+
+  --font:'Segoe UI Variable Display','Segoe UI Variable','Segoe UI','SF Pro Display',system-ui,-apple-system,'Helvetica Neue',Roboto,Arial,sans-serif;
+  --r-card:28px; --r-field:14px; --r-pill:999px;
+  --gutter:clamp(18px,4vw,32px);
+  --max:1200px; --header-h:68px;
+  --ease:cubic-bezier(.22,1,.36,1);
+}
+html[data-theme="dark"]{
+  color-scheme:dark;
+  --background:#191919; --surface:#232322; --surface-sunken:#121212;
+  --on-surface:#F7F5F4; --on-surface-variant:#C9C5C1; --on-surface-muted:#9C9792;
+  --outline:rgba(247,245,244,.14); --outline-strong:rgba(247,245,244,.34);
+  --primary-text:#49CC2C; --primary-soft:rgba(73,204,44,.2);
+  --warn-bg:rgba(224,156,66,.12); --warn-line:#E09C42; --warn-ink:#F5CFA0;
+  --shadow:0 30px 60px -40px rgba(0,0,0,.8);
+}
+
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:84px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--background);color:var(--on-surface);font-family:var(--font);font-size:16px;line-height:1.55;overflow-x:clip;transition:background-color .25s,color .25s}
+h1,h2,h3,p,ul,ol,dl,dd{margin:0}
+ul,ol{padding:0;list-style:none}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--green);outline-offset:3px;border-radius:8px}
+.tabular{font-variant-numeric:tabular-nums}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+[hidden],.hidden{display:none!important}
+.container{width:100%;max-width:var(--max);margin-inline:auto;padding-inline:var(--gutter)}
+
+/* ---------- Типографика: одна гарнитура, жирный гротеск как в логотипе ---------- */
+h1,h2,h3.display{font-weight:800;letter-spacing:-.04em;line-height:1.02;text-wrap:balance}
+h1{font-size:clamp(2.75rem,8vw,5.5rem);line-height:.98}
+h2{font-size:clamp(2rem,4.6vw,3.4rem)}
+h3{font-size:1.15rem;font-weight:700;line-height:1.25;letter-spacing:-.01em}
+.lead{font-size:clamp(1.02rem,1.5vw,1.18rem);color:var(--on-surface-variant);max-width:34rem;line-height:1.6}
+.note{font-size:13px;color:var(--on-surface-muted);line-height:1.5}
+
+/* Фирменный знак препинания: зелёная точка, как в логотипе */
+.stop{display:inline-block;width:.2em;height:.2em;border-radius:50%;background:var(--green);margin-left:.07em;vertical-align:baseline;flex-shrink:0}
+.stop.sm{width:.5em;height:.5em;margin:0}
+
+/* Состояния — единый язык форм: залито / кольцо / половина / пунктир */
+.sd{display:inline-block;width:14px;height:14px;border-radius:50%;flex-shrink:0;border:2px solid var(--outline-strong)}
+.sd.good{background:var(--green);border-color:var(--green)}
+.sd.hard{border-color:var(--green);border-width:3px;background:transparent}
+.sd.slip{border-style:dashed;border-color:var(--on-surface-variant)}
+
+/* ---------- Кнопки ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 22px;border-radius:var(--r-pill);border:1.5px solid var(--outline-strong);background:transparent;font-weight:700;font-size:15px;line-height:1.2;text-decoration:none;transition:background-color .15s,transform .12s,border-color .15s}
+.btn:hover{background:var(--surface-sunken)}
+.btn:active{transform:scale(.98)}
+.btn-ink{background:var(--on-surface);color:var(--background);border-color:var(--on-surface)}
+.btn-ink:hover{background:var(--on-surface);opacity:.88}
+.btn-green{background:var(--green);color:var(--graphite);border-color:var(--green)}
+.btn-green:hover{background:var(--green);filter:brightness(.94)}
+.btn-round{width:44px;min-height:44px;padding:0;border-radius:50%;background:var(--surface);border:1px solid var(--outline);font-size:17px}
+.btn-sos{min-height:44px;padding:0 18px 0 14px;font-size:14px;background:var(--green);color:var(--graphite);border-color:var(--green)}
+.btn-sos .stop{background:var(--graphite)}
+
+.seg{display:inline-flex;padding:4px;gap:4px;border-radius:var(--r-pill);background:var(--surface-sunken);border:1px solid var(--outline)}
+.seg button{min-height:40px;padding:0 20px;border:0;border-radius:var(--r-pill);background:transparent;font-size:14px;font-weight:700;color:var(--on-surface-variant);transition:background-color .2s,color .2s}
+.seg button[aria-pressed="true"]{background:var(--green);color:var(--graphite)}
+
+/* ---------- Шапка ---------- */
+.site-header{position:sticky;top:0;z-index:40;height:var(--header-h);background:color-mix(in srgb,var(--background) 88%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--outline)}
+.header-inner{height:100%;display:flex;align-items:center;justify-content:space-between;gap:20px}
+.logo-link{display:inline-flex;flex-shrink:0}
+.logo{height:26px;width:auto;display:block;color:var(--on-surface)}
+.main-nav{display:flex;gap:26px}
+.main-nav a{font-size:14px;font-weight:600;color:var(--on-surface-variant);text-decoration:none;padding-block:6px}
+.main-nav a:hover{color:var(--on-surface)}
+.header-actions{display:flex;align-items:center;gap:10px}
+
+/* ---------- Первый экран ---------- */
+.hero{padding-block:clamp(28px,5vw,64px) clamp(36px,5vw,64px)}
+.hero-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(32px,6vw,80px);align-items:center}
+.hero-copy{display:grid;gap:26px;justify-items:start}
+.hero-head{display:grid;gap:22px;justify-items:start}
+.badge{display:inline-flex;align-items:center;gap:9px;padding:7px 14px 7px 12px;border-radius:var(--r-pill);border:1px solid var(--outline);background:var(--surface);font-size:13px;font-weight:600;color:var(--on-surface-variant)}
+.hero-tail{display:grid;gap:22px;justify-items:start}
+.hero-ctas{display:flex;flex-wrap:wrap;gap:12px}
+
+/* Точка-счётчик: главный и единственный «громкий» элемент страницы */
+.stage{display:grid;justify-items:center;gap:22px;min-width:0}
+.dot-wrap{position:relative;width:min(100%,360px);aspect-ratio:1;container-type:inline-size}
+.orbit{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.orbit-track{fill:none;stroke:var(--outline);stroke-width:2.5}
+.orbit-arc{fill:none;stroke:var(--on-surface);stroke-width:3.5;stroke-linecap:round}
+.orbit-mark{fill:var(--on-surface);stroke:var(--background);stroke-width:3}
+.is-ready .orbit-arc{transition:stroke-dashoffset .9s var(--ease)}
+.is-ready .orbit-marker{transition:transform .9s var(--ease)}
+.disc{position:absolute;inset:9%;border-radius:50%;background:var(--green);color:var(--graphite);display:grid;place-content:center;text-align:center;z-index:1;animation:disc-in .8s var(--ease) both}
+.halo{position:absolute;inset:9%;border-radius:50%;background:var(--green);opacity:0;z-index:0;animation:halo 7s ease-in-out 1.2s infinite}
+.num{font-size:36cqw;font-weight:800;letter-spacing:-.06em;line-height:.88;font-variant-numeric:tabular-nums}
+.num[data-len="3"]{font-size:28cqw}
+.word{font-size:6.4cqw;font-weight:800;letter-spacing:-.02em;margin-top:2cqw}
+.sub{font-size:4.2cqw;font-weight:600;opacity:.78;margin-top:1cqw}
+@keyframes disc-in{from{transform:scale(.92);opacity:0}to{transform:none;opacity:1}}
+@keyframes halo{0%,100%{transform:scale(1);opacity:.3}55%{transform:scale(1.11);opacity:0}}
+
+.next-line{font-size:14px;color:var(--on-surface-variant);text-align:center;min-height:1.5em}
+.dot-stats{display:grid;grid-template-columns:1fr 1fr;gap:20px;width:100%;max-width:360px;text-align:center}
+.dot-stats dt{font-size:12px;color:var(--on-surface-muted)}
+.dot-stats dd{font-size:clamp(1.35rem,2.6vw,1.7rem);font-weight:800;letter-spacing:-.03em;margin-top:2px}
+.presets{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.pill{min-height:36px;padding:0 14px;border-radius:var(--r-pill);border:1px solid var(--outline);background:transparent;font-size:13px;font-weight:600;color:var(--on-surface-variant)}
+.pill:hover{background:var(--surface-sunken)}
+.pill[aria-pressed="true"]{background:var(--on-surface);color:var(--background);border-color:var(--on-surface)}
+.tune{width:100%;max-width:360px;border-top:1px solid var(--outline);padding-top:12px}
+.tune summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;font-size:14px;font-weight:700}
+.tune summary::-webkit-details-marker{display:none}
+.tune summary::after{content:"+";font-size:20px;color:var(--on-surface-muted)}
+.tune[open] summary::after{content:"−"}
+.tune-body{display:grid;gap:14px;margin-top:14px}
+.slider-label{display:flex;justify-content:space-between;font-size:13px;color:var(--on-surface-variant);margin-bottom:4px}
+input[type=range]{width:100%;accent-color:var(--green);height:28px;margin:0;cursor:pointer}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.field{display:grid;gap:5px;font-size:12px;color:var(--on-surface-variant)}
+.field input,.field textarea{width:100%;padding:10px 12px;border-radius:var(--r-field);border:1px solid var(--outline-strong);background:var(--background);font-size:15px}
+.field textarea{resize:vertical;min-height:88px}
+.warning{padding:12px 14px;border-left:3px solid var(--warn-line);background:var(--warn-bg);color:var(--warn-ink);border-radius:0 var(--r-field) var(--r-field) 0;font-size:13px;line-height:1.5}
+.stage .warning{max-width:360px;width:100%}
+
+/* ---------- Принципы: манифест из знаков препинания ---------- */
+.manifest{border-block:1px solid var(--outline);background:var(--surface)}
+.manifest ul{display:flex;flex-wrap:wrap;gap:6px clamp(18px,3vw,40px);padding-block:22px}
+.manifest li{font-size:clamp(1.05rem,2vw,1.45rem);font-weight:800;letter-spacing:-.03em;display:inline-flex;align-items:baseline}
+
+/* ---------- Секции ---------- */
+.section{padding-block:clamp(56px,8vw,104px);border-bottom:1px solid var(--outline)}
+.section-head{display:flex;justify-content:space-between;align-items:flex-end;gap:28px;margin-bottom:clamp(28px,4vw,48px);flex-wrap:wrap}
+.section-head p{max-width:28rem;color:var(--on-surface-variant)}
+
+/* Направления: типографика вместо карточек */
+.routes{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--outline-strong)}
+.route{padding:clamp(24px,3.5vw,40px) clamp(0px,3vw,40px) clamp(24px,3.5vw,40px) 0;display:grid;gap:22px;align-content:start}
+.route+.route{padding-left:clamp(0px,3vw,40px);border-left:1px solid var(--outline)}
+.route-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.route h3{font-size:clamp(2.1rem,4.4vw,3.2rem);font-weight:800;letter-spacing:-.045em;line-height:1}
+.status{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--on-surface-variant)}
+.status.live{color:var(--primary-text)}
+.lines li{padding:12px 0;border-top:1px solid var(--outline);color:var(--on-surface-variant);font-size:15px}
+.route-foot{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+
+/* Личное пространство */
+.ws-head{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap;margin-bottom:28px}
+.tabs{display:inline-flex;gap:4px;padding:4px;border-radius:var(--r-pill);background:var(--surface-sunken);border:1px solid var(--outline)}
+.tabs button{min-height:42px;padding:0 20px;border:0;border-radius:var(--r-pill);background:transparent;font-size:14px;font-weight:700;color:var(--on-surface-variant)}
+.tabs button[aria-selected="true"]{background:var(--surface);color:var(--on-surface);box-shadow:0 2px 10px rgba(0,0,0,.1)}
+.ws-grid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:20px;align-items:start}
+.panel{background:var(--surface);border:1px solid var(--outline);border-radius:var(--r-card);padding:clamp(20px,3vw,32px);display:grid;gap:18px;min-width:0}
+.panel-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.tag{font-size:12px;font-weight:700;padding:5px 12px;border-radius:var(--r-pill);background:var(--surface-sunken);color:var(--on-surface-variant)}
+.moods{display:grid;gap:8px}
+.mood{display:flex;align-items:center;gap:12px;width:100%;min-height:50px;padding:8px 16px;text-align:left;border-radius:var(--r-field);border:1.5px solid var(--outline);background:var(--background);font-size:15px;font-weight:600}
+.mood[aria-pressed="true"]{border-color:var(--green);background:var(--primary-soft)}
+
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:clamp(4px,1vw,8px)}
+.cal-wd{text-align:center;font-size:12px;color:var(--on-surface-muted);padding-bottom:4px}
+.cal-day{aspect-ratio:1;border-radius:50%;border:1.5px solid var(--outline);background:transparent;font-size:clamp(12px,1.6vw,14px);font-weight:600;color:var(--on-surface-muted);display:grid;place-items:center;padding:0;transition:transform .15s var(--ease)}
+.cal-day:not(:disabled):hover{transform:scale(1.08)}
+.cal-day[data-state="good"]{background:var(--green);border-color:var(--green);color:var(--graphite);font-weight:800}
+.cal-day[data-state="hard"]{border:3px solid var(--green);color:var(--on-surface);font-weight:800}
+.cal-day[data-state="slip"]{border:1.5px dashed var(--on-surface-variant);color:var(--on-surface)}
+.cal-day[aria-current="date"]{box-shadow:0 0 0 2px var(--background),0 0 0 3.5px var(--outline-strong)}
+.cal-day[aria-pressed="true"]{outline:2.5px solid var(--on-surface);outline-offset:3px}
+.cal-day:disabled{opacity:.3;cursor:default}
+.legend{display:flex;flex-wrap:wrap;gap:8px 20px;font-size:12px;color:var(--on-surface-variant)}
+.legend span{display:inline-flex;align-items:center;gap:7px}
+.legend .sd{width:12px;height:12px}
+
+/* Путь из точек — используется для отметок и для восстановления */
+.path{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(112px,1fr);overflow-x:auto;scroll-snap-type:x proximity;padding:6px 2px 10px;scrollbar-width:thin}
+.path li{position:relative;padding:44px 12px 0 0;scroll-snap-align:start;display:grid;gap:2px;align-content:start}
+.path li::before{content:"";position:absolute;top:13px;left:0;right:0;height:3px;background:var(--outline)}
+.path li.reached::before{background:var(--green)}
+.path .node{position:absolute;top:0;left:0;width:28px;height:28px;border-radius:50%;border:3px solid var(--outline-strong);background:var(--surface);z-index:1}
+.path li.reached .node{background:var(--green);border-color:var(--green)}
+.path li.next .node{border-color:var(--green);box-shadow:0 0 0 5px var(--primary-soft)}
+.path li.next::before{background:linear-gradient(90deg,var(--green) 0 14px,var(--outline) 14px)}
+.path strong{font-size:15px;font-weight:800;letter-spacing:-.02em}
+.path .meta{font-size:13px;color:var(--on-surface-muted)}
+.path--text{grid-auto-columns:minmax(220px,1fr);overflow:visible;gap:8px}
+.path--text .meta{font-size:15px;color:var(--on-surface-variant);line-height:1.55;padding-right:8px}
+
+/* ---------- Помощь при тяге ---------- */
+.sos-band{background:var(--graphite);color:#F7F5F4;border-radius:var(--r-card);padding:clamp(28px,5vw,64px);display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:36px;align-items:center}
+.sos-band h2{margin-block:6px 16px}
+.sos-band p{color:#C9C5C1;max-width:32rem;margin-bottom:24px}
+.sos-dot{justify-self:center;width:min(100%,230px);aspect-ratio:1;border-radius:50%;border:0;background:var(--green);color:var(--graphite);font-weight:800;font-size:1.35rem;letter-spacing:-.03em;line-height:1.1;display:grid;place-content:center;gap:4px;text-align:center;transition:transform .35s var(--ease)}
+.sos-dot small{font-size:13px;font-weight:600;opacity:.75;letter-spacing:0}
+.sos-dot:hover{transform:scale(1.05)}
+.sos-dot:active{transform:scale(.97)}
+
+/* ---------- Android ---------- */
+.android{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.9fr);gap:clamp(32px,6vw,80px);align-items:center}
+.app-head{display:flex;align-items:center;gap:18px;margin-bottom:18px}
+.app-icon-svg{width:64px;height:64px;border-radius:16px;flex-shrink:0;box-shadow:0 10px 24px -8px rgba(25,25,25,.4)}
+.specs{display:grid;gap:0;margin:24px 0}
+.specs div{padding:13px 0;border-top:1px solid var(--outline)}
+.specs p{font-size:14px;color:var(--on-surface-muted)}
+.tokens{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 18px;margin-bottom:22px}
+.token{display:flex;align-items:center;gap:12px;font-size:13px;line-height:1.3}
+.token i{width:30px;height:30px;border-radius:50%;border:1px solid var(--outline-strong);flex-shrink:0}
+.token b{display:block;font-size:13px}
+.token span{color:var(--on-surface-muted)}
+.android-actions{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+
+.phone{background:#101010;color:#F7F5F4;border-radius:40px;padding:20px;max-width:340px;width:100%;margin-inline:auto;border:7px solid var(--outline-strong);display:grid;gap:12px}
+.phone-status{display:flex;justify-content:space-between;font-size:12px;color:#B4B0AC;padding-inline:6px}
+.w{background:#262625;color:#F7F5F4;border-radius:28px;padding:16px 18px;display:grid;gap:2px;align-content:center}
+.w .s{font-size:12px;color:#ABA7A3}
+.w .v{font-size:1.7rem;font-weight:800;letter-spacing:-.04em;line-height:1.05}
+.w-green{background:var(--green);color:var(--graphite)}
+.w-green .s{color:rgba(25,25,25,.78)}
+.w-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.w-action{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.w-btn{width:56px;height:56px;border-radius:50%;border:0;background:var(--green);color:var(--graphite);font-size:12px;font-weight:800}
+.w-week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:10px}
+.w-day{display:grid;justify-items:center;gap:5px;font-size:11px;color:#ABA7A3}
+.w-dot{width:100%;aspect-ratio:1;border-radius:50%;border:2px solid rgba(255,255,255,.22)}
+.w-dot.on{background:var(--green);border-color:var(--green)}
+.phone.is-light .w{background:#fff;color:var(--graphite)}
+.phone.is-light .w.w-green{background:var(--green)}
+.phone.is-light .w .s{color:#5A5754}
+.phone.is-light .w-dot{border-color:rgba(25,25,25,.2)}
+.phone.is-light .w-day{color:#5A5754}
+.phone.is-light{background:#E4E0DD}
+.phone.is-light .phone-status{color:#575451}
+
+/* ---------- FAQ ---------- */
+.about{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:clamp(32px,6vw,80px);align-items:start}
+.about>div:first-child{display:grid;gap:18px}
+.faq details{border-top:1px solid var(--outline)}
+.faq details:last-child{border-bottom:1px solid var(--outline)}
+.faq summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:20px 0;font-weight:700;font-size:17px;letter-spacing:-.01em}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";font-size:24px;font-weight:400;color:var(--on-surface-muted);transition:transform .25s var(--ease)}
+.faq details[open] summary::after{transform:rotate(45deg);color:var(--primary-text)}
+.faq p{padding-bottom:20px;color:var(--on-surface-variant);font-size:15px;max-width:38rem}
+.faq p a{text-decoration:underline;text-underline-offset:3px}
+
+/* ---------- Подвал ---------- */
+.footer{padding-block:48px 56px;color:var(--on-surface-variant);font-size:14px}
+.footer-inner{display:flex;justify-content:space-between;gap:32px;flex-wrap:wrap}
+.footer-inner>div{display:grid;gap:14px;max-width:34rem}
+.footer .logo{height:30px}
+.footer-links{display:flex;flex-wrap:wrap;gap:10px 24px;align-content:start}
+.footer-links a{text-decoration:underline;text-underline-offset:4px}
+
+/* ---------- Окно помощи ---------- */
+dialog{border:1px solid var(--outline-strong);border-radius:var(--r-card);background:var(--surface);color:var(--on-surface);padding:26px;width:min(480px,calc(100% - 24px));max-height:92dvh;overflow-y:auto}
+dialog::backdrop{background:rgba(25,25,25,.74);backdrop-filter:blur(5px)}
+.d-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px}
+.d-head h3{font-size:1.5rem;font-weight:800;letter-spacing:-.04em;display:flex;align-items:baseline}
+.d-body{display:grid;gap:16px}
+.breath{display:grid;place-items:center;min-height:190px}
+.breath-dot{width:116px;height:116px;border-radius:50%;background:var(--green);color:var(--graphite);display:grid;place-items:center;font-weight:800;font-size:15px;transition:transform 4s ease-in-out}
+.breath-dot.is-in{transform:scale(1.4)}
+.timer{font-size:2.4rem;font-weight:800;letter-spacing:-.04em}
+.d-sec{border-top:1px solid var(--outline);padding-top:14px}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.reasons{display:grid;gap:6px;margin-block:10px}
+.reasons li{padding:9px 14px;border-radius:var(--r-field);background:var(--background);border:1px solid var(--outline);font-size:14px}
+.reason-form{display:flex;gap:8px}
+.reason-form input{flex:1;min-width:0;padding:9px 14px;border-radius:var(--r-pill);border:1px solid var(--outline-strong);background:var(--background)}
+
+/* ---------- Нижняя панель на телефоне ---------- */
+.dock{display:none}
+
+@media (max-width:920px){
+  .main-nav,.header-actions .btn-sos{display:none}
+  .hero-grid{grid-template-columns:minmax(0,1fr);gap:28px}
+  .hero-copy{display:contents}
+  .hero-head{order:1}.stage{order:2}.hero-tail{order:3}
+  .routes,.ws-grid,.sos-band,.android,.about{grid-template-columns:minmax(0,1fr)}
+  .route+.route{padding-left:0;border-left:0;border-top:1px solid var(--outline-strong)}
+  .route{padding-right:0}
+  body{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+  .dock{display:grid;grid-template-columns:1fr 1.5fr 1fr;align-items:center;gap:6px;position:fixed;inset:auto 0 0 0;z-index:45;padding:8px var(--gutter) max(10px,env(safe-area-inset-bottom,0px));background:color-mix(in srgb,var(--background) 92%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--outline)}
+  .dock a.item{display:grid;justify-items:center;gap:3px;min-height:48px;align-content:center;font-size:12px;font-weight:700;text-decoration:none;color:var(--on-surface-variant)}
+  .dock a.item .sd{width:9px;height:9px;border-width:1.5px;transition:background-color .2s,border-color .2s}
+  .dock a.item[aria-current="true"]{color:var(--on-surface)}
+  .dock a.item[aria-current="true"] .sd{background:var(--green);border-color:var(--green)}
+  .dock .go{min-height:50px;border:0;border-radius:var(--r-pill);background:var(--green);color:var(--graphite);font-weight:800;font-size:15px;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+  .dock .go .stop{background:var(--graphite)}
+}
+@media (max-width:560px){
+  :root{--header-h:60px}
+  .logo{height:23px}
+  .hero{padding-block:14px 32px}
+  .hero-head{gap:16px}
+  .dot-wrap{width:min(78vw,300px)}
+  .stage{gap:16px}
+  .grid2{grid-template-columns:1fr}
+  .tokens{grid-template-columns:1fr}
+  .ws-head .tabs{width:100%}.ws-head .tabs button{flex:1;padding:0 8px}
+  .manifest ul{padding-block:18px}
+  .sos-dot{width:190px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
+</style>
+</head>
+<body>
+
+<!-- Утверждённый логотип: один символ, цвет слова наследуется, точка всегда #49CC2C -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="logo-mark" viewBox="130 263 995 275">
+    <path fill="currentColor" fill-rule="evenodd" d="M302.15,470.00L303.11,469.00C303.16,462.67 303.23,456.33 303.24,450.00C303.27,435.75 302.92,341.33 302.76,287.00L254.56,287.00C254.36,308.67 254.35,350.68 253.97,352.00C253.80,352.59 253.32,353.04 253.00,353.56C248.67,353.60 244.33,353.66 240.00,353.68C230.25,353.71 206.00,353.58 189.00,353.53C188.67,353.02 188.17,352.58 188.00,352.00C187.60,350.68 187.73,308.67 187.60,287.00L138.20,287.00L138.00,469.60C154.00,469.76 184.34,470.50 186.00,470.09C186.74,469.91 187.33,469.36 188.00,469.00C188.03,445.33 187.74,399.32 188.09,398.00C188.25,397.41 188.70,396.95 189.00,396.42C210.00,396.38 250.47,396.04 252.00,396.31C252.68,396.42 253.30,396.77 253.95,397.00C253.98,397.33 254.01,397.67 254.02,398.00C254.05,398.75 254.07,445.33 254.10,469.00C254.73,469.37 255.29,469.92 256.00,470.11C257.60,470.54 286.77,470.04 302.15,470.00Z M395.16,474.00C400.17,473.48 405.15,472.56 410.00,471.21C413.43,470.26 416.76,468.94 420.00,467.48C422.76,466.23 425.44,464.80 428.00,463.19C430.80,461.43 433.48,459.47 436.00,457.34C437.94,455.69 439.76,453.90 441.45,452.00C443.97,449.17 446.33,446.17 448.43,443.00C449.48,441.41 450.29,439.67 451.22,438.00L450.89,437.00L415.00,422.50C412.67,425.04 410.64,427.91 408.00,430.13C405.58,432.16 402.91,433.99 400.00,435.23C396.21,436.85 392.11,437.85 388.00,438.19C384.33,438.48 380.59,438.10 377.00,437.30C374.22,436.68 371.51,435.64 369.00,434.30C366.83,433.14 364.77,431.70 363.00,429.99C360.89,427.94 358.97,425.61 357.63,423.00C356.52,420.83 356.22,418.33 355.52,416.00L456.00,415.31C456.43,410.54 457.34,405.79 457.29,401.00C457.23,394.96 456.58,388.90 455.29,383.00C454.39,378.88 452.98,374.87 451.30,371.00C449.34,366.48 447.07,362.04 444.24,358.00C441.57,354.19 438.39,350.73 435.00,347.55C431.92,344.66 428.59,342.01 425.00,339.79C420.91,337.26 416.52,335.16 412.00,333.53C407.15,331.78 402.09,330.56 397.00,329.79C392.05,329.04 387.01,328.82 382.00,328.95C376.64,329.09 371.25,329.60 366.00,330.70C361.55,331.64 357.20,333.07 353.00,334.82C348.48,336.70 344.08,338.93 340.00,341.63C336.76,343.78 333.76,346.30 331.00,349.03C327.61,352.39 324.49,356.05 321.82,360.00C319.49,363.45 317.54,367.17 315.91,371.00C314.00,375.51 312.46,380.21 311.44,385.00C310.33,390.25 309.76,395.64 309.69,401.00C309.62,405.68 310.08,410.38 310.84,415.00C311.50,419.07 312.47,423.11 313.82,427.00C315.38,431.49 317.30,435.88 319.68,440.00C321.73,443.56 324.14,446.93 326.87,450.00C330.21,453.76 333.96,457.20 338.00,460.18C341.73,462.94 345.78,465.31 350.00,467.24C354.80,469.45 359.86,471.15 365.00,472.37C369.58,473.46 374.30,474.03 379.00,474.31C384.38,474.63 389.80,474.55 395.16,474.00Z M412.00,386.15C411.33,386.38 410.70,386.72 410.00,386.84C408.43,387.10 381.50,386.83 371.00,386.79C366.33,386.77 358.10,386.99 357.00,386.71C356.51,386.59 356.11,386.24 355.67,386.00C356.78,383.09 357.34,379.90 359.00,377.26C360.81,374.38 363.24,371.84 366.00,369.86C368.68,367.93 371.82,366.60 375.00,365.69C378.23,364.77 381.64,364.35 385.00,364.47C388.73,364.60 392.49,365.31 396.00,366.59C398.51,367.50 400.94,368.80 403.00,370.50C405.53,372.58 407.77,375.14 409.36,378.00C410.75,380.49 411.12,383.43 412.00,386.15ZM581.76,474.00C587.59,473.26 593.42,472.14 599.00,470.27C603.53,468.76 607.91,466.72 612.00,464.27C616.30,461.68 620.37,458.64 624.00,455.17C627.82,451.52 631.28,447.44 634.14,443.00C637.15,438.33 639.64,433.27 641.39,428.00C643.43,421.88 644.60,415.43 645.06,409.00C645.47,403.34 645.05,397.62 644.26,392.00C643.68,387.93 642.78,383.88 641.41,380.00C639.56,374.77 637.21,369.68 634.23,365.00C631.63,360.89 628.51,357.07 625.00,353.71C621.39,350.24 617.32,347.20 613.00,344.68C608.60,342.12 603.89,340.01 599.00,338.60C593.49,337.00 587.73,336.13 582.00,335.95C576.31,335.78 570.57,336.39 565.00,337.54C560.88,338.40 556.84,339.75 553.00,341.47C549.83,342.89 546.86,344.74 544.00,346.70C541.88,348.15 540.00,349.91 538.00,351.52L537.01,351.00C538.16,348.00 538.95,344.84 540.46,342.00C542.17,338.77 544.31,335.74 546.74,333.00C548.89,330.57 551.35,328.39 554.00,326.51C556.79,324.54 559.86,322.94 563.00,321.58C566.54,320.03 570.26,318.91 574.00,317.94C577.61,316.99 581.30,316.33 585.00,315.81C593.32,314.66 615.67,313.18 631.00,311.86C631.24,311.24 631.60,310.65 631.72,310.00C632.00,308.53 632.06,288.34 631.77,282.00C631.65,279.18 631.26,276.38 631.00,273.57C619.67,274.33 608.31,274.80 597.00,275.86C588.31,276.67 579.60,277.49 571.00,278.98C565.27,279.97 559.53,281.05 554.00,282.83C548.15,284.71 542.37,287.00 537.00,289.99C532.00,292.78 527.38,296.27 523.00,299.96C520.81,301.80 518.80,303.85 516.91,306.00C514.69,308.52 512.58,311.17 510.77,314.00C507.33,319.39 504.33,325.10 501.86,331.00C499.71,336.17 498.15,341.58 496.76,347.00C495.57,351.62 494.71,356.33 494.00,361.05C493.36,365.34 492.94,369.67 492.66,374.00C492.36,378.66 492.22,383.33 492.30,388.00C492.37,393.01 492.45,398.04 493.16,403.00C494.14,409.77 495.51,416.56 497.82,423.00C500.08,429.30 503.29,435.43 506.73,441.00C508.26,443.48 510.10,445.76 512.00,447.96C514.49,450.84 517.12,453.62 520.00,456.11C523.12,458.79 526.50,461.19 530.00,463.36C532.56,464.95 535.25,466.32 538.00,467.55C541.25,469.00 544.59,470.26 548.00,471.30C550.95,472.19 553.96,472.92 557.00,473.41C560.96,474.06 564.98,474.41 569.00,474.51C573.25,474.62 577.53,474.54 581.76,474.00Z M677.42,527.00C681.31,526.68 685.23,526.25 689.00,525.23C693.50,524.02 697.94,522.39 702.00,520.10C705.65,518.04 709.05,515.46 712.00,512.49C714.77,509.68 717.12,506.42 719.07,503.00C723.48,495.29 778.40,361.97 783.33,350.00C785.52,344.68 787.64,339.33 789.80,334.00L789.41,333.00L741.00,333.31L713.00,408.03L684.00,333.33L632.79,333.00L632.26,334.00C633.43,336.67 634.59,339.34 635.78,342.00C638.46,347.98 672.47,422.67 690.81,463.00C689.31,466.67 688.36,470.61 686.31,474.00C684.89,476.36 683.20,478.67 681.00,480.32C678.38,482.30 675.20,483.57 672.00,484.32C668.10,485.23 661.37,484.31 660.00,484.81C659.39,485.03 658.97,485.60 658.46,486.00L656.42,526.00C656.95,526.41 657.37,527.02 658.00,527.23C659.42,527.71 670.97,527.53 677.42,527.00Z M932.85,503.00L933.02,432.00C932.68,431.74 932.40,431.36 932.00,431.22C931.09,430.90 915.10,431.42 914.00,431.01C913.51,430.83 913.20,430.34 912.81,430.00L912.12,333.00L804.00,332.89C801.05,351.26 797.65,375.16 795.15,388.00C794.04,393.71 792.81,399.40 791.25,405.00C790.12,409.06 788.82,413.07 787.30,417.00C786.11,420.06 784.87,423.12 783.28,426.00C782.33,427.72 781.09,429.27 780.00,430.90L766.00,431.20L765.12,432.00L765.14,503.00C765.43,503.21 765.66,503.52 766.00,503.62C766.76,503.87 794.00,503.53 808.00,503.49C808.26,502.99 808.65,502.54 808.79,502.00C809.09,500.77 808.41,473.36 808.86,472.00C809.06,471.40 809.62,470.98 810.00,470.47C834.33,470.42 878.38,470.07 883.00,470.32C885.05,470.43 887.08,470.77 889.13,471.00C889.18,481.33 889.01,500.80 889.29,502.00C889.41,502.53 889.76,502.98 890.00,503.48L932.85,503.00Z M965.38,527.00C969.28,526.68 973.22,526.28 977.00,525.27C981.50,524.06 985.94,522.43 990.00,520.14C993.44,518.21 996.62,515.78 999.42,513.00C1002.12,510.33 1004.44,507.26 1006.37,504.00C1010.71,496.66 1078.24,339.25 1079.21,337.00C1079.64,336.00 1080.06,335.00 1080.48,334.00L1080.00,332.83L1031.00,333.13L1001.00,411.04C1000.21,409.69 999.32,408.41 998.64,407.00C997.12,403.84 979.55,357.76 970.00,333.13L919.00,333.16L918.71,334.00C938.28,377.33 977.11,462.53 977.42,464.00C977.56,464.65 977.56,465.35 977.41,466.00C977.08,467.46 975.10,472.27 973.23,475.00C971.54,477.47 969.47,479.78 967.00,481.46C964.91,482.88 962.46,483.80 960.00,484.34C956.09,485.20 949.25,484.38 948.00,484.86C947.44,485.07 947.08,485.62 946.63,486.00L945.00,526.34C945.67,526.65 946.28,527.11 947.00,527.26C948.61,527.60 959.27,527.50 965.38,527.00Z M867.00,431.06L827.00,430.94L826.63,430.00C828.50,425.67 830.64,421.44 832.25,417.00C833.43,413.73 834.38,410.38 835.19,407.00C837.02,399.40 839.73,382.72 842.00,370.57L868.15,371.00L868.25,430.00L867.00,431.06Z M574.00,435.14C570.19,435.38 565.91,435.18 562.00,434.28C559.55,433.72 557.23,432.66 555.00,431.49C553.23,430.56 551.56,429.43 550.00,428.18C548.81,427.23 547.66,426.18 546.69,425.00C545.17,423.16 543.93,421.10 542.81,419.00C541.95,417.40 541.19,415.73 540.64,414.00C539.92,411.73 539.30,409.38 539.17,407.00C538.94,402.65 539.27,398.18 540.49,394.00C541.54,390.42 543.36,387.04 545.53,384.00C546.89,382.10 548.63,380.50 550.41,379.00C551.83,377.81 553.33,376.68 555.00,375.89C558.46,374.24 562.22,373.19 566.00,372.58C568.30,372.21 570.67,372.22 573.00,372.40C575.03,372.56 577.06,372.89 579.00,373.52C582.16,374.54 585.23,375.95 588.00,377.78C589.86,379.00 591.51,380.54 593.00,382.19C594.61,383.96 596.12,385.87 597.20,388.00C598.79,391.12 599.92,394.54 600.43,398.00C601.07,402.29 600.92,406.72 600.21,411.00C599.86,413.07 599.11,415.07 598.27,417.00C597.20,419.45 596.02,421.92 594.33,424.00C592.00,426.86 589.13,429.32 586.00,431.26C583.85,432.59 581.42,433.43 579.00,434.16C577.37,434.65 575.70,435.04 574.00,435.14Z M1086.00,408.28C1084.00,408.51 1081.96,408.52 1080.00,408.99C1078.13,409.44 1076.32,410.16 1074.60,411.00C1072.31,412.12 1070.13,413.47 1068.10,415.00C1066.26,416.39 1064.51,417.92 1063.00,419.66C1061.45,421.45 1060.14,423.45 1059.00,425.52C1057.79,427.71 1056.66,429.99 1056.00,432.40C1054.97,436.16 1054.48,440.10 1054.54,444.00C1054.58,447.19 1055.01,450.43 1056.00,453.47C1056.87,456.15 1058.30,458.66 1059.89,461.00C1060.88,462.46 1062.09,463.77 1063.36,465.00C1064.51,466.10 1065.73,467.14 1067.07,468.00C1068.98,469.22 1071.03,470.25 1073.16,471.00C1075.36,471.78 1077.68,472.27 1080.00,472.53C1081.99,472.75 1084.00,472.54 1086.00,472.54L1086.00,408.28Z"/>
+    <circle cx="1086.02" cy="440.54" r="32.73" fill="#49CC2C"/>
+  </symbol>
+</svg>
+
+<header class="site-header">
+  <div class="container header-inner">
+    <a href="#top" class="logo-link" aria-label="Не буду. — на главную">
+      <svg class="logo" viewBox="0 0 995 275" role="img" aria-label="Не буду."><use href="#logo-mark" width="995" height="275"/></svg>
+    </a>
+    <nav class="main-nav" aria-label="Разделы сайта">
+      <a href="#directions">Направления</a>
+      <a href="#workspace">Личное пространство</a>
+      <a href="#recovery">Восстановление</a>
+      <a href="#android">Android</a>
+      <a href="#faq">Вопросы</a>
+    </nav>
+    <div class="header-actions">
+      <button type="button" class="btn btn-round" id="themeToggle" aria-label="Переключить тему" aria-pressed="false"><span id="themeIcon" aria-hidden="true">☾</span></button>
+      <button type="button" class="btn btn-sos" data-open-sos><span class="stop sm" aria-hidden="true"></span>Тяга сейчас</button>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+  <!-- ===== Первый экран ===== -->
+  <section class="hero container" id="tracker">
+    <div class="hero-grid">
+      <div class="hero-copy">
+        <div class="hero-head">
+          <span class="badge"><span class="stop sm" aria-hidden="true"></span>Бесплатный социальный проект</span>
+          <h1 aria-label="Моя жизнь. Мой выбор.">Моя жизнь<i class="stop" aria-hidden="true"></i><br>Мой выбор<i class="stop" aria-hidden="true"></i></h1>
+        </div>
+        <div class="hero-tail">
+          <p class="lead">Спокойный спутник для тех, кто отказывается от сигарет или алкоголя. Видьте свой прогресс, пережидайте острые минуты тяги и бережно отмечайте каждый день — без осуждения, рекламы и платных тарифов.</p>
+          <div class="hero-ctas">
+            <a class="btn btn-ink" href="https://t.me/ne_kuryu_progress_bot" target="_blank" rel="noopener noreferrer">НЕ КУРЮ в Telegram ↗</a>
+            <a class="btn" href="#workspace">Личное пространство</a>
+          </div>
+          <p class="note">Без рекламы и подписок. Сайт не заменяет врача.</p>
+        </div>
+      </div>
+
+      <div class="stage" aria-label="Демонстрационный счётчик прогресса">
+        <div class="seg" role="group" aria-label="Выбор направления">
+          <button type="button" data-track-btn="smoke" aria-pressed="true">НЕ КУРЮ</button>
+          <button type="button" data-track-btn="drink" aria-pressed="false">НЕ ПЬЮ</button>
+        </div>
+
+        <div class="dot-wrap" id="dotWrap">
+          <svg class="orbit" viewBox="0 0 200 200" aria-hidden="true">
+            <circle class="orbit-track" cx="100" cy="100" r="96"/>
+            <circle class="orbit-arc" id="ringFill" cx="100" cy="100" r="96" transform="rotate(-90 100 100)" stroke-dasharray="603.2" stroke-dashoffset="603.2"/>
+            <g class="orbit-marker" id="ringMarker" style="transform-origin:100px 100px;transform:rotate(-90deg)"><circle class="orbit-mark" cx="196" cy="100" r="6"/></g>
+          </svg>
+          <div class="halo" aria-hidden="true"></div>
+          <div class="disc" role="img" id="discLabel">
+            <span class="num" id="daysValue" data-len="2">14</span>
+            <span class="word" id="daysWord">дней</span>
+            <span class="sub" id="daysSub">без сигарет</span>
+          </div>
+        </div>
+
+        <p class="next-line" id="nextLine" aria-live="polite">До отметки «Месяц» — 16 дней</p>
+
+        <dl class="dot-stats">
+          <div><dt>Примерная экономия</dt><dd class="tabular" id="savedValue">3 500 ₽</dd></div>
+          <div><dt id="secondLabel">Не выкурено</dt><dd class="tabular" id="secondValue">280 шт.</dd></div>
+        </dl>
+
+        <div class="presets" role="group" aria-label="Быстрый выбор срока">
+          <button type="button" class="pill" data-preset="1" aria-pressed="false">1 день</button>
+          <button type="button" class="pill" data-preset="7" aria-pressed="false">7 дней</button>
+          <button type="button" class="pill" data-preset="14" aria-pressed="true">14 дней</button>
+          <button type="button" class="pill" data-preset="30" aria-pressed="false">30 дней</button>
+          <button type="button" class="pill" data-preset="100" aria-pressed="false">100 дней</button>
+          <button type="button" class="pill" data-preset="365" aria-pressed="false">Год</button>
+        </div>
+
+        <details class="tune">
+          <summary>Изменить пример и настроить расчёт</summary>
+          <div class="tune-body">
+            <div>
+              <label class="slider-label" for="daysRange"><span>Срок в примере</span><span class="tabular" id="rangeLabel">14 дней</span></label>
+              <input id="daysRange" type="range" min="0" max="365" value="14">
+            </div>
+            <div class="grid2" id="smokeInputs">
+              <label class="field">Сигарет в день<input id="cigsInput" type="number" min="1" max="120" value="20" inputmode="numeric"></label>
+              <label class="field">Цена пачки (20 шт.), ₽<input id="packInput" type="number" min="0" max="10000" value="250" inputmode="numeric"></label>
+            </div>
+            <div class="grid2 hidden" id="drinkInputs">
+              <label class="field">Расход в неделю, ₽<input id="weeklyInput" type="number" min="0" max="200000" value="2100" inputmode="numeric"></label>
+            </div>
+          </div>
+        </details>
+
+        <div class="warning hidden" id="heroAlcoholWarning"><strong>Важно для безопасности:</strong> при физической зависимости резкий самостоятельный отказ от алкоголя может быть опасен. Пожалуйста, обсудите безопасный план с врачом.</div>
+        <p class="note" style="text-align:center;max-width:360px">Цифры считаются локально в браузере: ничего не сохраняется и не отправляется.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Принципы ===== -->
+  <div class="manifest">
+    <div class="container">
+      <ul aria-label="Принципы проекта">
+        <li>Бесплатно<i class="stop" aria-hidden="true"></i></li>
+        <li>Без рекламы<i class="stop" aria-hidden="true"></i></li>
+        <li>Без подписок<i class="stop" aria-hidden="true"></i></li>
+        <li>Без платных функций<i class="stop" aria-hidden="true"></i></li>
+        <li>Без продажи данных<i class="stop" aria-hidden="true"></i></li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ===== Направления ===== -->
+  <section class="section" id="directions">
+    <div class="container">
+      <div class="section-head">
+        <h2>Два направления<i class="stop" aria-hidden="true"></i><br>Спокойный ритм<i class="stop" aria-hidden="true"></i></h2>
+        <p>Выберите то, что актуально для вас сейчас. Каждый трекер устроен просто: время, экономия, самочувствие и поддержка в трудную минуту.</p>
+      </div>
+      <div class="routes">
+        <article class="route">
+          <div class="route-top">
+            <h3>Не курю<i class="stop" aria-hidden="true"></i></h3>
+            <span class="status live"><span class="sd good" aria-hidden="true"></span>Работает сейчас</span>
+          </div>
+          <ul class="lines">
+            <li>Счётчик дней, экономии и невыкуренных сигарет</li>
+            <li>Ориентиры восстановления организма</li>
+            <li>Быстрая поддержка, когда накрывает тяга</li>
+          </ul>
+          <div class="route-foot">
+            <a class="btn btn-green" href="https://t.me/ne_kuryu_progress_bot" target="_blank" rel="noopener noreferrer">Открыть в Telegram ↗</a>
+            <span class="note">@ne_kuryu_progress_bot</span>
+          </div>
+        </article>
+        <article class="route">
+          <div class="route-top">
+            <h3>Не пью<i class="stop" aria-hidden="true"></i></h3>
+            <span class="status"><span class="sd slip" aria-hidden="true"></span>Закрытое тестирование</span>
+          </div>
+          <ul class="lines">
+            <li>Трезвые дни и бережный календарь пути</li>
+            <li>Ежедневные заметки без упрёков и оценок</li>
+            <li>Поддержка и напоминания о безопасности</li>
+          </ul>
+          <div class="route-foot">
+            <span class="tag">@happy_without_alcohol_bot</span>
+            <span class="note">Публичный запуск будет объявлен на сайте</span>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Личное пространство ===== -->
+  <section class="section" id="workspace">
+    <div class="container">
+      <div class="ws-head">
+        <div style="display:grid;gap:12px">
+          <h2>Личное пространство<i class="stop" aria-hidden="true"></i></h2>
+          <p class="lead">Интерактивный пример дневника, календаря и отметок пути. Тяжёлые дни и срывы не стирают ваш опыт.</p>
+        </div>
+        <div class="tabs" role="tablist" aria-label="Разделы личного пространства">
+          <button type="button" role="tab" id="tabDiary" aria-selected="true" aria-controls="panelDiary">Дневник и календарь</button>
+          <button type="button" role="tab" id="tabStats" aria-selected="false" aria-controls="panelStats" tabindex="-1">Отметки пути</button>
+        </div>
+      </div>
+
+      <div id="panelDiary" role="tabpanel" aria-labelledby="tabDiary" class="ws-grid">
+        <form class="panel" id="diaryForm">
+          <div>
+            <h3 id="selectedDayTitle">Отчёт за день</h3>
+            <p class="note" style="margin-top:4px">Выберите день в календаре и состояние — отметка обновится.</p>
+          </div>
+          <div class="moods" role="group" aria-label="Как прошёл день">
+            <button type="button" class="mood" data-mood="good" aria-pressed="true"><span class="sd good" aria-hidden="true"></span>Всё спокойно</button>
+            <button type="button" class="mood" data-mood="hard" aria-pressed="false"><span class="sd hard" aria-hidden="true"></span>Было тяжело, но вы справились</button>
+            <button type="button" class="mood" data-mood="slip" aria-pressed="false"><span class="sd slip" aria-hidden="true"></span>Был срыв</button>
+          </div>
+          <label class="field">Что помогло или что вы заметили
+            <textarea id="diaryNote" maxlength="240" placeholder="Например: прогулялись после ужина, выпили воды"></textarea>
+          </label>
+          <button type="submit" class="btn btn-ink">Сохранить в примере</button>
+          <p class="note" id="diaryStatus" role="status">Если случился срыв — это не обнуляет всё, что вы уже прошли. Можно продолжить с любого момента.</p>
+        </form>
+
+        <div class="panel">
+          <div class="panel-top">
+            <h3>Календарь за 5 недель</h3>
+            <span class="tag" id="workspaceTrackTag">НЕ КУРЮ</span>
+          </div>
+          <div class="cal" id="calendarGrid" role="group" aria-label="Календарь отметок"></div>
+          <div class="legend" aria-label="Обозначения календаря">
+            <span><i class="sd good"></i>Спокойно</span>
+            <span><i class="sd hard"></i>Было трудно</span>
+            <span><i class="sd slip"></i>Срыв — часть пути</span>
+            <span><i class="sd"></i>Без записи</span>
+          </div>
+        </div>
+      </div>
+
+      <div id="panelStats" role="tabpanel" aria-labelledby="tabStats" class="hidden">
+        <div class="panel">
+          <div class="panel-top">
+            <div>
+              <h3>Отметки пути</h3>
+              <p class="note">Открываются по сроку из демо-счётчика в начале страницы.</p>
+            </div>
+            <span class="tag tabular" id="unlockedSummary">Открыто: 4 из 8</span>
+          </div>
+          <ol class="path" id="achievementsPath"></ol>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Тяга сейчас ===== -->
+  <section class="section" id="support">
+    <div class="container">
+      <div class="sos-band">
+        <div>
+          <span class="badge" style="background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.16);color:#F7F5F4"><span class="stop sm" aria-hidden="true"></span>Всегда под рукой</span>
+          <h2>Тяга сейчас?<br>Переждите волну<i class="stop" aria-hidden="true"></i></h2>
+          <p>Желание часто ослабевает через несколько минут. Не нужно решать всё навсегда — достаточно сделать спокойную паузу прямо сейчас: подышать, запустить таймер и перечитать свои причины.</p>
+          <button type="button" class="btn btn-green" data-open-sos>Открыть помощь при тяге</button>
+        </div>
+        <button type="button" class="sos-dot" data-open-sos aria-label="Открыть помощь при тяге">Тяга<br>сейчас<small>Пауза на 5 минут</small></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Восстановление ===== -->
+  <section class="section" id="recovery">
+    <div class="container">
+      <div class="section-head">
+        <h2>Восстановление организма<i class="stop" aria-hidden="true"></i></h2>
+        <p>Общие ориентиры по времени без неподтверждённых процентов и обещаний. Темп у каждого человека свой.</p>
+      </div>
+      <div class="seg" role="group" aria-label="Направление восстановления">
+        <button type="button" data-track-btn="smoke" aria-pressed="true">НЕ КУРЮ</button>
+        <button type="button" data-track-btn="drink" aria-pressed="false">НЕ ПЬЮ</button>
+      </div>
+      <ol class="path path--text" id="recoveryGrid" style="margin-top:32px"></ol>
+      <p class="note" style="margin-top:22px;max-width:48rem">Материалы носят справочный характер и не заменяют консультацию врача.</p>
+      <div class="warning hidden" id="recoveryAlcoholWarning" style="margin-top:14px;max-width:48rem"><strong>Предупреждение о безопасности:</strong> при длительном и регулярном употреблении алкоголя резкий самостоятельный отказ может вызвать тяжёлую абстиненцию. Обратитесь к врачу для безопасного сопровождения. При судорогах, галлюцинациях или спутанности сознания нужна экстренная помощь (112).</div>
+    </div>
+  </section>
+
+  <!-- ===== Android ===== -->
+  <section class="section" id="android">
+    <div class="container android">
+      <div>
+        <div class="app-head">
+          <svg class="app-icon-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Иконка приложения Не буду."><title>Не буду.</title><rect width="512" height="512" rx="112" fill="#49CC2C"/><g transform="translate(80 124) scale(0.555) translate(-138 -287)"><path fill="#191919" fill-rule="evenodd" d="M302.15,470.00L303.11,469.00C303.16,462.67 303.23,456.33 303.24,450.00C303.27,435.75 302.92,341.33 302.76,287.00L254.56,287.00C254.36,308.67 254.35,350.68 253.97,352.00C253.80,352.59 253.32,353.04 253.00,353.56C248.67,353.60 244.33,353.66 240.00,353.68C230.25,353.71 206.00,353.58 189.00,353.53C188.67,353.02 188.17,352.58 188.00,352.00C187.60,350.68 187.73,308.67 187.60,287.00L138.20,287.00L138.00,469.60C154.00,469.76 184.34,470.50 186.00,470.09C186.74,469.91 187.33,469.36 188.00,469.00C188.03,445.33 187.74,399.32 188.09,398.00C188.25,397.41 188.70,396.95 189.00,396.42C210.00,396.38 250.47,396.04 252.00,396.31C252.68,396.42 253.30,396.77 253.95,397.00C253.98,397.33 254.01,397.67 254.02,398.00C254.05,398.75 254.07,445.33 254.10,469.00C254.73,469.37 255.29,469.92 256.00,470.11C257.60,470.54 286.77,470.04 302.15,470.00Z M395.16,474.00C400.17,473.48 405.15,472.56 410.00,471.21C413.43,470.26 416.76,468.94 420.00,467.48C422.76,466.23 425.44,464.80 428.00,463.19C430.80,461.43 433.48,459.47 436.00,457.34C437.94,455.69 439.76,453.90 441.45,452.00C443.97,449.17 446.33,446.17 448.43,443.00C449.48,441.41 450.29,439.67 451.22,438.00L450.89,437.00L415.00,422.50C412.67,425.04 410.64,427.91 408.00,430.13C405.58,432.16 402.91,433.99 400.00,435.23C396.21,436.85 392.11,437.85 388.00,438.19C384.33,438.48 380.59,438.10 377.00,437.30C374.22,436.68 371.51,435.64 369.00,434.30C366.83,433.14 364.77,431.70 363.00,429.99C360.89,427.94 358.97,425.61 357.63,423.00C356.52,420.83 356.22,418.33 355.52,416.00L456.00,415.31C456.43,410.54 457.34,405.79 457.29,401.00C457.23,394.96 456.58,388.90 455.29,383.00C454.39,378.88 452.98,374.87 451.30,371.00C449.34,366.48 447.07,362.04 444.24,358.00C441.57,354.19 438.39,350.73 435.00,347.55C431.92,344.66 428.59,342.01 425.00,339.79C420.91,337.26 416.52,335.16 412.00,333.53C407.15,331.78 402.09,330.56 397.00,329.79C392.05,329.04 387.01,328.82 382.00,328.95C376.64,329.09 371.25,329.60 366.00,330.70C361.55,331.64 357.20,333.07 353.00,334.82C348.48,336.70 344.08,338.93 340.00,341.63C336.76,343.78 333.76,346.30 331.00,349.03C327.61,352.39 324.49,356.05 321.82,360.00C319.49,363.45 317.54,367.17 315.91,371.00C314.00,375.51 312.46,380.21 311.44,385.00C310.33,390.25 309.76,395.64 309.69,401.00C309.62,405.68 310.08,410.38 310.84,415.00C311.50,419.07 312.47,423.11 313.82,427.00C315.38,431.49 317.30,435.88 319.68,440.00C321.73,443.56 324.14,446.93 326.87,450.00C330.21,453.76 333.96,457.20 338.00,460.18C341.73,462.94 345.78,465.31 350.00,467.24C354.80,469.45 359.86,471.15 365.00,472.37C369.58,473.46 374.30,474.03 379.00,474.31C384.38,474.63 389.80,474.55 395.16,474.00Z M412.00,386.15C411.33,386.38 410.70,386.72 410.00,386.84C408.43,387.10 381.50,386.83 371.00,386.79C366.33,386.77 358.10,386.99 357.00,386.71C356.51,386.59 356.11,386.24 355.67,386.00C356.78,383.09 357.34,379.90 359.00,377.26C360.81,374.38 363.24,371.84 366.00,369.86C368.68,367.93 371.82,366.60 375.00,365.69C378.23,364.77 381.64,364.35 385.00,364.47C388.73,364.60 392.49,365.31 396.00,366.59C398.51,367.50 400.94,368.80 403.00,370.50C405.53,372.58 407.77,375.14 409.36,378.00C410.75,380.49 411.12,383.43 412.00,386.15Z"/></g><g transform="translate(80 235) scale(0.555) translate(-493 -274)"><path fill="#191919" fill-rule="evenodd" d="M581.76,474.00C587.59,473.26 593.42,472.14 599.00,470.27C603.53,468.76 607.91,466.72 612.00,464.27C616.30,461.68 620.37,458.64 624.00,455.17C627.82,451.52 631.28,447.44 634.14,443.00C637.15,438.33 639.64,433.27 641.39,428.00C643.43,421.88 644.60,415.43 645.06,409.00C645.47,403.34 645.05,397.62 644.26,392.00C643.68,387.93 642.78,383.88 641.41,380.00C639.56,374.77 637.21,369.68 634.23,365.00C631.63,360.89 628.51,357.07 625.00,353.71C621.39,350.24 617.32,347.20 613.00,344.68C608.60,342.12 603.89,340.01 599.00,338.60C593.49,337.00 587.73,336.13 582.00,335.95C576.31,335.78 570.57,336.39 565.00,337.54C560.88,338.40 556.84,339.75 553.00,341.47C549.83,342.89 546.86,344.74 544.00,346.70C541.88,348.15 540.00,349.91 538.00,351.52L537.01,351.00C538.16,348.00 538.95,344.84 540.46,342.00C542.17,338.77 544.31,335.74 546.74,333.00C548.89,330.57 551.35,328.39 554.00,326.51C556.79,324.54 559.86,322.94 563.00,321.58C566.54,320.03 570.26,318.91 574.00,317.94C577.61,316.99 581.30,316.33 585.00,315.81C593.32,314.66 615.67,313.18 631.00,311.86C631.24,311.24 631.60,310.65 631.72,310.00C632.00,308.53 632.06,288.34 631.77,282.00C631.65,279.18 631.26,276.38 631.00,273.57C619.67,274.33 608.31,274.80 597.00,275.86C588.31,276.67 579.60,277.49 571.00,278.98C565.27,279.97 559.53,281.05 554.00,282.83C548.15,284.71 542.37,287.00 537.00,289.99C532.00,292.78 527.38,296.27 523.00,299.96C520.81,301.80 518.80,303.85 516.91,306.00C514.69,308.52 512.58,311.17 510.77,314.00C507.33,319.39 504.33,325.10 501.86,331.00C499.71,336.17 498.15,341.58 496.76,347.00C495.57,351.62 494.71,356.33 494.00,361.05C493.36,365.34 492.94,369.67 492.66,374.00C492.36,378.66 492.22,383.33 492.30,388.00C492.37,393.01 492.45,398.04 493.16,403.00C494.14,409.77 495.51,416.56 497.82,423.00C500.08,429.30 503.29,435.43 506.73,441.00C508.26,443.48 510.10,445.76 512.00,447.96C514.49,450.84 517.12,453.62 520.00,456.11C523.12,458.79 526.50,461.19 530.00,463.36C532.56,464.95 535.25,466.32 538.00,467.55C541.25,469.00 544.59,470.26 548.00,471.30C550.95,472.19 553.96,472.92 557.00,473.41C560.96,474.06 564.98,474.41 569.00,474.51C573.25,474.62 577.53,474.54 581.76,474.00Z M677.42,527.00C681.31,526.68 685.23,526.25 689.00,525.23C693.50,524.02 697.94,522.39 702.00,520.10C705.65,518.04 709.05,515.46 712.00,512.49C714.77,509.68 717.12,506.42 719.07,503.00C723.48,495.29 778.40,361.97 783.33,350.00C785.52,344.68 787.64,339.33 789.80,334.00L789.41,333.00L741.00,333.31L713.00,408.03L684.00,333.33L632.79,333.00L632.26,334.00C633.43,336.67 634.59,339.34 635.78,342.00C638.46,347.98 672.47,422.67 690.81,463.00C689.31,466.67 688.36,470.61 686.31,474.00C684.89,476.36 683.20,478.67 681.00,480.32C678.38,482.30 675.20,483.57 672.00,484.32C668.10,485.23 661.37,484.31 660.00,484.81C659.39,485.03 658.97,485.60 658.46,486.00L656.42,526.00C656.95,526.41 657.37,527.02 658.00,527.23C659.42,527.71 670.97,527.53 677.42,527.00Z M932.85,503.00L933.02,432.00C932.68,431.74 932.40,431.36 932.00,431.22C931.09,430.90 915.10,431.42 914.00,431.01C913.51,430.83 913.20,430.34 912.81,430.00L912.12,333.00L804.00,332.89C801.05,351.26 797.65,375.16 795.15,388.00C794.04,393.71 792.81,399.40 791.25,405.00C790.12,409.06 788.82,413.07 787.30,417.00C786.11,420.06 784.87,423.12 783.28,426.00C782.33,427.72 781.09,429.27 780.00,430.90L766.00,431.20L765.12,432.00L765.14,503.00C765.43,503.21 765.66,503.52 766.00,503.62C766.76,503.87 794.00,503.53 808.00,503.49C808.26,502.99 808.65,502.54 808.79,502.00C809.09,500.77 808.41,473.36 808.86,472.00C809.06,471.40 809.62,470.98 810.00,470.47C834.33,470.42 878.38,470.07 883.00,470.32C885.05,470.43 887.08,470.77 889.13,471.00C889.18,481.33 889.01,500.80 889.29,502.00C889.41,502.53 889.76,502.98 890.00,503.48L932.85,503.00Z M965.38,527.00C969.28,526.68 973.22,526.28 977.00,525.27C981.50,524.06 985.94,522.43 990.00,520.14C993.44,518.21 996.62,515.78 999.42,513.00C1002.12,510.33 1004.44,507.26 1006.37,504.00C1010.71,496.66 1078.24,339.25 1079.21,337.00C1079.64,336.00 1080.06,335.00 1080.48,334.00L1080.00,332.83L1031.00,333.13L1001.00,411.04C1000.21,409.69 999.32,408.41 998.64,407.00C997.12,403.84 979.55,357.76 970.00,333.13L919.00,333.16L918.71,334.00C938.28,377.33 977.11,462.53 977.42,464.00C977.56,464.65 977.56,465.35 977.41,466.00C977.08,467.46 975.10,472.27 973.23,475.00C971.54,477.47 969.47,479.78 967.00,481.46C964.91,482.88 962.46,483.80 960.00,484.34C956.09,485.20 949.25,484.38 948.00,484.86C947.44,485.07 947.08,485.62 946.63,486.00L945.00,526.34C945.67,526.65 946.28,527.11 947.00,527.26C948.61,527.60 959.27,527.50 965.38,527.00Z M867.00,431.06L827.00,430.94L826.63,430.00C828.50,425.67 830.64,421.44 832.25,417.00C833.43,413.73 834.38,410.38 835.19,407.00C837.02,399.40 839.73,382.72 842.00,370.57L868.15,371.00L868.25,430.00L867.00,431.06Z M574.00,435.14C570.19,435.38 565.91,435.18 562.00,434.28C559.55,433.72 557.23,432.66 555.00,431.49C553.23,430.56 551.56,429.43 550.00,428.18C548.81,427.23 547.66,426.18 546.69,425.00C545.17,423.16 543.93,421.10 542.81,419.00C541.95,417.40 541.19,415.73 540.64,414.00C539.92,411.73 539.30,409.38 539.17,407.00C538.94,402.65 539.27,398.18 540.49,394.00C541.54,390.42 543.36,387.04 545.53,384.00C546.89,382.10 548.63,380.50 550.41,379.00C551.83,377.81 553.33,376.68 555.00,375.89C558.46,374.24 562.22,373.19 566.00,372.58C568.30,372.21 570.67,372.22 573.00,372.40C575.03,372.56 577.06,372.89 579.00,373.52C582.16,374.54 585.23,375.95 588.00,377.78C589.86,379.00 591.51,380.54 593.00,382.19C594.61,383.96 596.12,385.87 597.20,388.00C598.79,391.12 599.92,394.54 600.43,398.00C601.07,402.29 600.92,406.72 600.21,411.00C599.86,413.07 599.11,415.07 598.27,417.00C597.20,419.45 596.02,421.92 594.33,424.00C592.00,426.86 589.13,429.32 586.00,431.26C583.85,432.59 581.42,433.43 579.00,434.16C577.37,434.65 575.70,435.04 574.00,435.14Z M1086.00,408.28C1084.00,408.51 1081.96,408.52 1080.00,408.99C1078.13,409.44 1076.32,410.16 1074.60,411.00C1072.31,412.12 1070.13,413.47 1068.10,415.00C1066.26,416.39 1064.51,417.92 1063.00,419.66C1061.45,421.45 1060.14,423.45 1059.00,425.52C1057.79,427.71 1056.66,429.99 1056.00,432.40C1054.97,436.16 1054.48,440.10 1054.54,444.00C1054.58,447.19 1055.01,450.43 1056.00,453.47C1056.87,456.15 1058.30,458.66 1059.89,461.00C1060.88,462.46 1062.09,463.77 1063.36,465.00C1064.51,466.10 1065.73,467.14 1067.07,468.00C1068.98,469.22 1071.03,470.25 1073.16,471.00C1075.36,471.78 1077.68,472.27 1080.00,472.53C1081.99,472.75 1084.00,472.54 1086.00,472.54L1086.00,408.28Z"/><circle cx="1086.02" cy="440.54" r="32.73" fill="#FFFFFF"/></g></svg>
+          <div>
+            <span class="tag">В разработке</span>
+            <h2 style="margin-top:8px;font-size:clamp(1.8rem,3.6vw,2.6rem)">Android-приложение и виджеты<i class="stop" aria-hidden="true"></i></h2>
+          </div>
+        </div>
+        <p class="lead">Виджеты на главном экране покажут ваш прогресс и дадут доступ к дыхательной паузе в одно касание — без рекламы и лишних уведомлений.</p>
+        <div class="specs">
+          <div><h3>Компактная пара 2×1</h3><p>Дни без привычки и примерная экономия всегда на виду.</p></div>
+          <div><h3>Быстрая помощь 4×1</h3><p>Мгновенный запуск 5-минутной паузы или дыхания при тяге.</p></div>
+          <div><h3>Недельный ритм 4×2</h3><p>Семь последних дней отметок и текущее направление.</p></div>
+        </div>
+        <div class="tokens" aria-label="Токены дизайн-системы для Android">
+          <div class="token"><i style="background:var(--primary)"></i><div><b>primary</b><span>#49CC2C, точка бренда</span></div></div>
+          <div class="token"><i style="background:var(--on-primary)"></i><div><b>onPrimary</b><span>#191919</span></div></div>
+          <div class="token"><i style="background:var(--background)"></i><div><b>background</b><span>#F7F5F4 / #191919</span></div></div>
+          <div class="token"><i style="background:var(--surface)"></i><div><b>surface</b><span>#FFFFFF / тёмная</span></div></div>
+        </div>
+        <div class="android-actions">
+          <button type="button" class="btn" id="widgetThemeToggle">Сменить тему виджетов</button>
+          <span class="note">Макет концепции. Дата релиза пока не объявлена.</span>
+        </div>
+      </div>
+
+      <div class="phone" id="phoneMockup" aria-label="Макет виджетов на экране Android">
+        <div class="phone-status"><span class="tabular">09:41</span><span id="widgetTrackLabel">НЕ КУРЮ</span><span>Android</span></div>
+        <div class="w-row">
+          <div class="w w-green"><span class="s" id="wTrackSub">Без сигарет</span><span class="v tabular" id="wDays">14 дн.</span><span class="s">Моя жизнь. Мой выбор.</span></div>
+          <div class="w"><span class="s">Экономия</span><span class="v tabular" id="wSaved">3 500 ₽</span><span class="s" id="wSecond">280 шт.</span></div>
+        </div>
+        <div class="w w-action">
+          <div><div style="font-weight:800;font-size:15px">Тяга сейчас</div><div class="s">Пауза и дыхание</div></div>
+          <button type="button" class="w-btn" data-open-sos aria-label="Пауза">Пауза</button>
+        </div>
+        <div class="w">
+          <div style="display:flex;justify-content:space-between"><span class="s">Последние 7 дней</span><span class="s">Не буду.</span></div>
+          <div class="w-week" id="widgetWeek" aria-hidden="true"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== О проекте и FAQ ===== -->
+  <section class="section" id="faq" style="border-bottom:0">
+    <div class="container about">
+      <div>
+        <h2>О проекте и частые вопросы<i class="stop" aria-hidden="true"></i></h2>
+        <p class="lead">«Не буду.» создан как бесплатный социальный инструмент. Мы не зарабатываем на тревоге, не показываем рекламу и не продаём данные.</p>
+        <p class="note" style="font-size:14px;line-height:1.6">На сайте нет выдуманных отзывов или искусственной статистики пользователей. Все расчёты в этом прототипе выполняются локально для знакомства с будущим интерфейсом.</p>
+      </div>
+      <div class="faq">
+        <details><summary>Проект действительно полностью бесплатный?</summary><p>Да. В «Не буду.» нет рекламы, платных подписок, закрытых функций и продажи данных.</p></details>
+        <details><summary>Где уже можно пользоваться трекером?</summary><p>Направление «НЕ КУРЮ» уже работает в Telegram: <a href="https://t.me/ne_kuryu_progress_bot" target="_blank" rel="noopener noreferrer">@ne_kuryu_progress_bot</a>. Направление «НЕ ПЬЮ» (@happy_without_alcohol_bot) сейчас проходит закрытое тестирование.</p></details>
+        <details><summary>Что делать, если случился срыв?</summary><p>Срыв бывает у многих и не перечёркивает пройденное вами время. В дневнике он отмечается спокойно, без осуждения — вы можете записать, что произошло, и продолжить путь.</p></details>
+        <details><summary>Безопасно ли резко бросать алкоголь самостоятельно?</summary><p>Нет, если есть физическая зависимость или длительное регулярное употребление. Резкий отказ в таких случаях может быть опасен. Пожалуйста, проконсультируйтесь с врачом. При тяжёлых симптомах вызывайте скорую помощь (112).</p></details>
+        <details><summary>Когда выйдет Android-приложение?</summary><p>Приложение с виджетами находится в разработке, точная дата релиза пока не объявлена.</p></details>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer container">
+  <div class="footer-inner">
+    <div>
+      <svg class="logo" viewBox="0 0 995 275" role="img" aria-label="Не буду."><use href="#logo-mark" width="995" height="275"/></svg>
+      <p><strong>Моя жизнь. Мой выбор.</strong> Бесплатный социальный проект помощи в преодолении зависимостей, небуду.рф. Информация на сайте не является медицинской услугой и не заменяет врача.</p>
+    </div>
+    <nav class="footer-links" aria-label="Ссылки проекта">
+      <a href="https://t.me/ne_kuryu_progress_bot" target="_blank" rel="noopener noreferrer">НЕ КУРЮ в Telegram ↗</a>
+      <a href="#directions">НЕ ПЬЮ (тестирование)</a>
+      <a href="#workspace">Личное пространство</a>
+      <a href="#android">Android-виджеты</a>
+    </nav>
+  </div>
+</footer>
+
+<!-- Нижняя панель на телефоне: путь, дневник, помощь — всегда под большим пальцем -->
+<nav class="dock" aria-label="Быстрые действия">
+  <a class="item" href="#tracker" data-spy="tracker"><span class="sd" aria-hidden="true"></span>Путь</a>
+  <button type="button" class="go" data-open-sos><span class="stop sm" aria-hidden="true"></span>Тяга сейчас</button>
+  <a class="item" href="#workspace" data-spy="workspace"><span class="sd" aria-hidden="true"></span>Дневник</a>
+</nav>
+
+<dialog id="sosDialog" aria-labelledby="sosTitle">
+  <div class="d-head">
+    <h3 id="sosTitle">Один момент за раз<i class="stop" aria-hidden="true"></i></h3>
+    <button type="button" class="btn btn-round" id="closeSos" aria-label="Закрыть окно">×</button>
+  </div>
+  <div class="d-body">
+    <p style="color:var(--on-surface-variant);font-size:15px">Попробуйте мягкий вдох на 4 секунды и спокойный выдох на 6 секунд. Не задерживайте дыхание; остановитесь, если почувствуете головокружение.</p>
+    <div class="breath"><div class="breath-dot" id="breathCircle" aria-live="polite">Готовы?</div></div>
+    <div class="btns">
+      <button type="button" class="btn btn-green" id="startBreathBtn">Начать дыхание</button>
+      <button type="button" class="btn" id="stopBreathBtn">Пауза</button>
+    </div>
+    <div class="d-sec">
+      <div class="note">Таймер отсрочки, 5 минут</div>
+      <div class="timer tabular" id="sosTimer">05:00</div>
+      <p class="note" id="timerNote" role="status" style="min-height:1.5em"></p>
+      <div class="btns">
+        <button type="button" class="btn btn-ink" id="startTimerBtn">Запустить 5 минут</button>
+        <button type="button" class="btn" id="resetTimerBtn">Сбросить</button>
+      </div>
+    </div>
+    <div class="d-sec">
+      <h3 style="font-size:15px">Ваши причины</h3>
+      <ul class="reasons" id="reasonsList">
+        <li>Дышать свободнее и спокойнее</li>
+        <li>Моя жизнь. Мой выбор.</li>
+      </ul>
+      <form class="reason-form" id="reasonForm">
+        <label class="sr-only" for="reasonInput">Добавить свою причину</label>
+        <input id="reasonInput" type="text" maxlength="80" placeholder="Добавить свою причину">
+        <button type="submit" class="btn" style="min-height:40px;padding:0 16px;font-size:14px">Добавить</button>
+      </form>
+    </div>
+    <div class="warning">При судорогах, галлюцинациях, сильной спутанности сознания или угрозе жизни немедленно обратитесь за экстренной медицинской помощью (112).</div>
+  </div>
+</dialog>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const fmt = (n) => Math.round(n).toLocaleString('ru-RU');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const plural = (n) => {
+    const a = Math.abs(n) % 100, b = a % 10;
+    if (a > 10 && a < 20) return 'дней';
+    if (b === 1) return 'день';
+    if (b >= 2 && b <= 4) return 'дня';
+    return 'дней';
+  };
+
+  const milestones = [
+    { d: 1, label: 'Первые сутки' }, { d: 3, label: 'Три дня' }, { d: 7, label: 'Неделя' },
+    { d: 14, label: 'Две недели' }, { d: 30, label: 'Месяц' }, { d: 60, label: 'Два месяца' },
+    { d: 90, label: 'Три месяца' }, { d: 365, label: 'Год' }
+  ];
+
+  const recoveryData = {
+    smoke: [
+      { d: 1, title: 'Первые часы и сутки', text: 'Пульс и давление у многих постепенно выравниваются, уровень угарного газа снижается.' },
+      { d: 14, title: 'Около двух недель', text: 'Кровообращение и переносимость обычной ходьбы часто становятся заметно комфортнее.' },
+      { d: 90, title: 'Несколько месяцев', text: 'Дыхательные пути очищаются, у многих уменьшаются утренний кашель и одышка.' }
+    ],
+    drink: [
+      { d: 1, title: 'Первые сутки', text: 'Организм перерабатывает алкоголь. Сон и настроение могут быть неровными — важно беречь себя.' },
+      { d: 7, title: 'Первая неделя', text: 'У многих постепенно выравнивается сон и появляется больше ясности по утрам.' },
+      { d: 30, title: 'Месяц и дальше', text: 'Печень и обмен веществ получают передышку, формируются более устойчивые привычки.' }
+    ]
+  };
+
+  // Календарь: 5 недель, колонки совпадают с днями недели, будущие дни недоступны.
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const monOffset = (today.getDay() + 6) % 7;
+  const start = new Date(today); start.setDate(today.getDate() - monOffset - 28);
+  const cells = Array.from({ length: 35 }, (_, i) => {
+    const date = new Date(start); date.setDate(start.getDate() + i);
+    return { date, ago: Math.round((today - date) / 864e5) };
+  });
+
+  const state = {
+    track: 'smoke', days: 14, cigs: 20, pack: 250, weekly: 2100, selAgo: 0, mood: 'good',
+    journals: {
+      smoke: { 0: { mood: 'good', note: 'Спокойный день' }, 3: { mood: 'hard', note: 'Было непросто вечером, помог таймер на 5 минут' }, 6: { mood: 'good', note: 'Прошли пешком вместо перекура' } },
+      drink: { 0: { mood: 'good', note: 'Ясное утро' }, 3: { mood: 'hard', note: 'Тянуло в компании, переключились на разговор' }, 5: { mood: 'good', note: 'Вечер без алкоголя, хороший сон' } }
+    }
+  };
+
+  let lastDays = null;
+  const C = 2 * Math.PI * 96;
+
+  function renderAll() {
+    const isSmoke = state.track === 'smoke';
+    const d = state.days;
+    document.documentElement.dataset.track = state.track;
+    document.querySelectorAll('[data-track-btn]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.trackBtn === state.track)));
+
+    const saved = isSmoke ? (d * state.cigs * state.pack) / 20 : (d * state.weekly) / 7;
+    const avoided = d * state.cigs;
+    const nextM = milestones.find((m) => m.d > d);
+    const ratio = nextM ? Math.min(1, Math.max(0.04, d / nextM.d)) : 1;
+    const left = nextM ? nextM.d - d : 0;
+
+    const num = $('daysValue');
+    num.textContent = d;
+    num.dataset.len = String(String(d).length >= 3 ? 3 : 2);
+    if (!reduce && lastDays !== null && lastDays !== d) {
+      num.animate([{ transform: 'translateY(8%)', opacity: .35 }, { transform: 'none', opacity: 1 }], { duration: 280, easing: 'cubic-bezier(.22,1,.36,1)' });
+    }
+    lastDays = d;
+    $('daysWord').textContent = plural(d);
+    $('daysSub').textContent = isSmoke ? 'без сигарет' : 'без алкоголя';
+    $('discLabel').setAttribute('aria-label', `${d} ${plural(d)} ${isSmoke ? 'без сигарет' : 'без алкоголя'}`);
+    $('rangeLabel').textContent = `${d} ${plural(d)}`;
+    $('daysRange').value = d;
+    $('nextLine').textContent = nextM ? `До отметки «${nextM.label}» — ${left} ${plural(left)}` : 'Год и дальше. Это ваш путь.';
+
+    $('ringFill').style.strokeDashoffset = String(C * (1 - ratio));
+    $('ringMarker').style.transform = `rotate(${ratio * 360 - 90}deg)`;
+
+    $('savedValue').textContent = `${fmt(saved)} ₽`;
+    $('secondLabel').textContent = isSmoke ? 'Не выкурено' : 'Следующая отметка';
+    $('secondValue').textContent = isSmoke ? `${fmt(avoided)} шт.` : (nextM ? `через ${left} ${plural(left)}` : 'Год и дальше');
+
+    $('smokeInputs').classList.toggle('hidden', !isSmoke);
+    $('drinkInputs').classList.toggle('hidden', isSmoke);
+    $('heroAlcoholWarning').classList.toggle('hidden', isSmoke);
+    $('recoveryAlcoholWarning').classList.toggle('hidden', isSmoke);
+    document.querySelectorAll('[data-preset]').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.preset) === d)));
+
+    // Виджеты Android
+    $('widgetTrackLabel').textContent = isSmoke ? 'НЕ КУРЮ' : 'НЕ ПЬЮ';
+    $('wTrackSub').textContent = isSmoke ? 'Без сигарет' : 'Без алкоголя';
+    $('wDays').textContent = `${d} дн.`;
+    $('wSaved').textContent = `${fmt(saved)} ₽`;
+    $('wSecond').textContent = isSmoke ? `${fmt(avoided)} шт.` : 'Трезвый ритм';
+    const wd = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
+    $('widgetWeek').innerHTML = Array.from({ length: 7 }, (_, i) => {
+      const dt = new Date(today); dt.setDate(today.getDate() - (6 - i));
+      return `<div class="w-day"><div class="w-dot ${(6 - i) < d ? 'on' : ''}"></div><span>${wd[dt.getDay()]}</span></div>`;
+    }).join('');
+
+    // Восстановление и отметки — один язык «пути из точек»
+    let nextMarked = false;
+    $('recoveryGrid').innerHTML = recoveryData[state.track].map((it) => {
+      const reached = d >= it.d;
+      const cls = reached ? 'reached' : (!nextMarked ? (nextMarked = true, 'next') : '');
+      return `<li class="${cls}"><span class="node"></span><strong>${it.title}</strong><span class="meta">${it.text}</span></li>`;
+    }).join('');
+
+    const unlocked = milestones.filter((m) => d >= m.d).length;
+    $('unlockedSummary').textContent = `Открыто: ${unlocked} из ${milestones.length}`;
+    $('achievementsPath').innerHTML = milestones.map((m, i) => {
+      const reached = d >= m.d;
+      const cls = reached ? 'reached' : (i === unlocked ? 'next' : '');
+      return `<li class="${cls}"><span class="node"></span><strong>${m.label}</strong><span class="meta">${reached ? 'Достигнуто' : `Ещё ${m.d - d} ${plural(m.d - d)}`}</span></li>`;
+    }).join('');
+
+    $('workspaceTrackTag').textContent = isSmoke ? 'НЕ КУРЮ' : 'НЕ ПЬЮ';
+    renderCalendar();
+  }
+
+  function renderCalendar() {
+    const log = state.journals[state.track];
+    const heads = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'].map((w) => `<div class="cal-wd">${w}</div>`).join('');
+    $('calendarGrid').innerHTML = heads + cells.map((c) => {
+      const e = log[c.ago];
+      const future = c.ago < 0;
+      return `<button type="button" class="cal-day" data-ago="${c.ago}" data-state="${e ? e.mood : ''}" aria-pressed="${state.selAgo === c.ago}" ${c.ago === 0 ? 'aria-current="date"' : ''} ${future ? 'disabled' : ''} aria-label="${c.date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })}">${c.date.getDate()}</button>`;
+    }).join('');
+    const cur = cells.find((c) => c.ago === state.selAgo).date;
+    $('selectedDayTitle').textContent = cur.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', weekday: 'short' });
+    const entry = log[state.selAgo] || { mood: 'good', note: '' };
+    state.mood = entry.mood;
+    $('diaryNote').value = entry.note;
+    document.querySelectorAll('.mood').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mood === state.mood)));
+  }
+
+  // ----- События -----
+  document.querySelectorAll('[data-track-btn]').forEach((b) => b.addEventListener('click', () => { state.track = b.dataset.trackBtn; renderAll(); }));
+  document.querySelectorAll('[data-preset]').forEach((b) => b.addEventListener('click', () => { state.days = Number(b.dataset.preset); renderAll(); }));
+  $('daysRange').addEventListener('input', (e) => { state.days = Number(e.target.value); renderAll(); });
+  const numIn = (id, key) => $(id).addEventListener('input', (e) => { state[key] = Math.max(0, Number(e.target.value) || 0); renderAll(); });
+  numIn('cigsInput', 'cigs'); numIn('packInput', 'pack'); numIn('weeklyInput', 'weekly');
+
+  $('themeToggle').addEventListener('click', () => {
+    const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = next;
+    $('themeIcon').textContent = next === 'dark' ? '☀' : '☾';
+    $('themeToggle').setAttribute('aria-pressed', String(next === 'dark'));
+    $('themeColor').content = next === 'dark' ? '#191919' : '#F7F5F4';
+  });
+  $('widgetThemeToggle').addEventListener('click', () => $('phoneMockup').classList.toggle('is-light'));
+
+  const tabs = [$('tabDiary'), $('tabStats')];
+  function switchTab(i) {
+    tabs.forEach((t, k) => { t.setAttribute('aria-selected', String(k === i)); t.tabIndex = k === i ? 0 : -1; });
+    $('panelDiary').classList.toggle('hidden', i !== 0);
+    $('panelStats').classList.toggle('hidden', i !== 1);
+  }
+  tabs.forEach((t, i) => {
+    t.addEventListener('click', () => switchTab(i));
+    t.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { const n = (i + 1) % 2; switchTab(n); tabs[n].focus(); }
+    });
+  });
+
+  $('calendarGrid').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-ago]');
+    if (!b || b.disabled) return;
+    state.selAgo = Number(b.dataset.ago);
+    renderCalendar();
+  });
+  document.querySelectorAll('.mood').forEach((b) => b.addEventListener('click', () => {
+    state.mood = b.dataset.mood;
+    document.querySelectorAll('.mood').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+  }));
+  $('diaryForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    state.journals[state.track][state.selAgo] = { mood: state.mood, note: $('diaryNote').value.trim() };
+    $('diaryStatus').textContent = state.mood === 'slip'
+      ? 'Отмечено без осуждения. Всё, что вы прошли раньше, остаётся с вами.'
+      : 'Запись сохранена в этом примере.';
+    renderCalendar();
+  });
+
+  // ----- Помощь при тяге -----
+  const dlg = $('sosDialog');
+  let breathT = null, countT = null, remaining = 300;
+  const circle = $('breathCircle');
+
+  function stopBreath() { clearTimeout(breathT); breathT = null; circle.classList.remove('is-in'); circle.style.transitionDuration = '4s'; circle.textContent = 'Готовы?'; }
+  function breathe(inhale) {
+    circle.style.transitionDuration = reduce ? '0s' : (inhale ? '4s' : '6s');
+    circle.classList.toggle('is-in', inhale);
+    circle.textContent = inhale ? 'Вдох' : 'Выдох';
+    breathT = setTimeout(() => breathe(!inhale), inhale ? 4000 : 6000);
+  }
+  function drawTimer() {
+    $('sosTimer').textContent = `${String(Math.floor(remaining / 60)).padStart(2, '0')}:${String(remaining % 60).padStart(2, '0')}`;
+  }
+  function stopCount() { clearInterval(countT); countT = null; }
+
+  document.querySelectorAll('[data-open-sos]').forEach((b) => b.addEventListener('click', () => dlg.showModal()));
+  $('closeSos').addEventListener('click', () => dlg.close());
+  dlg.addEventListener('click', (e) => {
+    const r = dlg.getBoundingClientRect();
+    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) dlg.close();
+  });
+  dlg.addEventListener('close', () => { stopBreath(); stopCount(); });
+  $('startBreathBtn').addEventListener('click', () => { stopBreath(); breathe(true); });
+  $('stopBreathBtn').addEventListener('click', stopBreath);
+  $('startTimerBtn').addEventListener('click', () => {
+    stopCount(); $('timerNote').textContent = '';
+    if (remaining <= 0) remaining = 300;
+    const end = Date.now() + remaining * 1000;
+    countT = setInterval(() => {
+      remaining = Math.max(0, Math.ceil((end - Date.now()) / 1000));
+      drawTimer();
+      if (remaining === 0) { stopCount(); $('timerNote').textContent = 'Пять минут прошли. Как вы себя чувствуете?'; }
+    }, 250);
+  });
+  $('resetTimerBtn').addEventListener('click', () => { stopCount(); remaining = 300; $('timerNote').textContent = ''; drawTimer(); });
+  $('reasonForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const v = $('reasonInput').value.trim();
+    if (!v) return;
+    const li = document.createElement('li'); li.textContent = v;
+    $('reasonsList').appendChild(li); $('reasonInput').value = '';
+  });
+
+  // Подсветка текущего раздела в нижней панели
+  const spy = {};
+  document.querySelectorAll('[data-spy]').forEach((a) => { spy[a.dataset.spy] = a; });
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((en) => { if (en.isIntersecting && spy[en.target.id]) {
+        Object.values(spy).forEach((a) => a.removeAttribute('aria-current'));
+        spy[en.target.id].setAttribute('aria-current', 'true');
+      } });
+    }, { rootMargin: '-35% 0px -55% 0px' });
+    ['tracker', 'workspace'].forEach((id) => io.observe($(id)));
+  }
+
+  renderAll();
+  // Дуга и маркер один раз «дорисовываются» при загрузке
+  const wrap = $('dotWrap');
+  $('ringFill').style.strokeDashoffset = String(C);
+  $('ringMarker').style.transform = 'rotate(-90deg)';
+  void wrap.offsetWidth;
+  requestAnimationFrame(() => { wrap.classList.add('is-ready'); renderAll(); });
+})();
+</script>
+</body>
+</html>
