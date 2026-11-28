@@ -3,6 +3,8 @@ import { TrackSwitch } from '../components/TrackSwitch';
 import { MILESTONES, type TrackId } from '../content/siteContent';
 import { DEMO_LIMITS, pluralizeDays } from '../model/demo';
 import {
+  JOURNAL_NOTE_MAX_LENGTH,
+  buildExportPayload,
   computePersonalProgress,
   kopecksToInputRubles,
   parseLocalDateTimeToUtcIso,
@@ -12,6 +14,8 @@ import {
   toLocalDateKey,
   utcIsoToLocalParts,
   type DrinkTrackStateV1,
+  type JournalEntryV1,
+  type JournalMood,
   type PersonalSnapshotV1,
   type SmokeTrackStateV1,
   type StartCorrectionPreview,
@@ -19,29 +23,74 @@ import {
 
 export type WorkspaceStorageStatus = 'loading' | 'ready' | 'unavailable' | 'corrupt';
 
+export interface JournalMutationResponse {
+  status: 'saved' | 'conflict' | 'reset_conflict' | 'error';
+  latestSnapshot?: PersonalSnapshotV1;
+  error?: string;
+}
+
+interface JournalDraft {
+  mood: JournalMood;
+  note: string;
+  baseEntry: JournalEntryV1 | undefined;
+}
+
 interface WorkspaceSectionProps {
   snapshot: PersonalSnapshotV1;
   nowMs: number;
+  resetGeneration: number;
   storageStatus: WorkspaceStorageStatus;
   storageError: string | null;
   saveStatusMessage: string | null;
+  hasCorruptBackup: boolean;
   onTrackChange: (track: TrackId) => void;
   onStartCounter: (
     track: TrackId,
     startedAtIso: string,
-    base: { cigsPerDay?: number | null; packPriceKopecks?: number | null; weeklySpendKopecks?: number | null },
+    base: {
+      cigsPerDay?: number | null;
+      packPriceKopecks?: number | null;
+      weeklySpendKopecks?: number | null;
+    },
   ) => Promise<boolean>;
   onUpdateBase: (
     track: TrackId,
-    base: { cigsPerDay?: number | null; packPriceKopecks?: number | null; weeklySpendKopecks?: number | null },
+    base: {
+      cigsPerDay?: number | null;
+      packPriceKopecks?: number | null;
+      weeklySpendKopecks?: number | null;
+    },
   ) => Promise<boolean>;
   onConfirmStartCorrection: (track: TrackId, newStartedAtIso: string) => Promise<boolean>;
   onConfirmRestart: (track: TrackId, restartAtIso: string) => Promise<boolean>;
+  onSaveJournalEntry: (
+    track: TrackId,
+    dateKey: string,
+    mood: JournalMood,
+    note: string,
+    baseEntry: JournalEntryV1 | undefined,
+  ) => Promise<JournalMutationResponse>;
+  onDeleteJournalEntry: (
+    track: TrackId,
+    dateKey: string,
+    baseEntry: JournalEntryV1 | undefined,
+  ) => Promise<JournalMutationResponse>;
+  onDeleteTrackData: (track: TrackId) => Promise<boolean>;
+  onDeleteAllData: () => Promise<boolean>;
+  onDownloadCorruptBackup: () => void;
+  onResetCorruptStorage: () => Promise<boolean>;
 }
 
 const WEEKDAYS = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'] as const;
 
 type CounterActionPanel = 'none' | 'correct' | 'base' | 'restart';
+type DataConfirmPanel = 'none' | 'delete_track' | 'delete_all' | 'reset_corrupt';
+
+const MOOD_LABELS: Record<JournalMood, string> = {
+  good: 'Спокойно',
+  hard: 'Было трудно',
+  slip: 'Срыв — часть пути',
+};
 
 function formatLocalDateTime(iso: string): string {
   return new Date(iso).toLocaleString('ru-RU', {
@@ -64,14 +113,22 @@ function formatLocalDate(iso: string): string {
 export function WorkspaceSection({
   snapshot,
   nowMs,
+  resetGeneration,
   storageStatus,
   storageError,
   saveStatusMessage,
+  hasCorruptBackup,
   onTrackChange,
   onStartCounter,
   onUpdateBase,
   onConfirmStartCorrection,
   onConfirmRestart,
+  onSaveJournalEntry,
+  onDeleteJournalEntry,
+  onDeleteTrackData,
+  onDeleteAllData,
+  onDownloadCorruptBackup,
+  onResetCorruptStorage,
 }: WorkspaceSectionProps) {
   const track = snapshot.settings.activeTrack;
   const isSmoke = track === 'smoke';
@@ -82,12 +139,18 @@ export function WorkspaceSection({
   );
 
   const [activeTab, setActiveTab] = useState<'diary' | 'stats'>('diary');
-  const [selectedAgo, setSelectedAgo] = useState(0);
-  const [mood, setMood] = useState<'good' | 'hard' | 'slip'>('good');
+  const todayKey = useMemo(() => toLocalDateKey(new Date(nowMs)), [nowMs]);
+  const [selectedDateKey, setSelectedDateKey] = useState<string>(todayKey);
   const tabDiaryRef = useRef<HTMLButtonElement>(null);
   const tabStatsRef = useRef<HTMLButtonElement>(null);
 
   const nowParts = utcIsoToLocalParts(new Date(nowMs).toISOString());
+
+  // Черновики дневника привязаны к направлению и дате (`${track}:${dateKey}`)
+  const [drafts, setDrafts] = useState<Record<string, JournalDraft>>({});
+  const [diaryMessage, setDiaryMessage] = useState<string | null>(null);
+  const [diaryError, setDiaryError] = useState<string | null>(null);
+  const [diaryConflictKey, setDiaryConflictKey] = useState<string | null>(null);
 
   // Черновик формы старта (только для ещё не запущенного направления)
   const [startDate, setStartDate] = useState(nowParts.dateYmd);
@@ -97,22 +160,46 @@ export function WorkspaceSection({
   const [weeklyDraft, setWeeklyDraft] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
 
-  // Панели управления запущенным счётчиком
+  // Панели управления запущенным счётчиком и удалением данных
   const [actionPanel, setActionPanel] = useState<CounterActionPanel>('none');
+  const [dataPanel, setDataPanel] = useState<DataConfirmPanel>('none');
   const [editDate, setEditDate] = useState(nowParts.dateYmd);
   const [editTime, setEditTime] = useState(nowParts.timeHm);
   const [correctionPreview, setCorrectionPreview] = useState<StartCorrectionPreview | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [dataStatus, setDataStatus] = useState<string | null>(null);
 
-  // Сброс открытой подпанели и черновиков при переключении направления
+  // Полный сброс черновиков и UI-подпанелей при удалении всех данных (в этой или другой вкладке)
   useEffect(() => {
-    const curParts = utcIsoToLocalParts(new Date().toISOString());
+    if (resetGeneration === 0) return;
+    setDrafts({});
+    setDiaryMessage(null);
+    setDiaryError(null);
+    setDiaryConflictKey(null);
     setActionPanel('none');
+    setDataPanel('none');
     setCorrectionPreview(null);
     setFormError(null);
     setActionError(null);
+    setSelectedDateKey(toLocalDateKey(new Date()));
+  }, [resetGeneration]);
+
+  // Сброс открытой подпанели счётчика и статусов только при смене направления
+  useEffect(() => {
+    const curParts = utcIsoToLocalParts(new Date().toISOString());
+    setActionPanel('none');
+    setDataPanel('none');
+    setCorrectionPreview(null);
+    setFormError(null);
+    setActionError(null);
+    setDiaryMessage(null);
+    setDiaryError(null);
     setStartDate(curParts.dateYmd);
     setStartTime(curParts.timeHm);
+  }, [track]);
+
+  // Синхронизация черновиков параметров расчёта при переключении направления или сбросе счётчика
+  useEffect(() => {
     if (isSmoke) {
       const c = (trackState as SmokeTrackStateV1).counter;
       setCigsDraft(c.cigarettesPerDay !== null ? String(c.cigarettesPerDay) : '');
@@ -121,7 +208,7 @@ export function WorkspaceSection({
       const c = (trackState as DrinkTrackStateV1).counter;
       setWeeklyDraft(kopecksToInputRubles(c.weeklySpendKopecks));
     }
-  }, [track, isSmoke, trackState]);
+  }, [track, isSmoke, progress.hasStarted, trackState]);
 
   const cells = useMemo(() => {
     const today = new Date(nowMs);
@@ -132,23 +219,195 @@ export function WorkspaceSection({
     return Array.from({ length: 35 }, (_, i) => {
       const date = new Date(start);
       date.setDate(start.getDate() + i);
-      const ago = Math.round((today.getTime() - date.getTime()) / 864e5);
-      return { date, ago, key: toLocalDateKey(date) };
+      const key = toLocalDateKey(date);
+      return { date, key, isToday: key === todayKey, isFuture: key > todayKey };
     });
-  }, [nowMs]);
+  }, [nowMs, todayKey]);
 
-  const selectedDate = cells.find((c) => c.ago === selectedAgo)?.date ?? cells[0].date;
-  const selectedLabel = selectedDate.toLocaleDateString('ru-RU', {
+  // Если выбранный день вышел за окно 5 недель (после полуночи) или стал будущим — переходим на сегодня
+  useEffect(() => {
+    const found = cells.find((c) => c.key === selectedDateKey);
+    if (!found || found.isFuture) {
+      setSelectedDateKey(todayKey);
+    }
+  }, [cells, selectedDateKey, todayKey]);
+
+  const selectedCell = cells.find((c) => c.key === selectedDateKey) ?? cells.find((c) => c.isToday) ?? cells[0];
+  const selectedLabel = selectedCell.date.toLocaleDateString('ru-RU', {
     day: 'numeric',
     month: 'long',
     weekday: 'short',
   });
+
+  const draftKey = `${track}:${selectedDateKey}`;
+  const savedEntry = trackState.journal[selectedDateKey];
+  const activeDraft = drafts[draftKey];
+  const currentMood: JournalMood = activeDraft ? activeDraft.mood : (savedEntry?.mood ?? 'good');
+  const currentNote: string = activeDraft ? activeDraft.note : (savedEntry?.note ?? '');
+  const isConflictOnSelected = diaryConflictKey === draftKey;
+
+  const updateDraft = (nextMood: JournalMood, nextNote: string) => {
+    setDiaryError(null);
+    setDiaryMessage(null);
+    setDrafts((prev) => {
+      const existing = prev[draftKey];
+      return {
+        ...prev,
+        [draftKey]: {
+          mood: nextMood,
+          note: nextNote,
+          baseEntry: existing ? existing.baseEntry : savedEntry,
+        },
+      };
+    });
+  };
 
   const handleTabKeyDown = (tab: 'diary' | 'stats', key: string) => {
     if (key !== 'ArrowRight' && key !== 'ArrowLeft') return;
     const next = tab === 'diary' ? 'stats' : 'diary';
     setActiveTab(next);
     (next === 'diary' ? tabDiaryRef : tabStatsRef).current?.focus();
+  };
+
+  const handleDiarySubmit = async (e: React.FormEvent, forceOverwrite = false) => {
+    e.preventDefault();
+    setDiaryError(null);
+    setDiaryMessage(null);
+
+    if (storageStatus === 'unavailable' || storageStatus === 'corrupt') {
+      setDiaryError(
+        storageError ?? 'Локальное хранилище недоступно — сохранить запись сейчас нельзя.',
+      );
+      return;
+    }
+
+    const baseEntry = forceOverwrite
+      ? savedEntry
+      : activeDraft
+        ? activeDraft.baseEntry
+        : savedEntry;
+
+    const res = await onSaveJournalEntry(
+      track,
+      selectedDateKey,
+      currentMood,
+      currentNote,
+      baseEntry,
+    );
+
+    if (res.status === 'saved') {
+      setDiaryConflictKey(null);
+      setDrafts((prev) => {
+        const next = { ...prev };
+        delete next[draftKey];
+        return next;
+      });
+      setDiaryMessage(
+        currentMood === 'slip'
+          ? 'Отмечено без осуждения. Счётчик не сброшен автоматически — весь ваш опыт остаётся с вами.'
+          : 'Запись сохранена на этом устройстве.',
+      );
+    } else if (res.status === 'conflict') {
+      setDiaryConflictKey(draftKey);
+      setDiaryError(
+        'Эта запись изменилась в другой вкладке. Ваш черновик сохранён — выберите, какую версию оставить.',
+      );
+    } else if (res.status === 'reset_conflict') {
+      setDiaryConflictKey(null);
+      setDiaryError(
+        'Данные были удалены в другой вкладке. Сохранение отклонено, чтобы не восстановить удалённое состояние.',
+      );
+    } else {
+      setDiaryError(res.error ?? 'Не удалось сохранить запись.');
+    }
+  };
+
+  const handleDiaryDelete = async () => {
+    setDiaryError(null);
+    setDiaryMessage(null);
+    if (!savedEntry) return;
+
+    const baseEntry = activeDraft ? activeDraft.baseEntry : savedEntry;
+    const res = await onDeleteJournalEntry(track, selectedDateKey, baseEntry);
+
+    if (res.status === 'saved') {
+      setDiaryConflictKey(null);
+      setDrafts((prev) => {
+        const next = { ...prev };
+        delete next[draftKey];
+        return next;
+      });
+      setDiaryMessage('Запись за выбранный день удалена.');
+    } else if (res.status === 'conflict') {
+      setDiaryConflictKey(draftKey);
+      setDiaryError(
+        'Эта запись уже изменилась в другой вкладке. Проверьте обновлённый вариант и выберите действие.',
+      );
+    } else if (res.status === 'reset_conflict') {
+      setDiaryConflictKey(null);
+      setDiaryError('Данные были удалены в другой вкладке.');
+    } else {
+      setDiaryError(res.error ?? 'Не удалось удалить запись.');
+    }
+  };
+
+  const handleDiscardConflictDraft = () => {
+    setDrafts((prev) => {
+      const next = { ...prev };
+      delete next[draftKey];
+      return next;
+    });
+    setDiaryConflictKey(null);
+    setDiaryError(null);
+    setDiaryMessage('Принята актуальная версия из другой вкладки.');
+  };
+
+  const handleExportJson = () => {
+    setDataStatus(null);
+    if (storageStatus === 'corrupt') {
+      onDownloadCorruptBackup();
+      return;
+    }
+    const payload = buildExportPayload(snapshot, Date.now());
+    const json = JSON.stringify(payload, null, 2);
+    const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `nebudu-export-${todayKey}.json`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+    setDataStatus('Файл экспорта сформирован из сохранённых данных (без черновиков и демо).');
+  };
+
+  const handleConfirmDeleteTrack = async () => {
+    setDataStatus(null);
+    const ok = await onDeleteTrackData(track);
+    if (ok) {
+      setDrafts((prev) => {
+        const next: Record<string, JournalDraft> = {};
+        for (const [k, v] of Object.entries(prev)) {
+          if (!k.startsWith(`${track}:`)) next[k] = v;
+        }
+        return next;
+      });
+      setDiaryConflictKey(null);
+      setDiaryMessage(null);
+      setDiaryError(null);
+      setDataPanel('none');
+      setDataStatus(`Данные направления «${isSmoke ? 'НЕ КУРЮ' : 'НЕ ПЬЮ'}» удалены.`);
+    }
+  };
+
+  const handleConfirmDeleteAll = async () => {
+    setDataStatus(null);
+    const ok = await onDeleteAllData();
+    if (ok) {
+      setDataPanel('none');
+      setDataStatus('Все локальные данные и настройки на этом устройстве удалены.');
+    }
   };
 
   const parseBaseDraft = () => {
@@ -316,8 +575,8 @@ export function WorkspaceSection({
               Личное пространство<i className="stop" aria-hidden="true" />
             </h2>
             <p className="lead">
-              Независимый личный прогресс для каждого направления. Данные не передаются в сеть, а
-              демо-пример вверху не затрагивает ваши записи.
+              Независимый личный прогресс и дневник для каждого направления. Данные не передаются в
+              сеть, а демо-пример вверху не затрагивает ваши записи.
             </p>
             <TrackSwitch
               track={track}
@@ -371,6 +630,56 @@ export function WorkspaceSection({
           {storageError && (
             <div className="status-err" id="storageWarning" role="alert">
               <strong>Внимание о хранении:</strong> {storageError}
+              {storageStatus === 'corrupt' && (
+                <div className="btns" style={{ marginTop: 10 }}>
+                  {hasCorruptBackup && (
+                    <button
+                      type="button"
+                      className="btn btn-compact"
+                      id="downloadCorruptBackupBtn"
+                      onClick={onDownloadCorruptBackup}
+                    >
+                      Скачать исходник JSON
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="btn btn-compact"
+                    id="openCorruptResetBtn"
+                    onClick={() => setDataPanel('reset_corrupt')}
+                  >
+                    Сбросить хранилище
+                  </button>
+                </div>
+              )}
+              {dataPanel === 'reset_corrupt' && (
+                <div style={{ marginTop: 10 }}>
+                  <p className="note" style={{ marginBottom: 8 }}>
+                    Сброс удалит нечитаемую запись в этом браузере. Убедитесь, что при необходимости
+                    скачали резервную копию.
+                  </p>
+                  <div className="btns">
+                    <button
+                      type="button"
+                      className="btn btn-ink btn-compact"
+                      id="confirmCorruptResetBtn"
+                      onClick={async () => {
+                        const ok = await onResetCorruptStorage();
+                        if (ok) setDataPanel('none');
+                      }}
+                    >
+                      Подтвердить сброс
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-compact"
+                      onClick={() => setDataPanel('none')}
+                    >
+                      Отмена
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           )}
 
@@ -808,20 +1117,22 @@ export function WorkspaceSection({
           aria-labelledby="tabDiary"
           className={activeTab === 'diary' ? 'ws-grid' : 'ws-grid hidden'}
         >
-          <form className="panel" onSubmit={(e) => e.preventDefault()}>
+          <form className="panel" id="diaryForm" onSubmit={(e) => handleDiarySubmit(e, false)}>
             <div>
-              <h3>{selectedLabel}</h3>
+              <h3 id="selectedDayTitle">{selectedLabel}</h3>
               <p className="note">
-                Редактирование записей дневника, экспорт JSON и удаление данных будут подключены на
-                следующем этапе (этап 4).
+                {savedEntry
+                  ? 'Выберите состояние и при необходимости обновите или удалите запись за этот день.'
+                  : 'Выберите день в календаре, состояние и при желании добавьте короткую заметку.'}
               </p>
             </div>
             <div className="moods" role="group" aria-label="Как прошёл день">
               <button
                 type="button"
                 className="mood"
-                aria-pressed={mood === 'good'}
-                onClick={() => setMood('good')}
+                data-mood="good"
+                aria-pressed={currentMood === 'good'}
+                onClick={() => updateDraft('good', currentNote)}
               >
                 <span className="sd good" aria-hidden="true" />
                 Всё спокойно
@@ -829,8 +1140,9 @@ export function WorkspaceSection({
               <button
                 type="button"
                 className="mood"
-                aria-pressed={mood === 'hard'}
-                onClick={() => setMood('hard')}
+                data-mood="hard"
+                aria-pressed={currentMood === 'hard'}
+                onClick={() => updateDraft('hard', currentNote)}
               >
                 <span className="sd hard" aria-hidden="true" />
                 Было тяжело, но вы справились
@@ -838,27 +1150,82 @@ export function WorkspaceSection({
               <button
                 type="button"
                 className="mood"
-                aria-pressed={mood === 'slip'}
-                onClick={() => setMood('slip')}
+                data-mood="slip"
+                aria-pressed={currentMood === 'slip'}
+                onClick={() => updateDraft('slip', currentNote)}
               >
                 <span className="sd slip" aria-hidden="true" />
                 Был срыв
               </button>
             </div>
+
             <label className="field">
-              Что помогло или что вы заметили
+              <span className="field-meta">
+                <span>Что помогло или что вы заметили</span>
+                <span className="tabular">
+                  {currentNote.length} / {JOURNAL_NOTE_MAX_LENGTH}
+                </span>
+              </span>
               <textarea
-                maxLength={240}
+                id="diaryNote"
+                maxLength={JOURNAL_NOTE_MAX_LENGTH}
+                value={currentNote}
                 placeholder="Например: прогулялись после ужина, выпили воды"
-                readOnly
+                onChange={(e) => updateDraft(currentMood, e.target.value)}
               />
             </label>
-            <button type="submit" className="btn btn-ink" disabled>
-              Сохранение дневника появится на этапе 4
-            </button>
-            <p className="note" role="status">
-              Если случился срыв — это не обнуляет счётчик автоматически. Перезапуск возможен
-              только по вашему явному подтверждению.
+
+            {diaryError && (
+              <div className="status-err" id="diaryError" role="alert">
+                <p>{diaryError}</p>
+                {isConflictOnSelected && (
+                  <div className="btns" style={{ marginTop: 10 }}>
+                    <button
+                      type="button"
+                      className="btn btn-ink btn-compact"
+                      id="conflictSaveMineBtn"
+                      onClick={(e) => handleDiarySubmit(e, true)}
+                    >
+                      Сохранить мою версию
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-compact"
+                      id="conflictUseRemoteBtn"
+                      onClick={handleDiscardConflictDraft}
+                    >
+                      Оставить версию из другой вкладки
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div className="btns">
+              <button
+                type="submit"
+                className="btn btn-ink"
+                id="saveDiaryBtn"
+                disabled={writesDisabled}
+              >
+                {savedEntry ? 'Обновить запись' : 'Сохранить запись'}
+              </button>
+              {savedEntry && (
+                <button
+                  type="button"
+                  className="btn"
+                  id="deleteDiaryEntryBtn"
+                  disabled={writesDisabled}
+                  onClick={handleDiaryDelete}
+                >
+                  Удалить запись
+                </button>
+              )}
+            </div>
+
+            <p className="note" id="diaryStatus" role="status">
+              {diaryMessage ??
+                'Если случился срыв — это не обнуляет счётчик автоматически. Перезапуск возможен только по вашему явному подтверждению.'}
             </p>
           </form>
 
@@ -869,29 +1236,40 @@ export function WorkspaceSection({
                 {isSmoke ? 'НЕ КУРЮ' : 'НЕ ПЬЮ'}
               </span>
             </div>
-            <div className="cal" role="group" aria-label="Календарь отметок">
+            <div className="cal" id="calendarGrid" role="group" aria-label="Календарь отметок">
               {WEEKDAYS.map((wd) => (
                 <div key={wd} className="cal-wd">
                   {wd}
                 </div>
               ))}
-              {cells.map((cell) => (
-                <button
-                  key={cell.key}
-                  type="button"
-                  className="cal-day"
-                  aria-pressed={selectedAgo === cell.ago}
-                  aria-current={cell.ago === 0 ? 'date' : undefined}
-                  disabled={cell.ago < 0}
-                  aria-label={cell.date.toLocaleDateString('ru-RU', {
-                    day: 'numeric',
-                    month: 'long',
-                  })}
-                  onClick={() => setSelectedAgo(cell.ago)}
-                >
-                  {cell.date.getDate()}
-                </button>
-              ))}
+              {cells.map((cell) => {
+                const entry = trackState.journal[cell.key];
+                const dateHuman = cell.date.toLocaleDateString('ru-RU', {
+                  day: 'numeric',
+                  month: 'long',
+                });
+                const stateLabel = entry ? MOOD_LABELS[entry.mood] : 'Без записи';
+                return (
+                  <button
+                    key={cell.key}
+                    type="button"
+                    className="cal-day"
+                    data-date={cell.key}
+                    data-state={entry ? entry.mood : ''}
+                    aria-pressed={selectedDateKey === cell.key}
+                    aria-current={cell.isToday ? 'date' : undefined}
+                    disabled={cell.isFuture}
+                    aria-label={`${dateHuman}, ${stateLabel}`}
+                    onClick={() => {
+                      setSelectedDateKey(cell.key);
+                      setDiaryError(null);
+                      setDiaryMessage(null);
+                    }}
+                  >
+                    {cell.date.getDate()}
+                  </button>
+                );
+              })}
             </div>
             <div className="legend" aria-label="Обозначения календаря">
               <span>
@@ -989,6 +1367,120 @@ export function WorkspaceSection({
               </div>
             )}
           </div>
+        </div>
+
+        <div className="panel data-management-panel" id="dataManagementCard">
+          <div className="panel-top">
+            <div>
+              <h3>Управление локальными данными</h3>
+              <p className="note">
+                Скачивание резервной копии и удаление записей выполняются только по вашему явному
+                действию. Скачанными файлами и записями в Telegram-ботах вы управляете отдельно.
+              </p>
+            </div>
+            <span className="tag">JSON v1</span>
+          </div>
+
+          <div className="data-actions-grid">
+            <div className="data-action-card">
+              <h3>Экспортировать</h3>
+              <p className="note">
+                Файл содержит сохранённые данные обоих направлений и настройки{' '}
+                <strong>в открытом виде</strong> (без шифрования), без черновиков и демо.
+              </p>
+              <button
+                type="button"
+                className="btn btn-compact"
+                id="exportJsonBtn"
+                onClick={handleExportJson}
+                disabled={storageStatus === 'loading'}
+              >
+                Скачать JSON
+              </button>
+            </div>
+
+            <div className="data-action-card">
+              <h3>Удалить данные направления</h3>
+              <p className="note">
+                Очистит счётчик, записи дневника, достижения, историю и причины только для «
+                {isSmoke ? 'НЕ КУРЮ' : 'НЕ ПЬЮ'}».
+              </p>
+              {dataPanel === 'delete_track' ? (
+                <div className="btns" id="deleteTrackConfirmPanel">
+                  <button
+                    type="button"
+                    className="btn btn-ink btn-compact"
+                    id="confirmDeleteTrackBtn"
+                    onClick={handleConfirmDeleteTrack}
+                    disabled={writesDisabled}
+                  >
+                    Подтвердить удаление «{isSmoke ? 'НЕ КУРЮ' : 'НЕ ПЬЮ'}»
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-compact"
+                    onClick={() => setDataPanel('none')}
+                  >
+                    Отмена
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  className="btn btn-compact"
+                  id="toggleDeleteTrackBtn"
+                  onClick={() => setDataPanel('delete_track')}
+                  disabled={writesDisabled}
+                >
+                  Удалить «{isSmoke ? 'НЕ КУРЮ' : 'НЕ ПЬЮ'}»
+                </button>
+              )}
+            </div>
+
+            <div className="data-action-card">
+              <h3>Удалить все данные</h3>
+              <p className="note">
+                Полностью очистит оба направления, настройки и несохранённые черновики на этом
+                устройстве во всех открытых вкладках.
+              </p>
+              {dataPanel === 'delete_all' ? (
+                <div className="btns" id="deleteAllConfirmPanel">
+                  <button
+                    type="button"
+                    className="btn btn-ink btn-compact"
+                    id="confirmDeleteAllBtn"
+                    onClick={handleConfirmDeleteAll}
+                    disabled={storageStatus === 'unavailable'}
+                  >
+                    Подтвердить полное удаление
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-compact"
+                    onClick={() => setDataPanel('none')}
+                  >
+                    Отмена
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  className="btn btn-compact"
+                  id="toggleDeleteAllBtn"
+                  onClick={() => setDataPanel('delete_all')}
+                  disabled={storageStatus === 'unavailable'}
+                >
+                  Удалить все данные
+                </button>
+              )}
+            </div>
+          </div>
+
+          {dataStatus && (
+            <p className="status-ok" id="dataStatusMessage" role="status">
+              {dataStatus}
+            </p>
+          )}
         </div>
       </div>
     </section>

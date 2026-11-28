@@ -2,23 +2,32 @@ import assert from 'node:assert/strict';
 import { afterEach, describe, it } from 'node:test';
 import {
   applyStartCorrection,
+  areJournalEntriesEqual,
+  buildExportPayload,
   computeElapsed,
   computePersonalProgress,
   createEmptySnapshot,
+  deleteJournalEntry,
   kopecksToInputRubles,
+  migrateAndValidateSnapshot,
   parseLocalDateTimeToUtcIso,
   parseOptionalInt,
   parseOptionalRublesToKopecks,
   previewStartCorrection,
   restartTrackCounter,
   syncAllTrackAchievements,
+  toLocalDateKey,
+  upsertJournalEntry,
   utcIsoToLocalParts,
   validateSnapshot,
 } from './personal.ts';
 import {
   DB_NAME,
+  META_KEY,
   SNAPSHOT_KEY,
   STORE_NAME,
+  deleteAllPersonalData,
+  deleteTrackPersonalData,
   loadPersonalSnapshot,
   mutatePersonalSnapshot,
 } from '../storage/personalDb.ts';
@@ -37,40 +46,72 @@ function createFakeIndexedDb(initialRecords: Record<string, unknown> = {}, failO
     transaction: (storeName: string, _mode: string) => {
       const storeMap = stores.get(storeName)!;
       let aborted = false;
+      let pending = 0;
       const tx: Record<string, unknown> = {
         error: null,
         oncomplete: null as (() => void) | null,
         onabort: null as (() => void) | null,
         onerror: null as (() => void) | null,
         abort: () => {
+          if (aborted) return;
           aborted = true;
           queueMicrotask(() => {
             if (typeof tx.onabort === 'function') (tx.onabort as () => void)();
           });
         },
-        objectStore: () => ({
-          get: (key: string) => {
-            const req: Record<string, unknown> = { result: undefined, error: null };
-            queueMicrotask(() => {
-              req.result = storeMap.has(key)
-                ? structuredClone(storeMap.get(key))
-                : undefined;
-              if (typeof req.onsuccess === 'function') (req.onsuccess as () => void)();
-            });
-            return req;
-          },
-          put: (value: unknown, key: string) => {
-            const req: Record<string, unknown> = { result: key, error: null };
-            queueMicrotask(() => {
-              if (!aborted) {
-                storeMap.set(key, structuredClone(value));
-                if (typeof req.onsuccess === 'function') (req.onsuccess as () => void)();
-                if (typeof tx.oncomplete === 'function') (tx.oncomplete as () => void)();
-              }
-            });
-            return req;
-          },
-        }),
+        objectStore: () => {
+          const scheduleDone = () => {
+            pending -= 1;
+            if (!aborted && pending === 0) {
+              queueMicrotask(() => {
+                if (!aborted && typeof tx.oncomplete === 'function') {
+                  (tx.oncomplete as () => void)();
+                }
+              });
+            }
+          };
+
+          return {
+            get: (key: string) => {
+              pending += 1;
+              const req: Record<string, unknown> = { result: undefined, error: null };
+              queueMicrotask(() => {
+                if (!aborted) {
+                  req.result = storeMap.has(key)
+                    ? structuredClone(storeMap.get(key))
+                    : undefined;
+                  if (typeof req.onsuccess === 'function') (req.onsuccess as () => void)();
+                }
+                scheduleDone();
+              });
+              return req;
+            },
+            put: (value: unknown, key: string) => {
+              pending += 1;
+              const req: Record<string, unknown> = { result: key, error: null };
+              queueMicrotask(() => {
+                if (!aborted) {
+                  storeMap.set(key, structuredClone(value));
+                  if (typeof req.onsuccess === 'function') (req.onsuccess as () => void)();
+                }
+                scheduleDone();
+              });
+              return req;
+            },
+            delete: (key: string) => {
+              pending += 1;
+              const req: Record<string, unknown> = { result: undefined, error: null };
+              queueMicrotask(() => {
+                if (!aborted) {
+                  storeMap.delete(key);
+                  if (typeof req.onsuccess === 'function') (req.onsuccess as () => void)();
+                }
+                scheduleDone();
+              });
+              return req;
+            },
+          };
+        },
       };
       return tx;
     },
@@ -609,6 +650,252 @@ describe('IndexedDB persistence and recovery', () => {
       assert.deepEqual(storedFinal, loaded.snapshot);
       assert.equal(storedFinal.settings.theme, 'dark');
       assert.equal(storedFinal.tracks.drink.counter.weeklySpendKopecks, 140000);
+    }
+  });
+});
+
+describe('diary CRUD, export, migration, deletion, and cross-tab conflicts (stage 4)', () => {
+  const originalWindow = globalThis.window;
+
+  afterEach(() => {
+    if (originalWindow === undefined) {
+      delete (globalThis as Record<string, unknown>).window;
+    } else {
+      globalThis.window = originalWindow;
+    }
+  });
+
+  it('upserts, updates, and deletes diary entries by local YYYY-MM-DD without resetting counter on slip', () => {
+    const nowMs = new Date(2026, 10, 28, 23, 30, 0).getTime(); // late local evening
+    const localKey = toLocalDateKey(new Date(nowMs));
+    assert.equal(localKey, '2026-11-28');
+
+    const snap = createEmptySnapshot();
+    snap.tracks.smoke.counter.startedAt = '2026-11-20T10:00:00.000Z';
+
+    const withEntry = upsertJournalEntry(
+      snap.tracks.smoke,
+      localKey,
+      'good',
+      '  Прогулка после ужина  ',
+      nowMs,
+    );
+    assert.deepEqual(withEntry.journal[localKey], {
+      mood: 'good',
+      note: 'Прогулка после ужина',
+    });
+
+    // Updating to slip does NOT reset counter.startedAt
+    const withSlip = upsertJournalEntry(withEntry, localKey, 'slip', 'Трудный момент', nowMs);
+    assert.equal(withSlip.counter.startedAt, '2026-11-20T10:00:00.000Z');
+    assert.deepEqual(withSlip.journal[localKey], { mood: 'slip', note: 'Трудный момент' });
+
+    // Future date and invalid calendar date are rejected
+    assert.throws(
+      () => upsertJournalEntry(withSlip, '2026-11-29', 'good', '', nowMs),
+      /будущую дату/,
+    );
+    assert.throws(
+      () => upsertJournalEntry(withSlip, '2026-02-30', 'good', '', nowMs),
+      /Некорректный формат/,
+    );
+
+    // Note > 240 chars is rejected
+    assert.throws(
+      () => upsertJournalEntry(withSlip, localKey, 'good', 'а'.repeat(241), nowMs),
+      /240/,
+    );
+
+    // Deleting entry removes only that date key
+    const deleted = deleteJournalEntry(withSlip, localKey);
+    assert.equal(localKey in deleted.journal, false);
+    assert.equal(deleted.counter.startedAt, '2026-11-20T10:00:00.000Z');
+  });
+
+  it('builds versioned export payload and migrates minimal v1 snapshots atomically', () => {
+    const snap = createEmptySnapshot();
+    const nowMs = Date.parse('2026-11-28T15:00:00.000Z');
+    snap.tracks.smoke.journal['2026-11-28'] = { mood: 'hard', note: 'Помогло дыхание' };
+
+    const exported = buildExportPayload(snap, nowMs);
+    assert.equal(exported.format, 'nebudu');
+    assert.equal(exported.schemaVersion, 1);
+    assert.equal(exported.exportedAt, '2026-11-28T15:00:00.000Z');
+    assert.deepEqual(exported.tracks.smoke.journal['2026-11-28'], {
+      mood: 'hard',
+      note: 'Помогло дыхание',
+    });
+
+    // Minimal v1 object missing optional arrays (previousAttempts, reasons) migrates cleanly
+    const legacyV1 = {
+      schemaVersion: 1,
+      settings: { theme: 'light', activeTrack: 'smoke' },
+      tracks: {
+        smoke: {
+          counter: { startedAt: '2026-11-20T10:00:00.000Z', cigarettesPerDay: 10, packPriceKopecks: 20000 },
+          journal: { '2026-11-21': { mood: 'good', note: '' } },
+          achievements: {},
+        },
+        drink: {
+          counter: { startedAt: null, weeklySpendKopecks: null },
+          journal: {},
+          achievements: {},
+        },
+      },
+    };
+    const migrated = migrateAndValidateSnapshot(legacyV1);
+    assert.equal(migrated.ok, true);
+    if (migrated.ok) {
+      assert.equal(migrated.migrated, true);
+      assert.deepEqual(migrated.snapshot.tracks.smoke.previousAttempts, []);
+      assert.deepEqual(migrated.snapshot.tracks.smoke.reasons, []);
+    }
+  });
+
+  it('deletes single track independently and prevents stale tab resurrection after deleteAllPersonalData', async () => {
+    const nowMs = Date.parse('2026-11-28T12:00:00.000Z');
+    const fake = createFakeIndexedDb();
+    (globalThis as unknown as Record<string, unknown>).window = { indexedDB: fake.indexedDB };
+
+    const init = await loadPersonalSnapshot(nowMs);
+    assert.equal(init.status, 'ready');
+    if (init.status !== 'ready') return;
+
+    const saved = await mutatePersonalSnapshot(
+      (cur) => ({
+        ...cur,
+        settings: { theme: 'dark', activeTrack: 'smoke' },
+        tracks: {
+          smoke: {
+            ...cur.tracks.smoke,
+            counter: { startedAt: '2026-11-20T12:00:00.000Z', cigarettesPerDay: 20, packPriceKopecks: 25000 },
+            journal: { '2026-11-28': { mood: 'good', note: 'Ок' } },
+          },
+          drink: {
+            ...cur.tracks.drink,
+            counter: { startedAt: '2026-11-21T12:00:00.000Z', weeklySpendKopecks: 140000 },
+            journal: { '2026-11-28': { mood: 'hard', note: 'Держусь' } },
+          },
+        },
+      }),
+      nowMs,
+      { expectedResetEpoch: init.meta.resetEpoch },
+    );
+    assert.equal(saved.status, 'saved');
+    if (saved.status !== 'saved') return;
+
+    // Delete only smoke track
+    const afterTrackDelete = await deleteTrackPersonalData(
+      'smoke',
+      saved.meta.resetEpoch,
+      nowMs,
+    );
+    assert.equal(afterTrackDelete.status, 'saved');
+    if (afterTrackDelete.status === 'saved') {
+      assert.equal(afterTrackDelete.snapshot.tracks.smoke.counter.startedAt, null);
+      assert.deepEqual(afterTrackDelete.snapshot.tracks.smoke.journal, {});
+      assert.equal(afterTrackDelete.snapshot.tracks.drink.counter.weeklySpendKopecks, 140000);
+      assert.equal(afterTrackDelete.snapshot.tracks.drink.journal['2026-11-28']?.mood, 'hard');
+      assert.equal(afterTrackDelete.snapshot.settings.theme, 'dark');
+    }
+
+    // Tab 2 deletes ALL personal data
+    const staleEpoch = saved.meta.resetEpoch;
+    const wiped = await deleteAllPersonalData();
+    assert.equal(wiped.status, 'deleted');
+    if (wiped.status !== 'deleted') return;
+    assert.notEqual(wiped.meta.resetEpoch, staleEpoch);
+    assert.equal(fake.stores.get(STORE_NAME)?.get(SNAPSHOT_KEY), undefined);
+    assert.deepEqual(fake.stores.get(STORE_NAME)?.get(META_KEY), wiped.meta);
+
+    // Outdated Tab 1 attempts to save using old staleEpoch -> must be rejected as reset_conflict!
+    const staleWrite = await mutatePersonalSnapshot(
+      (cur) => ({
+        ...cur,
+        tracks: {
+          ...cur.tracks,
+          smoke: upsertJournalEntry(cur.tracks.smoke, '2026-11-28', 'good', 'Старая вкладка', nowMs),
+        },
+      }),
+      nowMs,
+      { expectedResetEpoch: staleEpoch },
+    );
+    assert.equal(staleWrite.status, 'reset_conflict');
+    // Wiped IndexedDB remains empty (no resurrection!)
+    assert.equal(fake.stores.get(STORE_NAME)?.get(SNAPSHOT_KEY), undefined);
+  });
+
+  it('merges concurrent edits to different diary dates and detects conflict on the same date', async () => {
+    const nowMs = Date.parse('2026-11-28T12:00:00.000Z');
+    const fake = createFakeIndexedDb();
+    (globalThis as unknown as Record<string, unknown>).window = { indexedDB: fake.indexedDB };
+
+    const init = await loadPersonalSnapshot(nowMs);
+    assert.equal(init.status, 'ready');
+    if (init.status !== 'ready') return;
+
+    // Tab 2 writes entry for 2026-11-27
+    const tab2Write = await mutatePersonalSnapshot(
+      (cur) => ({
+        ...cur,
+        tracks: {
+          ...cur.tracks,
+          smoke: upsertJournalEntry(cur.tracks.smoke, '2026-11-27', 'good', 'Вкладка 2', nowMs),
+        },
+      }),
+      nowMs,
+      {
+        expectedResetEpoch: init.meta.resetEpoch,
+        isConsistentWithCurrent: (cur) =>
+          areJournalEntriesEqual(cur.tracks.smoke.journal['2026-11-27'], undefined),
+      },
+    );
+    assert.equal(tab2Write.status, 'saved');
+
+    // Tab 1 (stale in memory, saw undefined for both 26 and 27) edits DIFFERENT date 2026-11-26 -> merges!
+    const tab1DiffDate = await mutatePersonalSnapshot(
+      (cur) => ({
+        ...cur,
+        tracks: {
+          ...cur.tracks,
+          smoke: upsertJournalEntry(cur.tracks.smoke, '2026-11-26', 'hard', 'Вкладка 1', nowMs),
+        },
+      }),
+      nowMs,
+      {
+        expectedResetEpoch: init.meta.resetEpoch,
+        isConsistentWithCurrent: (cur) =>
+          areJournalEntriesEqual(cur.tracks.smoke.journal['2026-11-26'], undefined),
+      },
+    );
+    assert.equal(tab1DiffDate.status, 'saved');
+    if (tab1DiffDate.status === 'saved') {
+      assert.equal(tab1DiffDate.snapshot.tracks.smoke.journal['2026-11-27']?.note, 'Вкладка 2');
+      assert.equal(tab1DiffDate.snapshot.tracks.smoke.journal['2026-11-26']?.note, 'Вкладка 1');
+    }
+
+    // Tab 1 (with stale baseEntry=undefined for 2026-11-27) tries to overwrite SAME date 2026-11-27 -> conflict!
+    const tab1SameDateConflict = await mutatePersonalSnapshot(
+      (cur) => ({
+        ...cur,
+        tracks: {
+          ...cur.tracks,
+          smoke: upsertJournalEntry(cur.tracks.smoke, '2026-11-27', 'slip', 'Конфликт', nowMs),
+        },
+      }),
+      nowMs,
+      {
+        expectedResetEpoch: init.meta.resetEpoch,
+        isConsistentWithCurrent: (cur) =>
+          areJournalEntriesEqual(cur.tracks.smoke.journal['2026-11-27'], undefined),
+      },
+    );
+    assert.equal(tab1SameDateConflict.status, 'conflict');
+    if (tab1SameDateConflict.status === 'conflict') {
+      assert.equal(
+        tab1SameDateConflict.latestSnapshot.tracks.smoke.journal['2026-11-27']?.note,
+        'Вкладка 2',
+      );
     }
   });
 });

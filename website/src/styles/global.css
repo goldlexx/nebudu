@@ -176,6 +176,10 @@ input[type=range] { width: 100%; accent-color: var(--green); height: 28px; margi
 .panel-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
 .tag { font-size: 12px; font-weight: 700; padding: 5px 12px; border-radius: var(--r-pill); background: var(--surface-sunken); color: var(--on-surface-variant); }
 .personal-counter-panel { margin-bottom: 20px; }
+.data-management-panel { margin-top: 20px; }
+.data-actions-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.data-action-card { padding: 16px; border-radius: var(--r-field); border: 1px solid var(--outline); background: var(--background); display: grid; gap: 10px; align-content: start; min-width: 0; }
+.field-meta { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
 .personal-readout { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 20px; align-items: center; }
 .personal-dot { width: 112px; height: 112px; border-radius: 50%; background: var(--green); color: var(--graphite); display: grid; place-content: center; text-align: center; padding: 8px; flex-shrink: 0; }
 .personal-dot.is-empty { background: var(--surface-sunken); color: var(--on-surface-variant); border: 2px dashed var(--outline-strong); }
@@ -334,7 +338,7 @@ dialog::backdrop { background: rgba(25, 25, 25, .74); backdrop-filter: blur(5px)
   /* На мобильном сохраняем естественный порядок чтения и фокуса:
      заголовок и ссылка «НЕ КУРЮ в Telegram» идут перед большим счётчиком. */
   .hero-grid { grid-template-columns: minmax(0, 1fr); gap: 28px; }
-  .routes, .ws-grid, .sos-band, .android, .about { grid-template-columns: minmax(0, 1fr); }
+  .routes, .ws-grid, .sos-band, .android, .about, .data-actions-grid { grid-template-columns: minmax(0, 1fr); }
   .route + .route { padding-left: 0; border-left: 0; border-top: 1px solid var(--outline-strong); }
   .route { padding-right: 0; }
 

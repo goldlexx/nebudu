@@ -106,6 +106,8 @@ export interface StartCorrectionPreview {
 }
 
 export const SCHEMA_VERSION = 1 as const;
+export const EXPORT_FORMAT = 'nebudu' as const;
+export const JOURNAL_NOTE_MAX_LENGTH = 240;
 const MS_PER_MINUTE = 60_000;
 const MS_PER_HOUR = 3_600_000;
 const MS_PER_DAY = 86_400_000;
@@ -576,11 +578,11 @@ function validateJournal(raw: unknown): Record<string, JournalEntryV1> | null {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const out: Record<string, JournalEntryV1> = {};
   for (const [dateKey, entry] of Object.entries(raw)) {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) return null;
+    if (!isValidLocalDateKey(dateKey)) return null;
     if (!entry || typeof entry !== 'object' || Array.isArray(entry)) return null;
     const e = entry as Record<string, unknown>;
     if (e.mood !== 'good' && e.mood !== 'hard' && e.mood !== 'slip') return null;
-    if (typeof e.note !== 'string' || e.note.length > 240) return null;
+    if (typeof e.note !== 'string' || e.note.length > JOURNAL_NOTE_MAX_LENGTH) return null;
     out[dateKey] = { mood: e.mood, note: e.note };
   }
   return out;
@@ -733,4 +735,171 @@ export function validateSnapshot(raw: unknown): SnapshotValidationResult {
       },
     },
   };
+}
+
+export function isValidLocalDateKey(dateKey: string): boolean {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateKey);
+  if (!m) return false;
+  const year = Number(m[1]);
+  const month = Number(m[2]);
+  const day = Number(m[3]);
+  if (year < MIN_VALID_YEAR || month < 1 || month > 12 || day < 1 || day > 31) return false;
+  const d = new Date(year, month - 1, day);
+  return d.getFullYear() === year && d.getMonth() === month - 1 && d.getDate() === day;
+}
+
+export function isFutureLocalDateKey(dateKey: string, nowMs: number): boolean {
+  if (!isValidLocalDateKey(dateKey)) return true;
+  const todayKey = toLocalDateKey(new Date(nowMs));
+  return dateKey > todayKey;
+}
+
+export function areJournalEntriesEqual(
+  a: JournalEntryV1 | undefined,
+  b: JournalEntryV1 | undefined,
+): boolean {
+  if (!a && !b) return true;
+  if (!a || !b) return false;
+  return a.mood === b.mood && a.note === b.note;
+}
+
+export function upsertJournalEntry<T extends SmokeTrackStateV1 | DrinkTrackStateV1>(
+  trackState: T,
+  dateKey: string,
+  mood: JournalMood,
+  rawNote: string,
+  nowMs: number,
+): T {
+  if (!isValidLocalDateKey(dateKey)) {
+    throw new Error('Некорректный формат даты записи.');
+  }
+  if (isFutureLocalDateKey(dateKey, nowMs)) {
+    throw new Error('Нельзя добавить или изменить запись на будущую дату.');
+  }
+  if (mood !== 'good' && mood !== 'hard' && mood !== 'slip') {
+    throw new Error('Выберите корректное состояние дня.');
+  }
+  const normalizedNote = rawNote.trim();
+  if (normalizedNote.length > JOURNAL_NOTE_MAX_LENGTH) {
+    throw new Error(`Заметка не должна превышать ${JOURNAL_NOTE_MAX_LENGTH} символов.`);
+  }
+
+  // Запись срыва меняет только дневник и не сбрасывает счётчик автоматически.
+  return {
+    ...trackState,
+    journal: {
+      ...trackState.journal,
+      [dateKey]: {
+        mood,
+        note: normalizedNote,
+      },
+    },
+  };
+}
+
+export function deleteJournalEntry<T extends SmokeTrackStateV1 | DrinkTrackStateV1>(
+  trackState: T,
+  dateKey: string,
+): T {
+  if (!(dateKey in trackState.journal)) {
+    return trackState;
+  }
+  const nextJournal = { ...trackState.journal };
+  delete nextJournal[dateKey];
+  return {
+    ...trackState,
+    journal: nextJournal,
+  };
+}
+
+export function clearTrackData(
+  snapshot: PersonalSnapshotV1,
+  track: TrackId,
+): PersonalSnapshotV1 {
+  return {
+    ...snapshot,
+    tracks: {
+      ...snapshot.tracks,
+      [track]: track === 'smoke' ? createEmptySmokeTrack() : createEmptyDrinkTrack(),
+    },
+  };
+}
+
+export interface ExportPayloadV1 {
+  format: typeof EXPORT_FORMAT;
+  schemaVersion: typeof SCHEMA_VERSION;
+  exportedAt: string;
+  settings: PersonalSettingsV1;
+  tracks: PersonalSnapshotV1['tracks'];
+}
+
+export function buildExportPayload(
+  snapshot: PersonalSnapshotV1,
+  nowMs: number = Date.now(),
+): ExportPayloadV1 {
+  return {
+    format: EXPORT_FORMAT,
+    schemaVersion: SCHEMA_VERSION,
+    exportedAt: new Date(nowMs).toISOString(),
+    settings: snapshot.settings,
+    tracks: snapshot.tracks,
+  };
+}
+
+export type SnapshotMigrationResult =
+  | { ok: true; snapshot: PersonalSnapshotV1; migrated: boolean }
+  | { ok: false; reason: 'corrupt' | 'unknown_version' };
+
+/**
+ * Валидирует снимок и атомарно дополняет необязательные поля v1 (например, previousAttempts),
+ * если сохранена ранняя структура v1. Неизвестные версии и повреждённые данные отклоняются.
+ */
+export function migrateAndValidateSnapshot(raw: unknown): SnapshotMigrationResult {
+  const direct = validateSnapshot(raw);
+  if (direct.ok) {
+    return { ok: true, snapshot: direct.snapshot, migrated: false };
+  }
+
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    return { ok: false, reason: 'corrupt' };
+  }
+
+  const obj = raw as Record<string, unknown>;
+  if (obj.schemaVersion !== SCHEMA_VERSION) {
+    return {
+      ok: false,
+      reason: typeof obj.schemaVersion === 'number' ? 'unknown_version' : 'corrupt',
+    };
+  }
+
+  const tracks = obj.tracks as Record<string, unknown> | undefined;
+  if (!tracks || typeof tracks !== 'object' || Array.isArray(tracks)) {
+    return { ok: false, reason: 'corrupt' };
+  }
+
+  const normalizeTrackDefaults = (t: unknown) => {
+    if (!t || typeof t !== 'object' || Array.isArray(t)) return t;
+    const rec = t as Record<string, unknown>;
+    return {
+      ...rec,
+      journal: rec.journal === undefined ? {} : rec.journal,
+      achievements: rec.achievements === undefined ? {} : rec.achievements,
+      previousAttempts: rec.previousAttempts === undefined ? [] : rec.previousAttempts,
+      reasons: rec.reasons === undefined ? [] : rec.reasons,
+    };
+  };
+
+  const candidate = {
+    ...obj,
+    tracks: {
+      smoke: normalizeTrackDefaults(tracks.smoke),
+      drink: normalizeTrackDefaults(tracks.drink),
+    },
+  };
+
+  const revalidated = validateSnapshot(candidate);
+  if (!revalidated.ok) {
+    return { ok: false, reason: revalidated.reason };
+  }
+  return { ok: true, snapshot: revalidated.snapshot, migrated: true };
 }

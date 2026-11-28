@@ -8,13 +8,27 @@ import {
 } from './model/demo';
 import {
   applyStartCorrection,
+  areJournalEntriesEqual,
   createEmptySnapshot,
+  deleteJournalEntry,
   restartTrackCounter,
   syncAllTrackAchievements,
+  toLocalDateKey,
+  upsertJournalEntry,
+  type JournalEntryV1,
+  type JournalMood,
   type PersonalSnapshotV1,
   type ThemePreference,
 } from './model/personal';
-import { loadPersonalSnapshot, mutatePersonalSnapshot } from './storage/personalDb';
+import {
+  INITIAL_RESET_EPOCH,
+  deleteAllPersonalData,
+  deleteTrackPersonalData,
+  loadPersonalSnapshot,
+  mutatePersonalSnapshot,
+  type StorageMeta,
+} from './storage/personalDb';
+import { createSenderId, subscribeTabSync } from './storage/tabSync';
 import { AndroidSection } from './sections/AndroidSection';
 import { DirectionsSection } from './sections/DirectionsSection';
 import { FaqSection } from './sections/FaqSection';
@@ -26,7 +40,11 @@ import { MobileDock, type DockSectionId } from './sections/MobileDock';
 import { RecoverySection } from './sections/RecoverySection';
 import { SosDialog } from './sections/SosDialog';
 import { SupportSection } from './sections/SupportSection';
-import { WorkspaceSection, type WorkspaceStorageStatus } from './sections/WorkspaceSection';
+import {
+  WorkspaceSection,
+  type JournalMutationResponse,
+  type WorkspaceStorageStatus,
+} from './sections/WorkspaceSection';
 
 function getSystemTheme(): ThemeChoice {
   return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
@@ -45,6 +63,10 @@ export function App() {
 
   // Личное состояние загружается из IndexedDB и строго отделено от демонстрации.
   const [personalSnapshot, setPersonalSnapshot] = useState<PersonalSnapshotV1>(createEmptySnapshot);
+  const storageMetaRef = useRef<StorageMeta>({ resetEpoch: INITIAL_RESET_EPOCH, revision: 0 });
+  const [resetGeneration, setResetGeneration] = useState(0);
+  const [corruptRawData, setCorruptRawData] = useState<unknown>(undefined);
+
   const [storageStatus, setStorageStatus] = useState<WorkspaceStorageStatus>('loading');
   const [storageError, setStorageError] = useState<string | null>(null);
   const [saveStatusMessage, setSaveStatusMessage] = useState<string | null>(null);
@@ -54,7 +76,40 @@ export function App() {
   const [dockSection, setDockSection] = useState<DockSectionId>('tracker');
   const lastTriggerRef = useRef<HTMLElement | null>(null);
 
+  const senderIdRef = useRef<string>(createSenderId());
+  const tabSyncRef = useRef<ReturnType<typeof subscribeTabSync> | null>(null);
+
   const effectiveTheme = resolveTheme(personalSnapshot.settings.theme, systemTheme);
+
+  const reloadFromStorage = useCallback(async (fromResetEvent = false) => {
+    const t = Date.now();
+    const result = await loadPersonalSnapshot(t);
+    if (result.status === 'ready') {
+      const prevEpoch = storageMetaRef.current.resetEpoch;
+      storageMetaRef.current = result.meta;
+      setPersonalSnapshot(result.snapshot);
+      setCorruptRawData(undefined);
+      setStorageStatus('ready');
+      if (fromResetEvent || (prevEpoch !== result.meta.resetEpoch && result.isEmpty)) {
+        setResetGeneration((g) => g + 1);
+        setSaveStatusMessage(null);
+        setStorageError(
+          'Локальные данные были удалены в другой вкладке. Состояние на этом экране сброшено.',
+        );
+      } else {
+        setStorageError(null);
+      }
+    } else if (result.status === 'unavailable') {
+      setStorageStatus('unavailable');
+      setStorageError(
+        `${result.reason} Личные данные не сохраняются в этом режиме браузера — демонстрация продолжает работать.`,
+      );
+    } else {
+      setCorruptRawData(result.rawData);
+      setStorageStatus('corrupt');
+      setStorageError(result.reason);
+    }
+  }, []);
 
   // Отслеживание системной темы
   useEffect(() => {
@@ -72,47 +127,49 @@ export function App() {
     document.documentElement.dataset.track = demoInput.track;
   }, [demoInput.track]);
 
-  // Первичная загрузка личного пространства из IndexedDB
+  // Первичная загрузка личного пространства из IndexedDB и подписка на события других вкладок
   useEffect(() => {
-    let cancelled = false;
-    loadPersonalSnapshot(Date.now()).then((result) => {
-      if (cancelled) return;
-      if (result.status === 'ready') {
-        setPersonalSnapshot(result.snapshot);
-        setStorageStatus('ready');
-        setStorageError(null);
-      } else if (result.status === 'unavailable') {
-        setStorageStatus('unavailable');
-        setStorageError(
-          `${result.reason} Личные данные не сохраняются в этом режиме браузера — демонстрация продолжает работать.`,
-        );
-      } else {
-        setStorageStatus('corrupt');
-        setStorageError(result.reason);
+    void reloadFromStorage(false);
+
+    const sync = subscribeTabSync(senderIdRef.current, (event) => {
+      if (event.type === 'reset_all') {
+        void reloadFromStorage(true);
+      } else if (
+        event.resetEpoch !== storageMetaRef.current.resetEpoch ||
+        event.revision > storageMetaRef.current.revision
+      ) {
+        void reloadFromStorage(false);
       }
     });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+    tabSyncRef.current = sync;
 
-  // Обновление времени счётчика при загрузке, периодически и при возврате на вкладку
+    return () => {
+      sync.close();
+      tabSyncRef.current = null;
+    };
+  }, [reloadFromStorage]);
+
+  // Обновление времени счётчика и синхронизация с другими вкладками при возврате на вкладку
   useEffect(() => {
     const refreshNow = () => setNowMs(Date.now());
+    const onResume = () => {
+      refreshNow();
+      void reloadFromStorage(false);
+    };
     const onVisibility = () => {
-      if (document.visibilityState === 'visible') refreshNow();
+      if (document.visibilityState === 'visible') onResume();
     };
     const interval = window.setInterval(refreshNow, 15_000);
     document.addEventListener('visibilitychange', onVisibility);
-    window.addEventListener('focus', refreshNow);
-    window.addEventListener('pageshow', refreshNow);
+    window.addEventListener('focus', onResume);
+    window.addEventListener('pageshow', onResume);
     return () => {
       window.clearInterval(interval);
       document.removeEventListener('visibilitychange', onVisibility);
-      window.removeEventListener('focus', refreshNow);
-      window.removeEventListener('pageshow', refreshNow);
+      window.removeEventListener('focus', onResume);
+      window.removeEventListener('pageshow', onResume);
     };
-  }, []);
+  }, [reloadFromStorage]);
 
   // Фиксация новых достигнутых отметок при смене суток или возврате на вкладку
   useEffect(() => {
@@ -121,10 +178,18 @@ export function App() {
     if (synced === personalSnapshot) return;
 
     let cancelled = false;
-    mutatePersonalSnapshot((cur) => syncAllTrackAchievements(cur, nowMs), nowMs).then((res) => {
+    mutatePersonalSnapshot((cur) => syncAllTrackAchievements(cur, nowMs), nowMs, {
+      expectedResetEpoch: storageMetaRef.current.resetEpoch,
+    }).then((res) => {
       if (cancelled) return;
       if (res.status === 'saved') {
+        storageMetaRef.current = res.meta;
         setPersonalSnapshot(res.snapshot);
+        tabSyncRef.current?.publish('updated', res.meta.resetEpoch, res.meta.revision);
+      } else if (res.status === 'reset_conflict') {
+        storageMetaRef.current = res.latestMeta;
+        setPersonalSnapshot(res.latestSnapshot);
+        setResetGeneration((g) => g + 1);
       }
     });
     return () => {
@@ -170,16 +235,33 @@ export function App() {
         return false;
       }
 
-      const res = await mutatePersonalSnapshot(updater, currentNow);
+      const res = await mutatePersonalSnapshot(updater, currentNow, {
+        expectedResetEpoch: storageMetaRef.current.resetEpoch,
+      });
+
       if (res.status === 'saved') {
+        storageMetaRef.current = res.meta;
         setPersonalSnapshot(res.snapshot);
         setStorageStatus('ready');
         setStorageError(null);
         if (successNote) setSaveStatusMessage(successNote);
+        tabSyncRef.current?.publish('updated', res.meta.resetEpoch, res.meta.revision);
         return true;
       }
 
-      setStorageError(res.reason);
+      if (res.status === 'reset_conflict') {
+        storageMetaRef.current = res.latestMeta;
+        setPersonalSnapshot(res.latestSnapshot);
+        setResetGeneration((g) => g + 1);
+        setStorageError(
+          'Данные были удалены в другой вкладке. Изменения из старого состояния отклонены.',
+        );
+        return false;
+      }
+
+      if (res.status === 'error') {
+        setStorageError(res.reason);
+      }
       return false;
     },
     [storageStatus],
@@ -193,7 +275,6 @@ export function App() {
         settings: { ...cur.settings, theme: nextTheme },
       }));
     } else {
-      // Если IndexedDB недоступна/повреждена, переключение темы работает локально в памяти без записи.
       setPersonalSnapshot((cur) => ({
         ...cur,
         settings: { ...cur.settings, theme: nextTheme },
@@ -325,6 +406,191 @@ export function App() {
     }, 'Новая попытка начата. Предыдущая попытка и её отметки сохранены в истории.');
   };
 
+  const handleSaveJournalEntry = async (
+    track: TrackId,
+    dateKey: string,
+    mood: JournalMood,
+    note: string,
+    baseEntry: JournalEntryV1 | undefined,
+  ): Promise<JournalMutationResponse> => {
+    const currentNow = Date.now();
+    setNowMs(currentNow);
+    setSaveStatusMessage(null);
+
+    if (storageStatus === 'unavailable' || storageStatus === 'corrupt') {
+      return { status: 'error', error: storageError ?? 'Хранилище недоступно.' };
+    }
+
+    try {
+      const res = await mutatePersonalSnapshot(
+        (cur) => ({
+          ...cur,
+          tracks: {
+            ...cur.tracks,
+            [track]: upsertJournalEntry(cur.tracks[track], dateKey, mood, note, currentNow),
+          },
+        }),
+        currentNow,
+        {
+          expectedResetEpoch: storageMetaRef.current.resetEpoch,
+          isConsistentWithCurrent: (cur) =>
+            areJournalEntriesEqual(cur.tracks[track].journal[dateKey], baseEntry),
+        },
+      );
+
+      if (res.status === 'saved') {
+        storageMetaRef.current = res.meta;
+        setPersonalSnapshot(res.snapshot);
+        setStorageError(null);
+        tabSyncRef.current?.publish('updated', res.meta.resetEpoch, res.meta.revision);
+        return { status: 'saved', latestSnapshot: res.snapshot };
+      }
+
+      if (res.status === 'conflict') {
+        storageMetaRef.current = res.latestMeta;
+        setPersonalSnapshot(res.latestSnapshot);
+        return { status: 'conflict', latestSnapshot: res.latestSnapshot };
+      }
+
+      if (res.status === 'reset_conflict') {
+        storageMetaRef.current = res.latestMeta;
+        setPersonalSnapshot(res.latestSnapshot);
+        setResetGeneration((g) => g + 1);
+        setStorageError('Данные были удалены в другой вкладке.');
+        return { status: 'reset_conflict', latestSnapshot: res.latestSnapshot };
+      }
+
+      setStorageError(res.reason);
+      return { status: 'error', error: res.reason };
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Ошибка сохранения записи.';
+      return { status: 'error', error: msg };
+    }
+  };
+
+  const handleDeleteJournalEntry = async (
+    track: TrackId,
+    dateKey: string,
+    baseEntry: JournalEntryV1 | undefined,
+  ): Promise<JournalMutationResponse> => {
+    const currentNow = Date.now();
+    setNowMs(currentNow);
+    setSaveStatusMessage(null);
+
+    if (storageStatus === 'unavailable' || storageStatus === 'corrupt') {
+      return { status: 'error', error: storageError ?? 'Хранилище недоступно.' };
+    }
+
+    const res = await mutatePersonalSnapshot(
+      (cur) => ({
+        ...cur,
+        tracks: {
+          ...cur.tracks,
+          [track]: deleteJournalEntry(cur.tracks[track], dateKey),
+        },
+      }),
+      currentNow,
+      {
+        expectedResetEpoch: storageMetaRef.current.resetEpoch,
+        isConsistentWithCurrent: (cur) =>
+          areJournalEntriesEqual(cur.tracks[track].journal[dateKey], baseEntry),
+      },
+    );
+
+    if (res.status === 'saved') {
+      storageMetaRef.current = res.meta;
+      setPersonalSnapshot(res.snapshot);
+      setStorageError(null);
+      tabSyncRef.current?.publish('updated', res.meta.resetEpoch, res.meta.revision);
+      return { status: 'saved', latestSnapshot: res.snapshot };
+    }
+
+    if (res.status === 'conflict') {
+      storageMetaRef.current = res.latestMeta;
+      setPersonalSnapshot(res.latestSnapshot);
+      return { status: 'conflict', latestSnapshot: res.latestSnapshot };
+    }
+
+    if (res.status === 'reset_conflict') {
+      storageMetaRef.current = res.latestMeta;
+      setPersonalSnapshot(res.latestSnapshot);
+      setResetGeneration((g) => g + 1);
+      setStorageError('Данные были удалены в другой вкладке.');
+      return { status: 'reset_conflict', latestSnapshot: res.latestSnapshot };
+    }
+
+    setStorageError(res.reason);
+    return { status: 'error', error: res.reason };
+  };
+
+  const handleDeleteTrackData = async (track: TrackId): Promise<boolean> => {
+    const currentNow = Date.now();
+    setNowMs(currentNow);
+    setSaveStatusMessage(null);
+
+    if (storageStatus === 'unavailable' || storageStatus === 'corrupt') return false;
+
+    const res = await deleteTrackPersonalData(
+      track,
+      storageMetaRef.current.resetEpoch,
+      currentNow,
+    );
+    if (res.status === 'saved') {
+      storageMetaRef.current = res.meta;
+      setPersonalSnapshot(res.snapshot);
+      setStorageError(null);
+      tabSyncRef.current?.publish('track_cleared', res.meta.resetEpoch, res.meta.revision);
+      return true;
+    }
+    if (res.status === 'reset_conflict') {
+      storageMetaRef.current = res.latestMeta;
+      setPersonalSnapshot(res.latestSnapshot);
+      setResetGeneration((g) => g + 1);
+      setStorageError('Данные уже были удалены в другой вкладке.');
+      return false;
+    }
+    if (res.status === 'error') {
+      setStorageError(res.reason);
+    }
+    return false;
+  };
+
+  const handleDeleteAllData = async (): Promise<boolean> => {
+    setSaveStatusMessage(null);
+    const res = await deleteAllPersonalData();
+    if (res.status === 'deleted') {
+      storageMetaRef.current = res.meta;
+      setPersonalSnapshot(res.snapshot);
+      setCorruptRawData(undefined);
+      setStorageStatus('ready');
+      setStorageError(null);
+      setResetGeneration((g) => g + 1);
+      tabSyncRef.current?.publish('reset_all', res.meta.resetEpoch, res.meta.revision);
+      return true;
+    }
+    setStorageError(res.reason);
+    return false;
+  };
+
+  const handleDownloadCorruptBackup = () => {
+    if (corruptRawData === undefined) return;
+    let serialized: string;
+    try {
+      serialized = JSON.stringify(corruptRawData, null, 2);
+    } catch {
+      serialized = String(corruptRawData);
+    }
+    const blob = new Blob([serialized], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `nebudu-raw-backup-${toLocalDateKey(new Date())}.json`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  };
+
   const updateDemoInput = (patch: Partial<DemoInput>) => {
     setDemoInput((prev) => normalizeDemoInput({ ...prev, ...patch }));
   };
@@ -357,14 +623,22 @@ export function App() {
         <WorkspaceSection
           snapshot={personalSnapshot}
           nowMs={nowMs}
+          resetGeneration={resetGeneration}
           storageStatus={storageStatus}
           storageError={storageError}
           saveStatusMessage={saveStatusMessage}
+          hasCorruptBackup={corruptRawData !== undefined}
           onTrackChange={handlePersonalTrackChange}
           onStartCounter={handleStartCounter}
           onUpdateBase={handleUpdateBase}
           onConfirmStartCorrection={handleConfirmStartCorrection}
           onConfirmRestart={handleConfirmRestart}
+          onSaveJournalEntry={handleSaveJournalEntry}
+          onDeleteJournalEntry={handleDeleteJournalEntry}
+          onDeleteTrackData={handleDeleteTrackData}
+          onDeleteAllData={handleDeleteAllData}
+          onDownloadCorruptBackup={handleDownloadCorruptBackup}
+          onResetCorruptStorage={handleDeleteAllData}
         />
         <SupportSection onOpenSos={handleOpenSos} />
         <RecoverySection
