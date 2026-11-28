@@ -1,5 +1,5 @@
 import { TrackSwitch } from '../components/TrackSwitch';
-import { RECOVERY_DATA, type TrackId } from '../content/siteContent';
+import { RECOVERY_DATA, RECOVERY_SOURCES, type TrackId } from '../content/siteContent';
 
 interface RecoverySectionProps {
   track: TrackId;
@@ -30,7 +30,7 @@ export function RecoverySection({ track, onTrackChange, days }: RecoverySectionP
             onChange={onTrackChange}
             ariaLabel="Направление восстановления"
           />
-          <span className="tag">Справочный статус · материалы на проверке</span>
+          <span className="tag">Справочные ориентиры</span>
         </div>
 
         <ol className="path path--text" id="recoveryGrid">
@@ -55,9 +55,22 @@ export function RecoverySection({ track, onTrackChange, days }: RecoverySectionP
         </ol>
 
         <p className="note recovery-note">
-          Материалы носят справочный характер и не заменяют консультацию врача. Отметка шагов
-          ориентируется на выбранный срок в примере.
+          Сроки являются общими ориентирами, а не индивидуальными медицинскими показателями.
+          Материалы носят справочный характер и не заменяют консультацию врача.
         </p>
+
+        <details className="tune recovery-sources">
+          <summary>Источники</summary>
+          <ul className="sources-list">
+            {RECOVERY_SOURCES.map((source) => (
+              <li key={source.label}>
+                <a href={source.url} target="_blank" rel="noopener noreferrer">
+                  {source.label}: {source.url}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </details>
 
         {track === 'drink' && (
           <div className="warning recovery-warning" id="recoveryAlcoholWarning">

@@ -53,43 +53,75 @@ export const RECOVERY_DATA: Record<TrackId, readonly RecoveryItem[]> = {
   smoke: [
     {
       days: 1,
-      title: 'Первые часы и сутки',
-      text: 'Пульс и давление у многих постепенно выравниваются, уровень угарного газа снижается.',
+      title: 'Первые сутки',
+      text: 'Пульс начинает снижаться, уровень угарного газа в крови уменьшается.',
     },
     {
       days: 14,
-      title: 'Около двух недель',
-      text: 'Кровообращение и переносимость обычной ходьбы часто становятся заметно комфортнее.',
+      title: '2–12 недель',
+      text: 'Постепенно улучшаются кровообращение и работа лёгких.',
     },
     {
-      days: 90,
-      title: 'Несколько месяцев',
-      text: 'Дыхательные пути очищаются, у многих уменьшаются утренний кашель и одышка.',
+      days: 30,
+      title: '1–9 месяцев',
+      text: 'Могут уменьшаться кашель и одышка.',
     },
   ],
   drink: [
     {
       days: 1,
       title: 'Первые сутки',
-      text: 'Организм перерабатывает алкоголь. Сон и настроение могут быть неровными — важно беречь себя.',
+      text: 'Организм начинает адаптироваться к отсутствию алкоголя. Возможны тревожность и нарушения сна.',
     },
     {
       days: 7,
       title: 'Первая неделя',
-      text: 'У многих постепенно выравнивается сон и появляется больше ясности по утрам.',
+      text: 'У многих постепенно ослабевают симптомы отмены. Сон может оставаться нарушенным.',
     },
     {
       days: 30,
       title: 'Месяц и дальше',
-      text: 'Печень и обмен веществ получают передышку, формируются более устойчивые привычки.',
+      text: 'Могут улучшаться сон, артериальное давление и обмен веществ.',
     },
   ],
 };
 
+export interface SourceItem {
+  label: string;
+  url: string;
+}
+
+export const RECOVERY_SOURCES: readonly SourceItem[] = [
+  {
+    label: 'ВОЗ',
+    url: 'https://www.who.int/news-room/questions-and-answers/item/tobacco-health-benefits-of-smoking-cessation',
+  },
+  {
+    label: 'CDC',
+    url: 'https://www.cdc.gov/tobacco/about/benefits-of-quitting.html',
+  },
+  {
+    label: 'NHS',
+    url: 'https://www.nhs.uk/conditions/alcohol-use-disorder/',
+  },
+  {
+    label: 'NIAAA',
+    url: 'https://rethinkingdrinking.niaaa.nih.gov/tools/worksheets-more/how-stop-alcohol-cravings',
+  },
+  {
+    label: 'BMJ Open',
+    url: 'https://bmjopen.bmj.com/content/8/5/e020673',
+  },
+  {
+    label: 'Smokefree',
+    url: 'https://smokefree.gov/challenges-when-quitting/cravings-triggers/how-manage-cravings',
+  },
+];
+
 export const ANDROID_SPECS = [
   {
     title: 'Компактная пара 2×1',
-    text: 'Дни без привычки и примерная экономия всегда на виду.',
+    text: 'Дни отказа и примерная экономия всегда на виду.',
   },
   {
     title: 'Быстрая помощь 4×1',
