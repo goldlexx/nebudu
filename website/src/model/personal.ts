@@ -108,6 +108,7 @@ export interface StartCorrectionPreview {
 export const SCHEMA_VERSION = 1 as const;
 export const EXPORT_FORMAT = 'nebudu' as const;
 export const JOURNAL_NOTE_MAX_LENGTH = 240;
+export const REASON_MAX_LENGTH = 80;
 const MS_PER_MINUTE = 60_000;
 const MS_PER_HOUR = 3_600_000;
 const MS_PER_DAY = 86_400_000;
@@ -822,6 +823,73 @@ export function clearTrackData(
       ...snapshot.tracks,
       [track]: track === 'smoke' ? createEmptySmokeTrack() : createEmptyDrinkTrack(),
     },
+  };
+}
+
+export function areReasonsEqual(a: readonly string[], b: readonly string[]): boolean {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i += 1) {
+    if (a[i] !== b[i]) return false;
+  }
+  return true;
+}
+
+export function normalizeReasonText(rawText: string): string {
+  const trimmed = rawText.trim();
+  if (!trimmed) {
+    throw new Error('Введите текст причины.');
+  }
+  if (trimmed.length > REASON_MAX_LENGTH) {
+    throw new Error(`Причина не должна превышать ${REASON_MAX_LENGTH} символов.`);
+  }
+  return trimmed;
+}
+
+export function addPersonalReason<T extends SmokeTrackStateV1 | DrinkTrackStateV1>(
+  trackState: T,
+  rawText: string,
+): T {
+  const normalized = normalizeReasonText(rawText);
+  if (trackState.reasons.includes(normalized)) {
+    throw new Error('Такая причина уже есть в списке этого направления.');
+  }
+  return {
+    ...trackState,
+    reasons: [...trackState.reasons, normalized],
+  };
+}
+
+export function updatePersonalReason<T extends SmokeTrackStateV1 | DrinkTrackStateV1>(
+  trackState: T,
+  index: number,
+  rawText: string,
+): T {
+  if (!Number.isInteger(index) || index < 0 || index >= trackState.reasons.length) {
+    throw new Error('Выбранная причина не найдена.');
+  }
+  const normalized = normalizeReasonText(rawText);
+  const duplicateIndex = trackState.reasons.indexOf(normalized);
+  if (duplicateIndex !== -1 && duplicateIndex !== index) {
+    throw new Error('Такая причина уже есть в списке этого направления.');
+  }
+  const nextReasons = [...trackState.reasons];
+  nextReasons[index] = normalized;
+  return {
+    ...trackState,
+    reasons: nextReasons,
+  };
+}
+
+export function deletePersonalReason<T extends SmokeTrackStateV1 | DrinkTrackStateV1>(
+  trackState: T,
+  index: number,
+): T {
+  if (!Number.isInteger(index) || index < 0 || index >= trackState.reasons.length) {
+    throw new Error('Выбранная причина не найдена.');
+  }
+  return {
+    ...trackState,
+    reasons: trackState.reasons.filter((_, i) => i !== index),
   };
 }
 

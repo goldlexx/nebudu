@@ -1,13 +1,16 @@
 import assert from 'node:assert/strict';
 import { afterEach, describe, it } from 'node:test';
 import {
+  addPersonalReason,
   applyStartCorrection,
   areJournalEntriesEqual,
+  areReasonsEqual,
   buildExportPayload,
   computeElapsed,
   computePersonalProgress,
   createEmptySnapshot,
   deleteJournalEntry,
+  deletePersonalReason,
   kopecksToInputRubles,
   migrateAndValidateSnapshot,
   parseLocalDateTimeToUtcIso,
@@ -17,6 +20,7 @@ import {
   restartTrackCounter,
   syncAllTrackAchievements,
   toLocalDateKey,
+  updatePersonalReason,
   upsertJournalEntry,
   utcIsoToLocalParts,
   validateSnapshot,
@@ -896,6 +900,150 @@ describe('diary CRUD, export, migration, deletion, and cross-tab conflicts (stag
         tab1SameDateConflict.latestSnapshot.tracks.smoke.journal['2026-11-27']?.note,
         'Вкладка 2',
       );
+    }
+  });
+
+  it('surfaces specific validation error reason on aborted mutation and checks counter consistency', async () => {
+    const nowMs = Date.parse('2026-11-28T12:00:00.000Z');
+    const fake = createFakeIndexedDb();
+    (globalThis as unknown as Record<string, unknown>).window = { indexedDB: fake.indexedDB };
+
+    const init = await loadPersonalSnapshot(nowMs);
+    assert.equal(init.status, 'ready');
+    if (init.status !== 'ready') return;
+
+    // Updater throws a specific validation error -> mutatePersonalSnapshot returns exact reason
+    const invalidRes = await mutatePersonalSnapshot(
+      (cur) => ({
+        ...cur,
+        tracks: {
+          ...cur.tracks,
+          smoke: upsertJournalEntry(cur.tracks.smoke, '2099-01-01', 'good', 'test', nowMs),
+        },
+      }),
+      nowMs,
+      { expectedResetEpoch: init.meta.resetEpoch },
+    );
+    assert.equal(invalidRes.status, 'error');
+    if (invalidRes.status === 'error') {
+      assert.match(invalidRes.reason, /будущую дату/);
+    }
+
+    // Tab 2 starts smoke counter; stale Tab 1 tries to start smoke expecting startedAt === null -> conflict
+    const tab2Start = await mutatePersonalSnapshot(
+      (cur) => ({
+        ...cur,
+        tracks: {
+          ...cur.tracks,
+          smoke: {
+            ...cur.tracks.smoke,
+            counter: { startedAt: '2026-11-25T12:00:00.000Z', cigarettesPerDay: 20, packPriceKopecks: 25000 },
+          },
+        },
+      }),
+      nowMs,
+      {
+        expectedResetEpoch: init.meta.resetEpoch,
+        isConsistentWithCurrent: (cur) => cur.tracks.smoke.counter.startedAt === null,
+      },
+    );
+    assert.equal(tab2Start.status, 'saved');
+
+    const staleTab1Start = await mutatePersonalSnapshot(
+      (cur) => ({
+        ...cur,
+        tracks: {
+          ...cur.tracks,
+          smoke: {
+            ...cur.tracks.smoke,
+            counter: { startedAt: '2026-11-20T12:00:00.000Z', cigarettesPerDay: 10, packPriceKopecks: 20000 },
+          },
+        },
+      }),
+      nowMs,
+      {
+        expectedResetEpoch: init.meta.resetEpoch,
+        isConsistentWithCurrent: (cur) => cur.tracks.smoke.counter.startedAt === null,
+      },
+    );
+    assert.equal(staleTab1Start.status, 'conflict');
+  });
+});
+
+describe('personal reasons CRUD, independence, export, and deletion (stage 5)', () => {
+  const originalWindow = globalThis.window;
+
+  afterEach(() => {
+    if (originalWindow === undefined) {
+      delete (globalThis as Record<string, unknown>).window;
+    } else {
+      globalThis.window = originalWindow;
+    }
+  });
+
+  it('adds, edits, deletes, and validates personal reasons per track independently', () => {
+    const snap = createEmptySnapshot();
+
+    assert.throws(() => addPersonalReason(snap.tracks.smoke, '   '), /Введите текст/);
+    assert.throws(() => addPersonalReason(snap.tracks.smoke, 'я'.repeat(81)), /80/);
+
+    let smoke = addPersonalReason(snap.tracks.smoke, '  Дышать свободно  ');
+    smoke = addPersonalReason(smoke, 'Спорт по утрам');
+    assert.deepEqual(smoke.reasons, ['Дышать свободно', 'Спорт по утрам']);
+    assert.deepEqual(snap.tracks.drink.reasons, []);
+
+    assert.throws(() => addPersonalReason(smoke, 'Дышать свободно'), /уже есть/);
+
+    smoke = updatePersonalReason(smoke, 0, '  Дышать легко  ');
+    assert.deepEqual(smoke.reasons, ['Дышать легко', 'Спорт по утрам']);
+    assert.equal(areReasonsEqual(smoke.reasons, ['Дышать легко', 'Спорт по утрам']), true);
+
+    smoke = deletePersonalReason(smoke, 1);
+    assert.deepEqual(smoke.reasons, ['Дышать легко']);
+
+    const drink = addPersonalReason(snap.tracks.drink, 'Ясное утро');
+    assert.deepEqual(drink.reasons, ['Ясное утро']);
+    assert.deepEqual(smoke.reasons, ['Дышать легко']);
+  });
+
+  it('includes reasons in export and clears them on track delete and full wipe', async () => {
+    const nowMs = Date.parse('2026-11-28T12:00:00.000Z');
+    const fake = createFakeIndexedDb();
+    (globalThis as unknown as Record<string, unknown>).window = { indexedDB: fake.indexedDB };
+
+    const init = await loadPersonalSnapshot(nowMs);
+    assert.equal(init.status, 'ready');
+    if (init.status !== 'ready') return;
+
+    const saved = await mutatePersonalSnapshot(
+      (cur) => ({
+        ...cur,
+        tracks: {
+          smoke: addPersonalReason(cur.tracks.smoke, 'Дышать легче'),
+          drink: addPersonalReason(cur.tracks.drink, 'Светлая голова'),
+        },
+      }),
+      nowMs,
+      { expectedResetEpoch: init.meta.resetEpoch },
+    );
+    assert.equal(saved.status, 'saved');
+    if (saved.status !== 'saved') return;
+
+    const exported = buildExportPayload(saved.snapshot, nowMs);
+    assert.deepEqual(exported.tracks.smoke.reasons, ['Дышать легче']);
+    assert.deepEqual(exported.tracks.drink.reasons, ['Светлая голова']);
+
+    const clearedSmoke = await deleteTrackPersonalData('smoke', saved.meta.resetEpoch, nowMs);
+    assert.equal(clearedSmoke.status, 'saved');
+    if (clearedSmoke.status === 'saved') {
+      assert.deepEqual(clearedSmoke.snapshot.tracks.smoke.reasons, []);
+      assert.deepEqual(clearedSmoke.snapshot.tracks.drink.reasons, ['Светлая голова']);
+    }
+
+    const wiped = await deleteAllPersonalData();
+    assert.equal(wiped.status, 'deleted');
+    if (wiped.status === 'deleted') {
+      assert.deepEqual(wiped.snapshot.tracks.drink.reasons, []);
     }
   });
 });

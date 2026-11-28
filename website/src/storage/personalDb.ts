@@ -229,72 +229,84 @@ export async function mutatePersonalSnapshot(
 
       const tryCommit = () => {
         if (!gotSnap || !gotMeta) return;
-        const currentMeta = normalizeMeta(rawMeta);
+        try {
+          const currentMeta = normalizeMeta(rawMeta);
 
-        let current: PersonalSnapshotV1;
-        if (rawSnap === undefined) {
-          current = createEmptySnapshot();
-        } else {
-          const migrated = migrateAndValidateSnapshot(rawSnap);
-          if (!migrated.ok) {
+          let current: PersonalSnapshotV1;
+          if (rawSnap === undefined) {
+            current = createEmptySnapshot();
+          } else {
+            const migrated = migrateAndValidateSnapshot(rawSnap);
+            if (!migrated.ok) {
+              outcome = {
+                status: 'error',
+                reason:
+                  'Сохранённые данные повреждены или имеют другую версию. Запись приостановлена.',
+              };
+              tx.abort();
+              return;
+            }
+            current = migrated.snapshot;
+          }
+
+          // Отклоняем изменения из устаревшего снимка после полного удаления в другой вкладке.
+          if (
+            options?.expectedResetEpoch !== undefined &&
+            rawMeta !== undefined &&
+            currentMeta.resetEpoch !== options.expectedResetEpoch
+          ) {
+            outcome = {
+              status: 'reset_conflict',
+              latestSnapshot: current,
+              latestMeta: currentMeta,
+            };
             tx.abort();
-            reject(
-              new Error(
-                'Сохранённые данные повреждены или имеют другую версию. Запись приостановлена.',
-              ),
-            );
             return;
           }
-          current = migrated.snapshot;
-        }
 
-        // Отклоняем изменения из устаревшего снимка после полного удаления в другой вкладке.
-        if (
-          options?.expectedResetEpoch !== undefined &&
-          rawMeta !== undefined &&
-          currentMeta.resetEpoch !== options.expectedResetEpoch
-        ) {
+          if (options?.isConsistentWithCurrent && !options.isConsistentWithCurrent(current)) {
+            outcome = {
+              status: 'conflict',
+              latestSnapshot: current,
+              latestMeta: currentMeta,
+            };
+            tx.abort();
+            return;
+          }
+
+          const updated = syncAllTrackAchievements(updater(current), nowMs);
+          const revalidated = validateSnapshot(updated);
+          if (!revalidated.ok) {
+            outcome = {
+              status: 'error',
+              reason: 'Некорректные данные для сохранения.',
+            };
+            tx.abort();
+            return;
+          }
+
+          const nextMeta: StorageMeta = {
+            resetEpoch: currentMeta.resetEpoch,
+            revision: currentMeta.revision + 1,
+          };
           outcome = {
-            status: 'reset_conflict',
-            latestSnapshot: current,
-            latestMeta: currentMeta,
+            status: 'saved',
+            snapshot: revalidated.snapshot,
+            meta: nextMeta,
+          };
+
+          const putSnap = store.put(revalidated.snapshot, SNAPSHOT_KEY);
+          const putMeta = store.put(nextMeta, META_KEY);
+          putSnap.onerror = () => reject(putSnap.error ?? new Error('Ошибка записи в IndexedDB.'));
+          putMeta.onerror = () => reject(putMeta.error ?? new Error('Ошибка записи метаданных.'));
+        } catch (err) {
+          outcome = {
+            status: 'error',
+            reason:
+              err instanceof Error ? err.message : 'Ошибка валидации данных перед сохранением.',
           };
           tx.abort();
-          return;
         }
-
-        if (options?.isConsistentWithCurrent && !options.isConsistentWithCurrent(current)) {
-          outcome = {
-            status: 'conflict',
-            latestSnapshot: current,
-            latestMeta: currentMeta,
-          };
-          tx.abort();
-          return;
-        }
-
-        const updated = syncAllTrackAchievements(updater(current), nowMs);
-        const revalidated = validateSnapshot(updated);
-        if (!revalidated.ok) {
-          tx.abort();
-          reject(new Error('Некорректные данные для сохранения.'));
-          return;
-        }
-
-        const nextMeta: StorageMeta = {
-          resetEpoch: currentMeta.resetEpoch,
-          revision: currentMeta.revision + 1,
-        };
-        outcome = {
-          status: 'saved',
-          snapshot: revalidated.snapshot,
-          meta: nextMeta,
-        };
-
-        const putSnap = store.put(revalidated.snapshot, SNAPSHOT_KEY);
-        const putMeta = store.put(nextMeta, META_KEY);
-        putSnap.onerror = () => reject(putSnap.error ?? new Error('Ошибка записи в IndexedDB.'));
-        putMeta.onerror = () => reject(putMeta.error ?? new Error('Ошибка записи метаданных.'));
       };
 
       getSnapReq.onerror = () =>
@@ -317,7 +329,7 @@ export async function mutatePersonalSnapshot(
         if (outcome) resolve(outcome);
       };
       tx.onabort = () => {
-        if (outcome && (outcome.status === 'conflict' || outcome.status === 'reset_conflict')) {
+        if (outcome) {
           resolve(outcome);
           return;
         }

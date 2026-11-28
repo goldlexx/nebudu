@@ -7,13 +7,17 @@ import {
   type DemoInput,
 } from './model/demo';
 import {
+  addPersonalReason,
   applyStartCorrection,
   areJournalEntriesEqual,
+  areReasonsEqual,
   createEmptySnapshot,
   deleteJournalEntry,
+  deletePersonalReason,
   restartTrackCounter,
   syncAllTrackAchievements,
   toLocalDateKey,
+  updatePersonalReason,
   upsertJournalEntry,
   type JournalEntryV1,
   type JournalMood,
@@ -38,7 +42,7 @@ import { HeroSection } from './sections/HeroSection';
 import { ManifestSection } from './sections/ManifestSection';
 import { MobileDock, type DockSectionId } from './sections/MobileDock';
 import { RecoverySection } from './sections/RecoverySection';
-import { SosDialog } from './sections/SosDialog';
+import { SosDialog, type ReasonActionResult } from './sections/SosDialog';
 import { SupportSection } from './sections/SupportSection';
 import {
   WorkspaceSection,
@@ -64,6 +68,9 @@ export function App() {
   // Личное состояние загружается из IndexedDB и строго отделено от демонстрации.
   const [personalSnapshot, setPersonalSnapshot] = useState<PersonalSnapshotV1>(createEmptySnapshot);
   const storageMetaRef = useRef<StorageMeta>({ resetEpoch: INITIAL_RESET_EPOCH, revision: 0 });
+  const hasInitializedStorageRef = useRef(false);
+  const loadSeqRef = useRef(0);
+
   const [resetGeneration, setResetGeneration] = useState(0);
   const [corruptRawData, setCorruptRawData] = useState<unknown>(undefined);
 
@@ -82,15 +89,28 @@ export function App() {
   const effectiveTheme = resolveTheme(personalSnapshot.settings.theme, systemTheme);
 
   const reloadFromStorage = useCallback(async (fromResetEvent = false) => {
+    const seq = ++loadSeqRef.current;
     const t = Date.now();
     const result = await loadPersonalSnapshot(t);
+
+    // Отбрасываем устаревший ответ, если за время ожидания началась более новая загрузка или мутация.
+    if (seq !== loadSeqRef.current) return;
+
+    const wasInitialized = hasInitializedStorageRef.current;
+    hasInitializedStorageRef.current = true;
+
     if (result.status === 'ready') {
       const prevEpoch = storageMetaRef.current.resetEpoch;
       storageMetaRef.current = result.meta;
       setPersonalSnapshot(result.snapshot);
       setCorruptRawData(undefined);
       setStorageStatus('ready');
-      if (fromResetEvent || (prevEpoch !== result.meta.resetEpoch && result.isEmpty)) {
+
+      const isCrossTabReset =
+        fromResetEvent ||
+        (wasInitialized && prevEpoch !== result.meta.resetEpoch && result.isEmpty);
+
+      if (isCrossTabReset) {
         setResetGeneration((g) => g + 1);
         setSaveStatusMessage(null);
         setStorageError(
@@ -178,6 +198,7 @@ export function App() {
     if (synced === personalSnapshot) return;
 
     let cancelled = false;
+    loadSeqRef.current += 1;
     mutatePersonalSnapshot((cur) => syncAllTrackAchievements(cur, nowMs), nowMs, {
       expectedResetEpoch: storageMetaRef.current.resetEpoch,
     }).then((res) => {
@@ -226,10 +247,12 @@ export function App() {
     async (
       updater: (current: PersonalSnapshotV1) => PersonalSnapshotV1,
       successNote?: string,
+      isConsistentWithCurrent?: (current: PersonalSnapshotV1) => boolean,
     ): Promise<boolean> => {
       const currentNow = Date.now();
       setNowMs(currentNow);
       setSaveStatusMessage(null);
+      loadSeqRef.current += 1;
 
       if (storageStatus === 'unavailable' || storageStatus === 'corrupt') {
         return false;
@@ -237,6 +260,7 @@ export function App() {
 
       const res = await mutatePersonalSnapshot(updater, currentNow, {
         expectedResetEpoch: storageMetaRef.current.resetEpoch,
+        isConsistentWithCurrent,
       });
 
       if (res.status === 'saved') {
@@ -247,6 +271,15 @@ export function App() {
         if (successNote) setSaveStatusMessage(successNote);
         tabSyncRef.current?.publish('updated', res.meta.resetEpoch, res.meta.revision);
         return true;
+      }
+
+      if (res.status === 'conflict') {
+        storageMetaRef.current = res.latestMeta;
+        setPersonalSnapshot(res.latestSnapshot);
+        setStorageError(
+          'Состояние этого направления уже изменилось в другой вкладке. Экран обновлён — проверьте данные и при необходимости повторите действие.',
+        );
+        return false;
       }
 
       if (res.status === 'reset_conflict') {
@@ -306,37 +339,41 @@ export function App() {
       weeklySpendKopecks?: number | null;
     },
   ) => {
-    return commitPersonalMutation((cur) => {
-      if (track === 'smoke') {
+    return commitPersonalMutation(
+      (cur) => {
+        if (track === 'smoke') {
+          return {
+            ...cur,
+            tracks: {
+              ...cur.tracks,
+              smoke: {
+                ...cur.tracks.smoke,
+                counter: {
+                  startedAt: startedAtIso,
+                  cigarettesPerDay: base.cigsPerDay ?? null,
+                  packPriceKopecks: base.packPriceKopecks ?? null,
+                },
+              },
+            },
+          };
+        }
         return {
           ...cur,
           tracks: {
             ...cur.tracks,
-            smoke: {
-              ...cur.tracks.smoke,
+            drink: {
+              ...cur.tracks.drink,
               counter: {
                 startedAt: startedAtIso,
-                cigarettesPerDay: base.cigsPerDay ?? null,
-                packPriceKopecks: base.packPriceKopecks ?? null,
+                weeklySpendKopecks: base.weeklySpendKopecks ?? null,
               },
             },
           },
         };
-      }
-      return {
-        ...cur,
-        tracks: {
-          ...cur.tracks,
-          drink: {
-            ...cur.tracks.drink,
-            counter: {
-              startedAt: startedAtIso,
-              weeklySpendKopecks: base.weeklySpendKopecks ?? null,
-            },
-          },
-        },
-      };
-    }, 'Счётчик запущен и сохранён на этом устройстве.');
+      },
+      'Счётчик запущен и сохранён на этом устройстве.',
+      (cur) => cur.tracks[track].counter.startedAt === null,
+    );
   };
 
   const handleUpdateBase = async (
@@ -347,63 +384,175 @@ export function App() {
       weeklySpendKopecks?: number | null;
     },
   ) => {
-    return commitPersonalMutation((cur) => {
-      if (track === 'smoke') {
+    const expectedSmoke = personalSnapshot.tracks.smoke.counter;
+    const expectedDrink = personalSnapshot.tracks.drink.counter;
+
+    return commitPersonalMutation(
+      (cur) => {
+        if (track === 'smoke') {
+          return {
+            ...cur,
+            tracks: {
+              ...cur.tracks,
+              smoke: {
+                ...cur.tracks.smoke,
+                counter: {
+                  ...cur.tracks.smoke.counter,
+                  cigarettesPerDay: base.cigsPerDay ?? null,
+                  packPriceKopecks: base.packPriceKopecks ?? null,
+                },
+              },
+            },
+          };
+        }
         return {
           ...cur,
           tracks: {
             ...cur.tracks,
-            smoke: {
-              ...cur.tracks.smoke,
+            drink: {
+              ...cur.tracks.drink,
               counter: {
-                ...cur.tracks.smoke.counter,
-                cigarettesPerDay: base.cigsPerDay ?? null,
-                packPriceKopecks: base.packPriceKopecks ?? null,
+                ...cur.tracks.drink.counter,
+                weeklySpendKopecks: base.weeklySpendKopecks ?? null,
               },
             },
           },
         };
-      }
-      return {
-        ...cur,
-        tracks: {
-          ...cur.tracks,
-          drink: {
-            ...cur.tracks.drink,
-            counter: {
-              ...cur.tracks.drink.counter,
-              weeklySpendKopecks: base.weeklySpendKopecks ?? null,
-            },
-          },
-        },
-      };
-    }, 'Параметры расчёта сохранены на этом устройстве.');
+      },
+      'Параметры расчёта сохранены на этом устройстве.',
+      (cur) => {
+        if (track === 'smoke') {
+          return (
+            cur.tracks.smoke.counter.cigarettesPerDay === expectedSmoke.cigarettesPerDay &&
+            cur.tracks.smoke.counter.packPriceKopecks === expectedSmoke.packPriceKopecks
+          );
+        }
+        return cur.tracks.drink.counter.weeklySpendKopecks === expectedDrink.weeklySpendKopecks;
+      },
+    );
   };
 
   const handleConfirmStartCorrection = async (track: TrackId, newStartedAtIso: string) => {
-    return commitPersonalMutation((cur) => {
-      const t = Date.now();
-      return {
-        ...cur,
-        tracks: {
-          ...cur.tracks,
-          [track]: applyStartCorrection(cur.tracks[track], newStartedAtIso, t),
-        },
-      };
-    }, 'Дата старта обновлена, показатели и отметки текущей попытки пересчитаны.');
+    const expectedStartedAt = personalSnapshot.tracks[track].counter.startedAt;
+    return commitPersonalMutation(
+      (cur) => {
+        const t = Date.now();
+        return {
+          ...cur,
+          tracks: {
+            ...cur.tracks,
+            [track]: applyStartCorrection(cur.tracks[track], newStartedAtIso, t),
+          },
+        };
+      },
+      'Дата старта обновлена, показатели и отметки текущей попытки пересчитаны.',
+      (cur) => cur.tracks[track].counter.startedAt === expectedStartedAt,
+    );
   };
 
   const handleConfirmRestart = async (track: TrackId, restartAtIso: string) => {
-    return commitPersonalMutation((cur) => {
-      const t = Date.now();
+    const expectedStartedAt = personalSnapshot.tracks[track].counter.startedAt;
+    return commitPersonalMutation(
+      (cur) => {
+        const t = Date.now();
+        return {
+          ...cur,
+          tracks: {
+            ...cur.tracks,
+            [track]: restartTrackCounter(cur.tracks[track], restartAtIso, t),
+          },
+        };
+      },
+      'Новая попытка начата. Предыдущая попытка и её отметки сохранены в истории.',
+      (cur) => cur.tracks[track].counter.startedAt === expectedStartedAt,
+    );
+  };
+
+  const mutateReasons = async (
+    track: TrackId,
+    expectedReasons: readonly string[],
+    transform: (cur: PersonalSnapshotV1) => PersonalSnapshotV1,
+  ): Promise<ReasonActionResult> => {
+    const currentNow = Date.now();
+    setNowMs(currentNow);
+    loadSeqRef.current += 1;
+
+    if (storageStatus === 'unavailable' || storageStatus === 'corrupt') {
+      return { ok: false, error: storageError ?? 'Локальное хранилище недоступно.' };
+    }
+
+    const res = await mutatePersonalSnapshot(transform, currentNow, {
+      expectedResetEpoch: storageMetaRef.current.resetEpoch,
+      isConsistentWithCurrent: (cur) =>
+        areReasonsEqual(cur.tracks[track].reasons, expectedReasons),
+    });
+
+    if (res.status === 'saved') {
+      storageMetaRef.current = res.meta;
+      setPersonalSnapshot(res.snapshot);
+      setStorageError(null);
+      tabSyncRef.current?.publish('updated', res.meta.resetEpoch, res.meta.revision);
+      return { ok: true };
+    }
+
+    if (res.status === 'conflict') {
+      storageMetaRef.current = res.latestMeta;
+      setPersonalSnapshot(res.latestSnapshot);
       return {
-        ...cur,
-        tracks: {
-          ...cur.tracks,
-          [track]: restartTrackCounter(cur.tracks[track], restartAtIso, t),
-        },
+        ok: false,
+        error: 'Список причин изменился в другой вкладке и обновлён. Повторите действие.',
       };
-    }, 'Новая попытка начата. Предыдущая попытка и её отметки сохранены в истории.');
+    }
+
+    if (res.status === 'reset_conflict') {
+      storageMetaRef.current = res.latestMeta;
+      setPersonalSnapshot(res.latestSnapshot);
+      setResetGeneration((g) => g + 1);
+      setStorageError('Данные были удалены в другой вкладке.');
+      return { ok: false, error: 'Данные были удалены в другой вкладке.' };
+    }
+
+    return { ok: false, error: res.reason };
+  };
+
+  const handleAddReason = async (track: TrackId, text: string): Promise<ReasonActionResult> => {
+    const expectedReasons = personalSnapshot.tracks[track].reasons;
+    return mutateReasons(track, expectedReasons, (cur) => ({
+      ...cur,
+      tracks: {
+        ...cur.tracks,
+        [track]: addPersonalReason(cur.tracks[track], text),
+      },
+    }));
+  };
+
+  const handleUpdateReason = async (
+    track: TrackId,
+    index: number,
+    text: string,
+  ): Promise<ReasonActionResult> => {
+    const expectedReasons = personalSnapshot.tracks[track].reasons;
+    return mutateReasons(track, expectedReasons, (cur) => ({
+      ...cur,
+      tracks: {
+        ...cur.tracks,
+        [track]: updatePersonalReason(cur.tracks[track], index, text),
+      },
+    }));
+  };
+
+  const handleDeleteReason = async (
+    track: TrackId,
+    index: number,
+  ): Promise<ReasonActionResult> => {
+    const expectedReasons = personalSnapshot.tracks[track].reasons;
+    return mutateReasons(track, expectedReasons, (cur) => ({
+      ...cur,
+      tracks: {
+        ...cur.tracks,
+        [track]: deletePersonalReason(cur.tracks[track], index),
+      },
+    }));
   };
 
   const handleSaveJournalEntry = async (
@@ -416,56 +565,51 @@ export function App() {
     const currentNow = Date.now();
     setNowMs(currentNow);
     setSaveStatusMessage(null);
+    loadSeqRef.current += 1;
 
     if (storageStatus === 'unavailable' || storageStatus === 'corrupt') {
       return { status: 'error', error: storageError ?? 'Хранилище недоступно.' };
     }
 
-    try {
-      const res = await mutatePersonalSnapshot(
-        (cur) => ({
-          ...cur,
-          tracks: {
-            ...cur.tracks,
-            [track]: upsertJournalEntry(cur.tracks[track], dateKey, mood, note, currentNow),
-          },
-        }),
-        currentNow,
-        {
-          expectedResetEpoch: storageMetaRef.current.resetEpoch,
-          isConsistentWithCurrent: (cur) =>
-            areJournalEntriesEqual(cur.tracks[track].journal[dateKey], baseEntry),
+    const res = await mutatePersonalSnapshot(
+      (cur) => ({
+        ...cur,
+        tracks: {
+          ...cur.tracks,
+          [track]: upsertJournalEntry(cur.tracks[track], dateKey, mood, note, currentNow),
         },
-      );
+      }),
+      currentNow,
+      {
+        expectedResetEpoch: storageMetaRef.current.resetEpoch,
+        isConsistentWithCurrent: (cur) =>
+          areJournalEntriesEqual(cur.tracks[track].journal[dateKey], baseEntry),
+      },
+    );
 
-      if (res.status === 'saved') {
-        storageMetaRef.current = res.meta;
-        setPersonalSnapshot(res.snapshot);
-        setStorageError(null);
-        tabSyncRef.current?.publish('updated', res.meta.resetEpoch, res.meta.revision);
-        return { status: 'saved', latestSnapshot: res.snapshot };
-      }
-
-      if (res.status === 'conflict') {
-        storageMetaRef.current = res.latestMeta;
-        setPersonalSnapshot(res.latestSnapshot);
-        return { status: 'conflict', latestSnapshot: res.latestSnapshot };
-      }
-
-      if (res.status === 'reset_conflict') {
-        storageMetaRef.current = res.latestMeta;
-        setPersonalSnapshot(res.latestSnapshot);
-        setResetGeneration((g) => g + 1);
-        setStorageError('Данные были удалены в другой вкладке.');
-        return { status: 'reset_conflict', latestSnapshot: res.latestSnapshot };
-      }
-
-      setStorageError(res.reason);
-      return { status: 'error', error: res.reason };
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Ошибка сохранения записи.';
-      return { status: 'error', error: msg };
+    if (res.status === 'saved') {
+      storageMetaRef.current = res.meta;
+      setPersonalSnapshot(res.snapshot);
+      setStorageError(null);
+      tabSyncRef.current?.publish('updated', res.meta.resetEpoch, res.meta.revision);
+      return { status: 'saved', latestSnapshot: res.snapshot };
     }
+
+    if (res.status === 'conflict') {
+      storageMetaRef.current = res.latestMeta;
+      setPersonalSnapshot(res.latestSnapshot);
+      return { status: 'conflict', latestSnapshot: res.latestSnapshot };
+    }
+
+    if (res.status === 'reset_conflict') {
+      storageMetaRef.current = res.latestMeta;
+      setPersonalSnapshot(res.latestSnapshot);
+      setResetGeneration((g) => g + 1);
+      setStorageError('Данные были удалены в другой вкладке.');
+      return { status: 'reset_conflict', latestSnapshot: res.latestSnapshot };
+    }
+
+    return { status: 'error', error: res.reason };
   };
 
   const handleDeleteJournalEntry = async (
@@ -476,6 +620,7 @@ export function App() {
     const currentNow = Date.now();
     setNowMs(currentNow);
     setSaveStatusMessage(null);
+    loadSeqRef.current += 1;
 
     if (storageStatus === 'unavailable' || storageStatus === 'corrupt') {
       return { status: 'error', error: storageError ?? 'Хранилище недоступно.' };
@@ -519,7 +664,6 @@ export function App() {
       return { status: 'reset_conflict', latestSnapshot: res.latestSnapshot };
     }
 
-    setStorageError(res.reason);
     return { status: 'error', error: res.reason };
   };
 
@@ -527,6 +671,7 @@ export function App() {
     const currentNow = Date.now();
     setNowMs(currentNow);
     setSaveStatusMessage(null);
+    loadSeqRef.current += 1;
 
     if (storageStatus === 'unavailable' || storageStatus === 'corrupt') return false;
 
@@ -557,6 +702,7 @@ export function App() {
 
   const handleDeleteAllData = async (): Promise<boolean> => {
     setSaveStatusMessage(null);
+    loadSeqRef.current += 1;
     const res = await deleteAllPersonalData();
     if (res.status === 'deleted') {
       storageMetaRef.current = res.meta;
@@ -609,6 +755,9 @@ export function App() {
     lastTriggerRef.current?.focus();
   };
 
+  const sosTrack = personalSnapshot.settings.activeTrack;
+  const sosReasons = personalSnapshot.tracks[sosTrack].reasons;
+
   return (
     <>
       <Header
@@ -651,7 +800,18 @@ export function App() {
       </main>
       <Footer theme={effectiveTheme} />
       <MobileDock activeSection={dockSection} onOpenSos={handleOpenSos} />
-      <SosDialog open={sosOpen} onClose={handleCloseSos} />
+      <SosDialog
+        open={sosOpen}
+        onClose={handleCloseSos}
+        track={sosTrack}
+        onTrackChange={handlePersonalTrackChange}
+        reasons={sosReasons}
+        storageBlocked={storageStatus === 'unavailable' || storageStatus === 'corrupt'}
+        storageError={storageError}
+        onAddReason={handleAddReason}
+        onUpdateReason={handleUpdateReason}
+        onDeleteReason={handleDeleteReason}
+      />
     </>
   );
 }

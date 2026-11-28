@@ -1393,10 +1393,13 @@ export function WorkspaceSection({
                 className="btn btn-compact"
                 id="exportJsonBtn"
                 onClick={handleExportJson}
-                disabled={storageStatus === 'loading'}
+                disabled={writesDisabled || storageStatus === 'loading'}
               >
                 Скачать JSON
               </button>
+              {storageStatus === 'unavailable' && (
+                <p className="note">Экспорт недоступен без локального хранилища IndexedDB.</p>
+              )}
             </div>
 
             <div className="data-action-card">
