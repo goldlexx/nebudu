@@ -1,0 +1,736 @@
+import {
+  MILESTONES,
+  type MilestoneId,
+  type TrackId,
+} from '../content/siteContent.ts';
+import { DEMO_LIMITS, pluralizeDays } from './demo.ts';
+
+export type ThemePreference = 'system' | 'light' | 'dark';
+export type JournalMood = 'good' | 'hard' | 'slip';
+
+export interface JournalEntryV1 {
+  mood: JournalMood;
+  note: string;
+}
+
+export type AchievementsMap = Partial<Record<MilestoneId, string>>;
+
+export interface AttemptRecord {
+  id: string;
+  startedAt: string;
+  endedAt: string;
+  daysCompleted: number;
+  achievements: AchievementsMap;
+}
+
+export interface SmokeCounterV1 {
+  startedAt: string | null;
+  cigarettesPerDay: number | null;
+  packPriceKopecks: number | null;
+}
+
+export interface DrinkCounterV1 {
+  startedAt: string | null;
+  weeklySpendKopecks: number | null;
+}
+
+export interface SmokeTrackStateV1 {
+  counter: SmokeCounterV1;
+  journal: Record<string, JournalEntryV1>;
+  achievements: AchievementsMap;
+  previousAttempts: AttemptRecord[];
+  reasons: string[];
+}
+
+export interface DrinkTrackStateV1 {
+  counter: DrinkCounterV1;
+  journal: Record<string, JournalEntryV1>;
+  achievements: AchievementsMap;
+  previousAttempts: AttemptRecord[];
+  reasons: string[];
+}
+
+export interface PersonalSettingsV1 {
+  theme: ThemePreference;
+  activeTrack: TrackId;
+}
+
+export interface PersonalSnapshotV1 {
+  schemaVersion: 1;
+  settings: PersonalSettingsV1;
+  tracks: {
+    smoke: SmokeTrackStateV1;
+    drink: DrinkTrackStateV1;
+  };
+}
+
+export interface ElapsedBreakdown {
+  elapsedMs: number;
+  fullDays: number;
+  hours: number;
+  minutes: number;
+}
+
+export interface PersonalProgressView {
+  hasStarted: boolean;
+  startedAt: string | null;
+  elapsed: ElapsedBreakdown;
+  daysWord: 'день' | 'дня' | 'дней';
+  hasBase: boolean;
+  savedRub: number | null;
+  savedFormatted: string | null;
+  avoidedCount: number | null;
+  avoidedFormatted: string | null;
+  nextMilestone: (typeof MILESTONES)[number] | null;
+  remainingToNextDays: number;
+  ringRatio: number;
+  unlockedCount: number;
+  milestones: Array<{
+    id: MilestoneId;
+    days: number;
+    label: string;
+    reached: boolean;
+    isNext: boolean;
+    unlockedAt: string | null;
+    remainingDays: number;
+  }>;
+}
+
+export interface StartCorrectionPreview {
+  newStartedAt: string;
+  previousDays: number;
+  newDays: number;
+  previousUnlockedCount: number;
+  newUnlockedCount: number;
+  recalculatedAchievements: AchievementsMap;
+}
+
+export const SCHEMA_VERSION = 1 as const;
+const MS_PER_MINUTE = 60_000;
+const MS_PER_HOUR = 3_600_000;
+const MS_PER_DAY = 86_400_000;
+const MIN_VALID_YEAR = 1950;
+const VALID_MILESTONE_IDS = new Set<string>(MILESTONES.map((m) => m.id));
+
+export function createEmptySmokeTrack(): SmokeTrackStateV1 {
+  return {
+    counter: {
+      startedAt: null,
+      cigarettesPerDay: null,
+      packPriceKopecks: null,
+    },
+    journal: {},
+    achievements: {},
+    previousAttempts: [],
+    reasons: [],
+  };
+}
+
+export function createEmptyDrinkTrack(): DrinkTrackStateV1 {
+  return {
+    counter: {
+      startedAt: null,
+      weeklySpendKopecks: null,
+    },
+    journal: {},
+    achievements: {},
+    previousAttempts: [],
+    reasons: [],
+  };
+}
+
+export function createEmptySnapshot(): PersonalSnapshotV1 {
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    settings: {
+      theme: 'system',
+      activeTrack: 'smoke',
+    },
+    tracks: {
+      smoke: createEmptySmokeTrack(),
+      drink: createEmptyDrinkTrack(),
+    },
+  };
+}
+
+export function isValidIsoUtc(value: unknown): value is string {
+  if (typeof value !== 'string' || value.length < 10) return false;
+  const parsed = Date.parse(value);
+  return Number.isFinite(parsed) && new Date(parsed).getUTCFullYear() >= MIN_VALID_YEAR;
+}
+
+export function parseLocalDateTimeToUtcIso(
+  dateYmd: string,
+  timeHm: string,
+  nowMs: number,
+): { ok: true; iso: string } | { ok: false; error: string } {
+  const dateMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateYmd.trim());
+  const timeMatch = /^(\d{2}):(\d{2})$/.exec(timeHm.trim());
+  if (!dateMatch || !timeMatch) {
+    return { ok: false, error: 'Укажите корректные дату и время старта.' };
+  }
+
+  const year = Number(dateMatch[1]);
+  const month = Number(dateMatch[2]);
+  const day = Number(dateMatch[3]);
+  const hour = Number(timeMatch[1]);
+  const minute = Number(timeMatch[2]);
+
+  if (year < MIN_VALID_YEAR) {
+    return { ok: false, error: 'Проверьте год начала — дата слишком ранняя.' };
+  }
+  if (month < 1 || month > 12 || day < 1 || day > 31 || hour > 23 || minute > 59) {
+    return { ok: false, error: 'Укажите существующую дату и время.' };
+  }
+
+  const localDate = new Date(year, month - 1, day, hour, minute, 0, 0);
+  if (
+    localDate.getFullYear() !== year ||
+    localDate.getMonth() !== month - 1 ||
+    localDate.getDate() !== day ||
+    localDate.getHours() !== hour ||
+    localDate.getMinutes() !== minute
+  ) {
+    return { ok: false, error: 'Такой даты или времени не существует в календаре.' };
+  }
+
+  const ts = localDate.getTime();
+  if (!Number.isFinite(ts) || ts > nowMs) {
+    return { ok: false, error: 'Дата и время старта не могут быть в будущем.' };
+  }
+
+  return { ok: true, iso: localDate.toISOString() };
+}
+
+export function toLocalDateKey(date: Date): string {
+  const pad2 = (n: number) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
+}
+
+export function utcIsoToLocalParts(iso: string): { dateYmd: string; timeHm: string } {
+  const d = new Date(iso);
+  const pad2 = (n: number) => String(n).padStart(2, '0');
+  return {
+    dateYmd: toLocalDateKey(d),
+    timeHm: `${pad2(d.getHours())}:${pad2(d.getMinutes())}`,
+  };
+}
+
+export function computeElapsed(startedAt: string | null, nowMs: number): ElapsedBreakdown {
+  if (!startedAt) {
+    return { elapsedMs: 0, fullDays: 0, hours: 0, minutes: 0 };
+  }
+  const startMs = Date.parse(startedAt);
+  if (!Number.isFinite(startMs)) {
+    return { elapsedMs: 0, fullDays: 0, hours: 0, minutes: 0 };
+  }
+  const elapsedMs = Math.max(0, nowMs - startMs);
+  const fullDays = Math.floor(elapsedMs / MS_PER_DAY);
+  const remAfterDays = elapsedMs % MS_PER_DAY;
+  const hours = Math.floor(remAfterDays / MS_PER_HOUR);
+  const minutes = Math.floor((remAfterDays % MS_PER_HOUR) / MS_PER_MINUTE);
+  return { elapsedMs, fullDays, hours, minutes };
+}
+
+export function parseOptionalInt(
+  raw: string,
+  min: number,
+  max: number,
+): { ok: true; value: number | null } | { ok: false; error: string } {
+  const trimmed = raw.trim();
+  if (trimmed === '') return { ok: true, value: null };
+  if (!/^\d+$/.test(trimmed)) {
+    return { ok: false, error: `Введите целое число от ${min} до ${max}.` };
+  }
+  const num = Number(trimmed);
+  if (!Number.isSafeInteger(num) || num < min || num > max) {
+    return { ok: false, error: `Допустимый диапазон: от ${min} до ${max}.` };
+  }
+  return { ok: true, value: num };
+}
+
+export function parseOptionalRublesToKopecks(
+  raw: string,
+  maxRubles: number,
+): { ok: true; value: number | null } | { ok: false; error: string } {
+  const trimmed = raw.trim().replace(',', '.');
+  if (trimmed === '') return { ok: true, value: null };
+  if (!/^\d+(\.\d{1,2})?$/.test(trimmed)) {
+    return { ok: false, error: `Введите сумму в рублях (от 0 до ${maxRubles}).` };
+  }
+  const rubles = Number(trimmed);
+  if (!Number.isFinite(rubles) || rubles < 0 || rubles > maxRubles) {
+    return { ok: false, error: `Сумма должна быть от 0 до ${maxRubles} ₽.` };
+  }
+  return { ok: true, value: Math.round(rubles * 100) };
+}
+
+export function kopecksToInputRubles(kopecks: number | null): string {
+  if (kopecks === null) return '';
+  const rubles = kopecks / 100;
+  return Number.isInteger(rubles) ? String(rubles) : rubles.toFixed(2);
+}
+
+export function formatPersonalRubles(rubles: number): string {
+  const safe = Number.isFinite(rubles) ? Math.max(0, Math.round(rubles)) : 0;
+  return `${safe.toLocaleString('ru-RU')} ₽`;
+}
+
+export function formatPersonalPieces(count: number): string {
+  const safe = Number.isFinite(count) ? Math.max(0, Math.round(count)) : 0;
+  return `${safe.toLocaleString('ru-RU')} шт.`;
+}
+
+function buildRecalculatedAchievements(
+  existing: AchievementsMap,
+  fullDays: number,
+  nowIso: string,
+): AchievementsMap {
+  const next: AchievementsMap = {};
+  for (const milestone of MILESTONES) {
+    if (fullDays >= milestone.days) {
+      next[milestone.id] = existing[milestone.id] ?? nowIso;
+    }
+  }
+  return next;
+}
+
+export function syncAchievementsForTrack<T extends SmokeTrackStateV1 | DrinkTrackStateV1>(
+  trackState: T,
+  nowMs: number,
+): T {
+  const startedAt = trackState.counter.startedAt;
+  if (!startedAt) return trackState;
+  const { fullDays } = computeElapsed(startedAt, nowMs);
+  const nowIso = new Date(nowMs).toISOString();
+  let changed = false;
+  const nextAchievements: AchievementsMap = { ...trackState.achievements };
+
+  for (const milestone of MILESTONES) {
+    if (fullDays >= milestone.days && !nextAchievements[milestone.id]) {
+      nextAchievements[milestone.id] = nowIso;
+      changed = true;
+    }
+  }
+
+  return changed ? { ...trackState, achievements: nextAchievements } : trackState;
+}
+
+export function syncAllTrackAchievements(
+  snapshot: PersonalSnapshotV1,
+  nowMs: number,
+): PersonalSnapshotV1 {
+  const nextSmoke = syncAchievementsForTrack(snapshot.tracks.smoke, nowMs);
+  const nextDrink = syncAchievementsForTrack(snapshot.tracks.drink, nowMs);
+  if (nextSmoke === snapshot.tracks.smoke && nextDrink === snapshot.tracks.drink) {
+    return snapshot;
+  }
+  return {
+    ...snapshot,
+    tracks: {
+      smoke: nextSmoke,
+      drink: nextDrink,
+    },
+  };
+}
+
+export function computePersonalProgress(
+  track: TrackId,
+  trackState: SmokeTrackStateV1 | DrinkTrackStateV1,
+  nowMs: number,
+): PersonalProgressView {
+  const startedAt = trackState.counter.startedAt;
+  const hasStarted = startedAt !== null;
+  const elapsed = computeElapsed(startedAt, nowMs);
+  const fullDays = elapsed.fullDays;
+
+  let hasBase = false;
+  let savedRub: number | null = null;
+  let avoidedCount: number | null = null;
+
+  if (track === 'smoke') {
+    const c = (trackState as SmokeTrackStateV1).counter;
+    if (c.cigarettesPerDay !== null && c.packPriceKopecks !== null) {
+      hasBase = true;
+      if (hasStarted) {
+        savedRub = (fullDays * c.cigarettesPerDay * c.packPriceKopecks) / 2000;
+        avoidedCount = fullDays * c.cigarettesPerDay;
+      }
+    }
+  } else {
+    const c = (trackState as DrinkTrackStateV1).counter;
+    if (c.weeklySpendKopecks !== null) {
+      hasBase = true;
+      if (hasStarted) {
+        savedRub = (fullDays * c.weeklySpendKopecks) / 700;
+      }
+    }
+  }
+
+  const nextMilestone = hasStarted
+    ? (MILESTONES.find((m) => m.days > fullDays) ?? null)
+    : MILESTONES[0];
+  const remainingToNextDays = hasStarted
+    ? nextMilestone
+      ? nextMilestone.days - fullDays
+      : 0
+    : MILESTONES[0].days;
+  const ringRatio =
+    !hasStarted || fullDays <= 0
+      ? 0
+      : nextMilestone
+        ? Math.min(1, Math.max(0.04, fullDays / nextMilestone.days))
+        : 1;
+
+  const firstUnreachedIndex = hasStarted
+    ? MILESTONES.findIndex((m) => fullDays < m.days)
+    : -1;
+
+  const milestones = MILESTONES.map((m, index) => {
+    const unlockedAt = hasStarted ? (trackState.achievements[m.id] ?? null) : null;
+    const reached = hasStarted && (unlockedAt !== null || fullDays >= m.days);
+    return {
+      id: m.id,
+      days: m.days,
+      label: m.label,
+      reached,
+      isNext: hasStarted && index === firstUnreachedIndex,
+      unlockedAt,
+      remainingDays: hasStarted ? Math.max(0, m.days - fullDays) : m.days,
+    };
+  });
+
+  return {
+    hasStarted,
+    startedAt,
+    elapsed,
+    daysWord: pluralizeDays(fullDays),
+    hasBase,
+    savedRub,
+    savedFormatted: savedRub !== null ? formatPersonalRubles(savedRub) : null,
+    avoidedCount,
+    avoidedFormatted: avoidedCount !== null ? formatPersonalPieces(avoidedCount) : null,
+    nextMilestone,
+    remainingToNextDays,
+    ringRatio,
+    unlockedCount: milestones.filter((m) => m.reached).length,
+    milestones,
+  };
+}
+
+export function previewStartCorrection(
+  trackState: SmokeTrackStateV1 | DrinkTrackStateV1,
+  newStartedAtIso: string,
+  nowMs: number,
+): StartCorrectionPreview {
+  const prevDays = computeElapsed(trackState.counter.startedAt, nowMs).fullDays;
+  const newDays = computeElapsed(newStartedAtIso, nowMs).fullDays;
+  const nowIso = new Date(nowMs).toISOString();
+  const recalculatedAchievements = buildRecalculatedAchievements(
+    trackState.achievements,
+    newDays,
+    nowIso,
+  );
+
+  return {
+    newStartedAt: newStartedAtIso,
+    previousDays: prevDays,
+    newDays,
+    previousUnlockedCount: Object.keys(trackState.achievements).length,
+    newUnlockedCount: Object.keys(recalculatedAchievements).length,
+    recalculatedAchievements,
+  };
+}
+
+export function applyStartCorrection<T extends SmokeTrackStateV1 | DrinkTrackStateV1>(
+  trackState: T,
+  newStartedAtIso: string,
+  nowMs: number,
+): T {
+  const startMs = Date.parse(newStartedAtIso);
+  if (!Number.isFinite(startMs) || startMs > nowMs) {
+    throw new Error('Дата старта не может быть в будущем.');
+  }
+  const preview = previewStartCorrection(trackState, newStartedAtIso, nowMs);
+  return {
+    ...trackState,
+    counter: {
+      ...trackState.counter,
+      startedAt: newStartedAtIso,
+    },
+    achievements: preview.recalculatedAchievements,
+  };
+}
+
+function buildArchivedAchievements(
+  existing: AchievementsMap,
+  daysCompleted: number,
+  restartAtIso: string,
+  restartMs: number,
+): AchievementsMap {
+  const archived: AchievementsMap = {};
+  for (const milestone of MILESTONES) {
+    if (daysCompleted >= milestone.days) {
+      const prevUnlocked = existing[milestone.id];
+      const prevMs = prevUnlocked ? Date.parse(prevUnlocked) : Number.NaN;
+      archived[milestone.id] =
+        prevUnlocked && Number.isFinite(prevMs) && prevMs <= restartMs
+          ? prevUnlocked
+          : restartAtIso;
+    }
+  }
+  return archived;
+}
+
+export function restartTrackCounter<T extends SmokeTrackStateV1 | DrinkTrackStateV1>(
+  trackState: T,
+  restartAtIso: string,
+  nowMs: number,
+): T {
+  const restartMs = Date.parse(restartAtIso);
+  if (!Number.isFinite(restartMs) || restartMs > nowMs) {
+    throw new Error('Дата перезапуска не может быть в будущем.');
+  }
+
+  const prevStartedAt = trackState.counter.startedAt;
+  let nextPreviousAttempts = trackState.previousAttempts;
+
+  if (prevStartedAt !== null) {
+    const prevStartMs = Date.parse(prevStartedAt);
+    if (Number.isFinite(prevStartMs) && restartMs < prevStartMs) {
+      throw new Error('Дата перезапуска не может быть раньше начала текущей попытки.');
+    }
+    const completed = computeElapsed(prevStartedAt, restartMs).fullDays;
+    const archived: AttemptRecord = {
+      id: `${prevStartedAt}_${nowMs}_${trackState.previousAttempts.length + 1}`,
+      startedAt: prevStartedAt,
+      endedAt: restartAtIso,
+      daysCompleted: completed,
+      achievements: buildArchivedAchievements(
+        trackState.achievements,
+        completed,
+        restartAtIso,
+        restartMs,
+      ),
+    };
+    nextPreviousAttempts = [archived, ...trackState.previousAttempts];
+  }
+
+  const restarted: T = {
+    ...trackState,
+    counter: {
+      ...trackState.counter,
+      startedAt: restartAtIso,
+    },
+    achievements: {},
+    previousAttempts: nextPreviousAttempts,
+  };
+
+  return syncAchievementsForTrack(restarted, nowMs);
+}
+
+export type SnapshotValidationResult =
+  | { ok: true; snapshot: PersonalSnapshotV1 }
+  | { ok: false; reason: 'corrupt' | 'unknown_version' };
+
+function validateAchievements(raw: unknown): AchievementsMap | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const out: AchievementsMap = {};
+  for (const [k, v] of Object.entries(raw)) {
+    if (!VALID_MILESTONE_IDS.has(k) || !isValidIsoUtc(v)) return null;
+    out[k as MilestoneId] = v;
+  }
+  return out;
+}
+
+function validateAttempts(raw: unknown): AttemptRecord[] | null {
+  if (!Array.isArray(raw)) return null;
+  const out: AttemptRecord[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) return null;
+    const rec = item as Record<string, unknown>;
+    if (
+      typeof rec.id !== 'string' ||
+      !isValidIsoUtc(rec.startedAt) ||
+      !isValidIsoUtc(rec.endedAt) ||
+      typeof rec.daysCompleted !== 'number' ||
+      !Number.isInteger(rec.daysCompleted) ||
+      rec.daysCompleted < 0
+    ) {
+      return null;
+    }
+    const ach = validateAchievements(rec.achievements);
+    if (!ach) return null;
+    out.push({
+      id: rec.id,
+      startedAt: rec.startedAt,
+      endedAt: rec.endedAt,
+      daysCompleted: rec.daysCompleted,
+      achievements: ach,
+    });
+  }
+  return out;
+}
+
+function validateJournal(raw: unknown): Record<string, JournalEntryV1> | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const out: Record<string, JournalEntryV1> = {};
+  for (const [dateKey, entry] of Object.entries(raw)) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) return null;
+    if (!entry || typeof entry !== 'object' || Array.isArray(entry)) return null;
+    const e = entry as Record<string, unknown>;
+    if (e.mood !== 'good' && e.mood !== 'hard' && e.mood !== 'slip') return null;
+    if (typeof e.note !== 'string' || e.note.length > 240) return null;
+    out[dateKey] = { mood: e.mood, note: e.note };
+  }
+  return out;
+}
+
+function validateReasons(raw: unknown): string[] | null {
+  if (!Array.isArray(raw)) return null;
+  const out: string[] = [];
+  for (const item of raw) {
+    if (typeof item !== 'string' || item.length > 80) return null;
+    out.push(item);
+  }
+  return out;
+}
+
+function validateNullableBoundInt(value: unknown, min: number, max: number): number | null | undefined {
+  if (value === null) return null;
+  if (typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max) {
+    return value;
+  }
+  return undefined;
+}
+
+export function validateSnapshot(raw: unknown): SnapshotValidationResult {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    return { ok: false, reason: 'corrupt' };
+  }
+  const obj = raw as Record<string, unknown>;
+  if (obj.schemaVersion !== SCHEMA_VERSION) {
+    return {
+      ok: false,
+      reason: typeof obj.schemaVersion === 'number' ? 'unknown_version' : 'corrupt',
+    };
+  }
+
+  const settings = obj.settings as Record<string, unknown> | undefined;
+  const tracks = obj.tracks as Record<string, unknown> | undefined;
+  if (
+    !settings ||
+    typeof settings !== 'object' ||
+    !tracks ||
+    typeof tracks !== 'object'
+  ) {
+    return { ok: false, reason: 'corrupt' };
+  }
+
+  if (
+    settings.theme !== 'system' &&
+    settings.theme !== 'light' &&
+    settings.theme !== 'dark'
+  ) {
+    return { ok: false, reason: 'corrupt' };
+  }
+  if (settings.activeTrack !== 'smoke' && settings.activeTrack !== 'drink') {
+    return { ok: false, reason: 'corrupt' };
+  }
+
+  const rawSmoke = tracks.smoke as Record<string, unknown> | undefined;
+  const rawDrink = tracks.drink as Record<string, unknown> | undefined;
+  if (!rawSmoke || typeof rawSmoke !== 'object' || !rawDrink || typeof rawDrink !== 'object') {
+    return { ok: false, reason: 'corrupt' };
+  }
+
+  const smokeCounter = rawSmoke.counter as Record<string, unknown> | undefined;
+  const drinkCounter = rawDrink.counter as Record<string, unknown> | undefined;
+  if (!smokeCounter || typeof smokeCounter !== 'object' || !drinkCounter || typeof drinkCounter !== 'object') {
+    return { ok: false, reason: 'corrupt' };
+  }
+
+  const smokeStartedAt = smokeCounter.startedAt === null ? null : isValidIsoUtc(smokeCounter.startedAt) ? smokeCounter.startedAt : undefined;
+  const drinkStartedAt = drinkCounter.startedAt === null ? null : isValidIsoUtc(drinkCounter.startedAt) ? drinkCounter.startedAt : undefined;
+  const cigs = validateNullableBoundInt(
+    smokeCounter.cigarettesPerDay,
+    DEMO_LIMITS.cigsPerDay.min,
+    DEMO_LIMITS.cigsPerDay.max,
+  );
+  const packKopecks = validateNullableBoundInt(
+    smokeCounter.packPriceKopecks,
+    0,
+    DEMO_LIMITS.packPriceRub.max * 100,
+  );
+  const weeklyKopecks = validateNullableBoundInt(
+    drinkCounter.weeklySpendKopecks,
+    0,
+    DEMO_LIMITS.weeklySpendRub.max * 100,
+  );
+
+  if (
+    smokeStartedAt === undefined ||
+    drinkStartedAt === undefined ||
+    cigs === undefined ||
+    packKopecks === undefined ||
+    weeklyKopecks === undefined
+  ) {
+    return { ok: false, reason: 'corrupt' };
+  }
+
+  const smokeJournal = validateJournal(rawSmoke.journal);
+  const drinkJournal = validateJournal(rawDrink.journal);
+  const smokeAch = validateAchievements(rawSmoke.achievements);
+  const drinkAch = validateAchievements(rawDrink.achievements);
+  const smokeAttempts = validateAttempts(rawSmoke.previousAttempts);
+  const drinkAttempts = validateAttempts(rawDrink.previousAttempts);
+  const smokeReasons = validateReasons(rawSmoke.reasons);
+  const drinkReasons = validateReasons(rawDrink.reasons);
+
+  if (
+    !smokeJournal ||
+    !drinkJournal ||
+    !smokeAch ||
+    !drinkAch ||
+    !smokeAttempts ||
+    !drinkAttempts ||
+    !smokeReasons ||
+    !drinkReasons
+  ) {
+    return { ok: false, reason: 'corrupt' };
+  }
+
+  return {
+    ok: true,
+    snapshot: {
+      schemaVersion: SCHEMA_VERSION,
+      settings: {
+        theme: settings.theme,
+        activeTrack: settings.activeTrack,
+      },
+      tracks: {
+        smoke: {
+          counter: {
+            startedAt: smokeStartedAt,
+            cigarettesPerDay: cigs,
+            packPriceKopecks: packKopecks,
+          },
+          journal: smokeJournal,
+          achievements: smokeAch,
+          previousAttempts: smokeAttempts,
+          reasons: smokeReasons,
+        },
+        drink: {
+          counter: {
+            startedAt: drinkStartedAt,
+            weeklySpendKopecks: weeklyKopecks,
+          },
+          journal: drinkJournal,
+          achievements: drinkAch,
+          previousAttempts: drinkAttempts,
+          reasons: drinkReasons,
+        },
+      },
+    },
+  };
+}

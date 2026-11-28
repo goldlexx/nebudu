@@ -25,6 +25,9 @@ describe('pluralizeDays', () => {
     assert.equal(pluralizeDays(104), 'дня');
     assert.equal(pluralizeDays(111), 'дней');
     assert.equal(pluralizeDays(365), 'дней');
+    assert.equal(pluralizeDays(401), 'день');
+    assert.equal(pluralizeDays(411), 'дней');
+    assert.equal(pluralizeDays(730), 'дней');
   });
 });
 
@@ -100,7 +103,9 @@ describe('calculateDemoProgress', () => {
     assert.equal(res.avoidedCount, 0);
     assert.equal(res.nextMilestone?.days, 1);
     assert.equal(res.remainingToNext, 1);
-    assert.equal(res.ringRatio, 0.04);
+    assert.equal(res.ringRatio, 0);
+    assert.equal(res.ringDashOffset, ORBIT_CIRCUMFERENCE);
+    assert.equal(res.ringMarkerDeg, -90);
     assert.equal(res.unlockedCount, 0);
     assert.equal(res.milestones[0].isNext, true);
     assert.equal(res.nextLineText, 'До отметки «Первые сутки» — 1 день');

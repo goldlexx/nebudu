@@ -118,7 +118,8 @@ export function calculateDemoProgress(rawInput: DemoInput): DemoCalculation {
 
   const nextMilestone = MILESTONES.find((m) => m.days > days) ?? null;
   const remainingToNext = nextMilestone ? nextMilestone.days - days : 0;
-  const ringRatio = nextMilestone ? Math.min(1, Math.max(0.04, days / nextMilestone.days)) : 1;
+  const ringRatio =
+    days <= 0 ? 0 : nextMilestone ? Math.min(1, Math.max(0.04, days / nextMilestone.days)) : 1;
   const ringDashOffset = ORBIT_CIRCUMFERENCE * (1 - ringRatio);
   const ringMarkerDeg = ringRatio * 360 - 90;
 

@@ -7,7 +7,10 @@ export interface RecoveryItem {
   text: string;
 }
 
+export type MilestoneId = '1d' | '3d' | '7d' | '14d' | '30d' | '60d' | '90d' | '365d';
+
 export interface MilestoneItem {
+  id: MilestoneId;
   days: number;
   label: string;
 }
@@ -36,14 +39,14 @@ export const MANIFEST_ITEMS = [
 ] as const;
 
 export const MILESTONES: readonly MilestoneItem[] = [
-  { days: 1, label: 'Первые сутки' },
-  { days: 3, label: 'Три дня' },
-  { days: 7, label: 'Неделя' },
-  { days: 14, label: 'Две недели' },
-  { days: 30, label: 'Месяц' },
-  { days: 60, label: 'Два месяца' },
-  { days: 90, label: 'Три месяца' },
-  { days: 365, label: 'Год' },
+  { id: '1d', days: 1, label: 'Первые сутки' },
+  { id: '3d', days: 3, label: 'Три дня' },
+  { id: '7d', days: 7, label: 'Неделя' },
+  { id: '14d', days: 14, label: 'Две недели' },
+  { id: '30d', days: 30, label: 'Месяц' },
+  { id: '60d', days: 60, label: 'Два месяца' },
+  { id: '90d', days: 90, label: 'Три месяца' },
+  { id: '365d', days: 365, label: 'Год' },
 ];
 
 export const RECOVERY_DATA: Record<TrackId, readonly RecoveryItem[]> = {
