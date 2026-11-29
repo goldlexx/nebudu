@@ -26,7 +26,6 @@ jobs:
           cache-dependency-path: website/package-lock.json
 
       - uses: actions/configure-pages@v5
-        id: pages
 
       - name: Install dependencies
         working-directory: website
@@ -38,9 +37,7 @@ jobs:
 
       - name: Build
         working-directory: website
-        env:
-          PAGES_BASE: ${{ steps.pages.outputs.base_path }}
-        run: npm run build -- --base="${PAGES_BASE%/}/"
+        run: npm run build
 
       - uses: actions/upload-pages-artifact@v3
         with:

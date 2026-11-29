@@ -163,6 +163,8 @@ export function WorkspaceSection({
   const [diaryMessage, setDiaryMessage] = useState<string | null>(null);
   const [diaryError, setDiaryError] = useState<string | null>(null);
   const [diaryConflictKey, setDiaryConflictKey] = useState<string | null>(null);
+  const diarySavePendingRef = useRef(false);
+  const [isDiarySaving, setIsDiarySaving] = useState(false);
 
   // Черновик формы старта (только для ещё не запущенного направления)
   const [startDate, setStartDate] = useState(nowParts.dateYmd);
@@ -301,6 +303,7 @@ export function WorkspaceSection({
 
   const handleDiarySubmit = async (e: React.FormEvent, forceOverwrite = false) => {
     e.preventDefault();
+    if (diarySavePendingRef.current) return;
     setDiaryError(null);
     setDiaryMessage(null);
 
@@ -317,17 +320,27 @@ export function WorkspaceSection({
         ? activeDraft.baseEntry
         : savedEntry;
 
-    const res = await onSaveJournalEntry(
-      track,
-      selectedDateKey,
-      currentMood,
-      currentNote,
-      baseEntry,
-    );
+    diarySavePendingRef.current = true;
+    setIsDiarySaving(true);
+    let res: JournalMutationResponse;
+    try {
+      res = await onSaveJournalEntry(track, selectedDateKey, currentMood, currentNote, baseEntry);
+    } catch {
+      setDiaryError('Не удалось сохранить запись.');
+      return;
+    } finally {
+      diarySavePendingRef.current = false;
+      setIsDiarySaving(false);
+    }
 
     if (res.status === 'saved') {
       setDiaryConflictKey(null);
+      const storedEntry = res.latestSnapshot?.tracks[track].journal[selectedDateKey];
       setDrafts((prev) => {
+        const newerDraft = prev[draftKey];
+        if (newerDraft && newerDraft !== activeDraft) {
+          return { ...prev, [draftKey]: { ...newerDraft, baseEntry: storedEntry } };
+        }
         const next = { ...prev };
         delete next[draftKey];
         return next;
@@ -912,6 +925,7 @@ export function WorkspaceSection({
                       type="button"
                       className="btn btn-ink btn-compact"
                       id="conflictSaveMineBtn"
+                      disabled={writesDisabled || isDiarySaving}
                       onClick={(e) => handleDiarySubmit(e, true)}
                     >
                       Сохранить мою версию
@@ -934,7 +948,7 @@ export function WorkspaceSection({
                 type="submit"
                 className="btn btn-ink"
                 id="saveDiaryBtn"
-                disabled={writesDisabled}
+                disabled={writesDisabled || isDiarySaving}
               >
                 {savedEntry ? 'Обновить запись' : 'Сохранить запись'}
               </button>
