@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { TrackSwitch } from '../components/TrackSwitch';
 import {
   DEMO_PRESETS,
@@ -25,9 +26,32 @@ export function HeroSection({ input, calc, onUpdateInput }: HeroSectionProps) {
     onUpdateInput({ track });
   };
 
+  // Демонстрационный блок меняет высоту при смене направления и раскрытии настроек.
+  // Резервируем максимальную высоту левой колонки, чтобы она не прыгала.
+  const stageRef = useRef<HTMLDivElement>(null);
+  const [stageHeight, setStageHeight] = useState<number | null>(null);
+
+  useLayoutEffect(() => {
+    const el = stageRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(() => {
+      const height = Math.ceil(el.getBoundingClientRect().height);
+      setStageHeight((prev) => (prev !== null && height <= prev ? prev : height));
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
   return (
     <section className="hero container" id="tracker">
-      <div className="hero-grid">
+      <div
+        className="hero-grid"
+        style={
+          stageHeight
+            ? ({ '--hero-stage-h': `${stageHeight}px` } as CSSProperties)
+            : undefined
+        }
+      >
         <div className="hero-copy">
           <div className="hero-head">
             <span className="badge">
@@ -66,6 +90,7 @@ export function HeroSection({ input, calc, onUpdateInput }: HeroSectionProps) {
 
         <div
           className="stage"
+          ref={stageRef}
           aria-label="Демонстрационный счётчик прогресса: пример данных без сохранения"
         >
           <TrackSwitch
@@ -74,7 +99,17 @@ export function HeroSection({ input, calc, onUpdateInput }: HeroSectionProps) {
             ariaLabel="Выбор направления для демонстрации"
           />
 
-          <p className="demo-caption">Демонстрация</p>
+          <div className="stage-head">
+            <p className="demo-caption">Демонстрация</p>
+            <a
+              className="stage-telegram"
+              href={bot.url}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {bot.label} в Telegram ↗
+            </a>
+          </div>
 
           <div className="dot-wrap is-ready">
             <svg className="orbit" viewBox="0 0 200 200" aria-hidden="true">
@@ -127,7 +162,10 @@ export function HeroSection({ input, calc, onUpdateInput }: HeroSectionProps) {
             {calc.nextLineText}
           </p>
 
-          <dl className="dot-stats">
+          <dl
+            className="dot-stats"
+            aria-label={isSmoke ? 'Экономия и невыкуренные сигареты' : 'Экономия'}
+          >
             <div>
               <dt>Примерная экономия</dt>
               <dd className="tabular" id="savedValue">
@@ -210,7 +248,9 @@ export function HeroSection({ input, calc, onUpdateInput }: HeroSectionProps) {
                       }
                     />
                   </label>
-                  <p className="note pack-size" id="demoPackSize">Расчёт на 20 сигарет в пачке.</p>
+                  <p className="note pack-size" id="demoPackSize">
+                    Цена указана за пачку из 20 сигарет.
+                  </p>
                 </div>
               ) : (
                 <div className="grid2" id="drinkInputs">

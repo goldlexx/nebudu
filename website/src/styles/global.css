@@ -60,7 +60,10 @@ h3 { font-size: 1.15rem; font-weight: 700; line-height: 1.25; letter-spacing: -.
 .btn:active { transform: scale(.98); }
 .btn:disabled { opacity: .6; cursor: default; transform: none; }
 .btn-ink { background: var(--on-surface); color: var(--background); border-color: var(--on-surface); }
-.btn.btn-ink:not(:disabled):hover { background: var(--on-surface); opacity: .88; }
+/* На тёмном фоне --on-surface почти белый, поэтому инверсия меняет цвет текста, а не прозрачность. */
+.btn.btn-ink:not(:disabled):hover { background: var(--background); color: var(--on-surface); border-color: var(--on-surface); }
+.btn.btn-ink:not(:disabled):active { background: var(--surface-sunken); color: var(--on-surface); border-color: var(--on-surface); }
+.btn.btn-ink:focus-visible { outline: 3px solid var(--primary-text); outline-offset: 3px; }
 .btn-green { background: var(--green); color: var(--graphite); border-color: var(--green); }
 .btn.btn-green:not(:disabled):hover { background: var(--green); filter: brightness(.94); }
 .btn.btn-green:not(:disabled):active { background: var(--green); filter: brightness(.86); }
@@ -96,7 +99,7 @@ h3 { font-size: 1.15rem; font-weight: 700; line-height: 1.25; letter-spacing: -.
 /* ---------- Первый экран ---------- */
 .hero { padding-block: clamp(28px, 5vw, 64px) clamp(36px, 5vw, 64px); }
 .hero-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: clamp(32px, 6vw, 80px); align-items: start; }
-.hero-copy { display: grid; gap: 24px; justify-items: start; min-width: 0; }
+.hero-copy { display: grid; gap: 24px; justify-items: start; align-content: start; min-width: 0; min-block-size: var(--hero-stage-h, 0px); }
 .hero-head { display: grid; gap: 22px; justify-items: start; }
 .badge { display: inline-flex; align-items: center; gap: 9px; padding: 7px 14px 7px 12px; border-radius: var(--r-pill); border: 1px solid var(--outline); background: var(--surface); font-size: 13px; font-weight: 600; color: var(--on-surface-variant); max-width: 100%; }
 .hero-tail { display: grid; gap: 22px; justify-items: start; }
@@ -122,7 +125,9 @@ h3 { font-size: 1.15rem; font-weight: 700; line-height: 1.25; letter-spacing: -.
 @keyframes halo { 0%, 100% { transform: scale(1); opacity: .3; } 55% { transform: scale(1.11); opacity: 0; } }
 
 .next-line { font-size: 14px; color: var(--on-surface-variant); text-align: center; min-block-size: 2lh; align-content: center; }
-.dot-stats { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 12px; width: 100%; max-width: 360px; text-align: center; }
+.stage-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 12px; width: 100%; }
+.stage-telegram { display: none; font-size: 14px; font-weight: 700; color: var(--on-surface); text-decoration: underline; text-underline-offset: 3px; padding: 6px 4px; }
+.dot-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; width: 100%; max-width: 360px; text-align: center; }
 .dot-stats dt { font-size: 12px; color: var(--on-surface-muted); }
 .dot-stats dd { font-size: clamp(1.25rem, 2.6vw, 1.7rem); font-weight: 800; letter-spacing: -.03em; margin-top: 2px; white-space: nowrap; }
 .presets { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
@@ -254,8 +259,9 @@ input[type=range] { width: 100%; accent-color: var(--green); height: 28px; margi
 .sos-dot:hover { transform: scale(1.05); }
 .sos-dot:active { transform: scale(.97); }
 .sos-band :focus-visible, .w-btn:focus-visible { outline-color: var(--green); }
-.w-btn:hover { background: color-mix(in srgb, var(--green) 94%, black); }
-.w-btn:active { background: color-mix(in srgb, var(--green) 86%, black); }
+.w-btn:hover { background: color-mix(in srgb, var(--green) 88%, black); color: var(--graphite); }
+.w-btn:active { background: color-mix(in srgb, var(--green) 78%, black); color: var(--graphite); }
+.w-btn:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 
 /* ---------- Android ---------- */
 .android { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .9fr); gap: clamp(32px, 6vw, 80px); align-items: center; }
@@ -349,6 +355,8 @@ dialog::backdrop { background: rgba(25, 25, 25, .74); backdrop-filter: blur(5px)
   /* На мобильном сохраняем естественный порядок чтения и фокуса:
      заголовок и ссылка на Telegram идут перед большим счётчиком. */
   .hero-grid { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+  .hero-copy { min-block-size: 0; }
+  .stage-telegram { display: inline-block; }
   .routes, .ws-grid, .sos-band, .android, .about, .data-actions-grid { grid-template-columns: minmax(0, 1fr); }
   .route + .route { padding-left: 0; border-left: 0; border-top: 1px solid var(--outline-strong); }
   .route { padding-right: 0; }
