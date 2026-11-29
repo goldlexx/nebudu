@@ -12,6 +12,8 @@ import {
   type DemoInput,
 } from '../model/demo';
 
+import { WORKSPACE_HREF } from '../navigation';
+
 interface HeroSectionProps {
   input: DemoInput;
   calc: DemoCalculation;
@@ -58,7 +60,7 @@ export function HeroSection({ input, calc, onUpdateInput }: HeroSectionProps) {
               <span className="stop sm" aria-hidden="true" />
               Бесплатный социальный проект
             </span>
-            <h1 aria-label="Моя жизнь. Мой выбор.">
+            <h1 id="homeTitle" tabIndex={-1} aria-label="Моя жизнь. Мой выбор.">
               Моя жизнь<i className="stop" aria-hidden="true" />
               <br />
               Мой выбор<i className="stop" aria-hidden="true" />
@@ -67,9 +69,8 @@ export function HeroSection({ input, calc, onUpdateInput }: HeroSectionProps) {
 
           <div className="hero-tail">
             <p className="lead">
-              Спокойный спутник для тех, кто отказывается от сигарет или алкоголя. Видьте свой
-              прогресс, пережидайте острые минуты тяги и бережно отмечайте каждый день — без
-              осуждения, рекламы и платных тарифов.
+              Поддержка при отказе от сигарет и алкоголя. Следите за прогрессом, отмечайте
+              каждый день и пользуйтесь инструментами помощи при тяге.
             </p>
             <div className="hero-ctas">
               <a
@@ -80,8 +81,8 @@ export function HeroSection({ input, calc, onUpdateInput }: HeroSectionProps) {
               >
                 {bot.label} в Telegram ↗
               </a>
-              <a className="btn" href="#workspace">
-                Личное пространство
+              <a className="btn btn-green" href={WORKSPACE_HREF}>
+                Начать на сайте
               </a>
             </div>
             <p className="note">Без рекламы и подписок. Сайт не заменяет врача.</p>
@@ -195,7 +196,7 @@ export function HeroSection({ input, calc, onUpdateInput }: HeroSectionProps) {
           </div>
 
           <details className="tune">
-            <summary>Изменить пример и настроить расчёт</summary>
+            <summary>Настроить пример</summary>
             <div className="tune-body">
               <div>
                 <label className="slider-label" htmlFor="daysRange">

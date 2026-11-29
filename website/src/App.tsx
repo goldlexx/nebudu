@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ThemeChoice, TrackId } from './content/siteContent';
 import {
   DEFAULT_DEMO_INPUT,
@@ -40,12 +40,15 @@ import { Footer } from './sections/Footer';
 import { Header } from './sections/Header';
 import { HeroSection } from './sections/HeroSection';
 import { ManifestSection } from './sections/ManifestSection';
-import { MobileDock, type DockSectionId } from './sections/MobileDock';
+import { MobileDock } from './sections/MobileDock';
 import { RecoverySection } from './sections/RecoverySection';
-import { SosDialog, type ReasonActionResult } from './sections/SosDialog';
+import { SosDialog } from './sections/SosDialog';
+import type { ReasonActionResult } from './sections/PersonalReasons';
+import { useSiteRoute } from './navigation';
 import { SupportSection } from './sections/SupportSection';
 import {
   WorkspaceSection,
+  type JournalDrafts,
   type JournalMutationResponse,
   type WorkspaceStorageStatus,
 } from './sections/WorkspaceSection';
@@ -72,6 +75,7 @@ export function App() {
   const loadSeqRef = useRef(0);
 
   const [resetGeneration, setResetGeneration] = useState(0);
+  const [journalDrafts, setJournalDrafts] = useState<JournalDrafts>({});
   const [corruptRawData, setCorruptRawData] = useState<unknown>(undefined);
 
   const [storageStatus, setStorageStatus] = useState<WorkspaceStorageStatus>('loading');
@@ -80,7 +84,8 @@ export function App() {
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
 
   const [sosOpen, setSosOpen] = useState(false);
-  const [dockSection, setDockSection] = useState<DockSectionId>('tracker');
+  const { hash, isWorkspace, tab } = useSiteRoute();
+  const previousPageRef = useRef<boolean | null>(null);
   const lastTriggerRef = useRef<HTMLElement | null>(null);
 
   const senderIdRef = useRef<string>(createSenderId());
@@ -88,7 +93,7 @@ export function App() {
 
   const effectiveTheme = resolveTheme(personalSnapshot.settings.theme, systemTheme);
 
-  const reloadFromStorage = useCallback(async (fromResetEvent = false) => {
+  const reloadFromStorage = useCallback(async () => {
     const seq = ++loadSeqRef.current;
     const t = Date.now();
     const result = await loadPersonalSnapshot(t);
@@ -106,15 +111,13 @@ export function App() {
       setCorruptRawData(undefined);
       setStorageStatus('ready');
 
-      const isCrossTabReset =
-        fromResetEvent ||
-        (wasInitialized && prevEpoch !== result.meta.resetEpoch && result.isEmpty);
+      const isCrossTabReset = wasInitialized && prevEpoch !== result.meta.resetEpoch;
 
       if (isCrossTabReset) {
         setResetGeneration((g) => g + 1);
         setSaveStatusMessage(null);
         setStorageError(
-          'Локальные данные были удалены в другой вкладке. Состояние на этом экране сброшено.',
+          'Локальные данные были удалены в другой вкладке. Несохранённые изменения сброшены.',
         );
       } else {
         setStorageError(null);
@@ -143,22 +146,25 @@ export function App() {
     document.documentElement.dataset.theme = effectiveTheme;
   }, [effectiveTheme]);
 
+  const activeTrack = personalSnapshot.settings.activeTrack;
   useEffect(() => {
-    document.documentElement.dataset.track = demoInput.track;
-  }, [demoInput.track]);
+    document.documentElement.dataset.track = isWorkspace ? activeTrack : demoInput.track;
+  }, [activeTrack, demoInput.track, isWorkspace]);
+
+  useEffect(() => {
+    if (resetGeneration > 0) setJournalDrafts({});
+  }, [resetGeneration]);
 
   // Первичная загрузка личного пространства из IndexedDB и подписка на события других вкладок
   useEffect(() => {
-    void reloadFromStorage(false);
+    void reloadFromStorage();
 
     const sync = subscribeTabSync(senderIdRef.current, (event) => {
-      if (event.type === 'reset_all') {
-        void reloadFromStorage(true);
-      } else if (
+      if (
         event.resetEpoch !== storageMetaRef.current.resetEpoch ||
         event.revision > storageMetaRef.current.revision
       ) {
-        void reloadFromStorage(false);
+        void reloadFromStorage();
       }
     });
     tabSyncRef.current = sync;
@@ -174,7 +180,7 @@ export function App() {
     const refreshNow = () => setNowMs(Date.now());
     const onResume = () => {
       refreshNow();
-      void reloadFromStorage(false);
+      void reloadFromStorage();
     };
     const onVisibility = () => {
       if (document.visibilityState === 'visible') onResume();
@@ -218,30 +224,46 @@ export function App() {
     };
   }, [nowMs, personalSnapshot, storageStatus]);
 
-  useEffect(() => {
-    if (!('IntersectionObserver' in window)) return;
-    const targets: DockSectionId[] = ['tracker', 'workspace'];
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (
-            entry.isIntersecting &&
-            (entry.target.id === 'tracker' || entry.target.id === 'workspace')
-          ) {
-            setDockSection(entry.target.id);
-          }
-        }
-      },
-      { rootMargin: '-35% 0px -55% 0px' },
-    );
+  useLayoutEffect(() => {
+    const previousPage = previousPageRef.current;
+    previousPageRef.current = isWorkspace;
+    const pageChanged = previousPage !== null && previousPage !== isWorkspace;
 
-    for (const id of targets) {
-      const el = document.getElementById(id);
-      if (el) observer.observe(el);
+    document.title = isWorkspace ? 'Личное пространство — Не буду.' : 'Не буду. — Моя жизнь. Мой выбор.';
+    if (pageChanged) {
+      // При навигации через историю кнопка, открывшая диалог, может исчезнуть.
+      document.querySelector<HTMLDialogElement>('#sosDialog')?.close();
+      setSosOpen(false);
+    }
+    if (isWorkspace) {
+      if (previousPage !== true) {
+        window.scrollTo({ top: 0, behavior: 'instant' });
+        if (pageChanged) document.getElementById('workspaceTitle')?.focus({ preventScroll: true });
+      } else {
+        const tablist = document.getElementById('workspaceTabs');
+        if (tablist && tablist.getBoundingClientRect().top < 84) {
+          tablist.scrollIntoView({ behavior: 'instant' });
+        }
+        if (document.activeElement === document.body || tablist?.contains(document.activeElement)) {
+          document.getElementById(`tab-${tab}`)?.focus({ preventScroll: true });
+        }
+      }
+      return;
     }
 
-    return () => observer.disconnect();
-  }, []);
+    const anchor = document.getElementById(hash.slice(1));
+    if (pageChanged) {
+      const heading = anchor?.querySelector<HTMLElement>('h1, h2') ??
+        document.getElementById('homeTitle');
+      if (heading && !heading.hasAttribute('tabindex')) heading.tabIndex = -1;
+      heading?.focus({ preventScroll: true });
+    }
+    if (anchor && (pageChanged || previousPage === null)) {
+      anchor.scrollIntoView({ behavior: 'instant' });
+    } else if (pageChanged) {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+  }, [hash, isWorkspace, tab]);
 
   const commitPersonalMutation = useCallback(
     async (
@@ -755,62 +777,66 @@ export function App() {
     lastTriggerRef.current?.focus();
   };
 
-  const sosTrack = personalSnapshot.settings.activeTrack;
-  const sosReasons = personalSnapshot.tracks[sosTrack].reasons;
+  const sosReasons = personalSnapshot.tracks[activeTrack].reasons;
 
   return (
     <>
       <Header
         theme={effectiveTheme}
+        isWorkspace={isWorkspace}
         onToggleTheme={handleToggleTheme}
         onOpenSos={handleOpenSos}
       />
       <main id="top">
-        <HeroSection input={demoInput} calc={demoCalc} onUpdateInput={updateDemoInput} />
-        <ManifestSection />
-        <DirectionsSection />
-        <WorkspaceSection
-          snapshot={personalSnapshot}
-          nowMs={nowMs}
-          resetGeneration={resetGeneration}
-          storageStatus={storageStatus}
-          storageError={storageError}
-          saveStatusMessage={saveStatusMessage}
-          hasCorruptBackup={corruptRawData !== undefined}
-          onTrackChange={handlePersonalTrackChange}
-          onStartCounter={handleStartCounter}
-          onUpdateBase={handleUpdateBase}
-          onConfirmStartCorrection={handleConfirmStartCorrection}
-          onConfirmRestart={handleConfirmRestart}
-          onSaveJournalEntry={handleSaveJournalEntry}
-          onDeleteJournalEntry={handleDeleteJournalEntry}
-          onDeleteTrackData={handleDeleteTrackData}
-          onDeleteAllData={handleDeleteAllData}
-          onDownloadCorruptBackup={handleDownloadCorruptBackup}
-          onResetCorruptStorage={handleDeleteAllData}
-        />
-        <SupportSection onOpenSos={handleOpenSos} />
-        <RecoverySection
-          track={demoInput.track}
-          onTrackChange={handleDemoTrackChange}
-          days={demoCalc.days}
-        />
-        <AndroidSection track={demoInput.track} calc={demoCalc} onOpenSos={handleOpenSos} />
-        <FaqSection />
+        {isWorkspace ? (
+          <WorkspaceSection
+            activeTab={tab}
+            snapshot={personalSnapshot}
+            nowMs={nowMs}
+            resetGeneration={resetGeneration}
+            drafts={journalDrafts}
+            setDrafts={setJournalDrafts}
+            storageStatus={storageStatus}
+            storageError={storageError}
+            saveStatusMessage={saveStatusMessage}
+            hasCorruptBackup={corruptRawData !== undefined}
+            onTrackChange={handlePersonalTrackChange}
+            onStartCounter={handleStartCounter}
+            onUpdateBase={handleUpdateBase}
+            onConfirmStartCorrection={handleConfirmStartCorrection}
+            onConfirmRestart={handleConfirmRestart}
+            onSaveJournalEntry={handleSaveJournalEntry}
+            onDeleteJournalEntry={handleDeleteJournalEntry}
+            onDeleteTrackData={handleDeleteTrackData}
+            onDeleteAllData={handleDeleteAllData}
+            onDownloadCorruptBackup={handleDownloadCorruptBackup}
+            onResetCorruptStorage={handleDeleteAllData}
+            onAddReason={handleAddReason}
+            onUpdateReason={handleUpdateReason}
+            onDeleteReason={handleDeleteReason}
+          />
+        ) : (
+          <>
+            <HeroSection input={demoInput} calc={demoCalc} onUpdateInput={updateDemoInput} />
+            <ManifestSection />
+            <DirectionsSection />
+            <SupportSection onOpenSos={handleOpenSos} />
+            <RecoverySection
+              track={demoInput.track}
+              onTrackChange={handleDemoTrackChange}
+              days={demoCalc.days}
+            />
+            <AndroidSection track={demoInput.track} calc={demoCalc} onOpenSos={handleOpenSos} />
+            <FaqSection />
+          </>
+        )}
       </main>
-      <Footer theme={effectiveTheme} />
-      <MobileDock activeSection={dockSection} onOpenSos={handleOpenSos} />
+      <Footer theme={effectiveTheme} isWorkspace={isWorkspace} />
+      <MobileDock isWorkspace={isWorkspace} onOpenSos={handleOpenSos} />
       <SosDialog
         open={sosOpen}
         onClose={handleCloseSos}
-        track={sosTrack}
-        onTrackChange={handlePersonalTrackChange}
-        reasons={sosReasons}
-        storageBlocked={storageStatus === 'unavailable' || storageStatus === 'corrupt'}
-        storageError={storageError}
-        onAddReason={handleAddReason}
-        onUpdateReason={handleUpdateReason}
-        onDeleteReason={handleDeleteReason}
+        personalReasons={isWorkspace ? sosReasons : undefined}
       />
     </>
   );

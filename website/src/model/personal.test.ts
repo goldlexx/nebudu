@@ -756,7 +756,7 @@ describe('diary CRUD, export, migration, deletion, and cross-tab conflicts (stag
     }
   });
 
-  it('deletes single track independently and prevents stale tab resurrection after deleteAllPersonalData', async () => {
+  it('deletes a single track independently and rejects stale writes after either deletion', async () => {
     const nowMs = Date.parse('2026-11-28T12:00:00.000Z');
     const fake = createFakeIndexedDb();
     (globalThis as unknown as Record<string, unknown>).window = { indexedDB: fake.indexedDB };
@@ -803,8 +803,25 @@ describe('diary CRUD, export, migration, deletion, and cross-tab conflicts (stag
       assert.equal(afterTrackDelete.snapshot.settings.theme, 'dark');
     }
 
-    // Tab 2 deletes ALL personal data
-    const staleEpoch = saved.meta.resetEpoch;
+    const staleTrackWrite = await mutatePersonalSnapshot(
+      (cur) => ({
+        ...cur,
+        tracks: {
+          ...cur.tracks,
+          smoke: upsertJournalEntry(cur.tracks.smoke, '2026-11-27', 'good', 'Старый черновик', nowMs),
+        },
+      }),
+      nowMs,
+      { expectedResetEpoch: saved.meta.resetEpoch },
+    );
+    assert.equal(staleTrackWrite.status, 'reset_conflict');
+    const afterStaleTrackWrite = await loadPersonalSnapshot(nowMs);
+    assert.equal(afterStaleTrackWrite.status, 'ready');
+    if (afterStaleTrackWrite.status !== 'ready') return;
+    assert.deepEqual(afterStaleTrackWrite.snapshot.tracks.smoke.journal, {});
+
+    // Затем удаляем все данные, а старая вкладка всё ещё хранит снимок после удаления направления.
+    const staleEpoch = afterStaleTrackWrite.meta.resetEpoch;
     const wiped = await deleteAllPersonalData();
     assert.equal(wiped.status, 'deleted');
     if (wiped.status !== 'deleted') return;

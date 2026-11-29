@@ -38,6 +38,7 @@ export type StorageDeleteAllResult =
 
 export interface MutationOptions {
   expectedResetEpoch?: string;
+  rotateResetEpoch?: boolean;
   isConsistentWithCurrent?: (current: PersonalSnapshotV1) => boolean;
 }
 
@@ -249,7 +250,7 @@ export async function mutatePersonalSnapshot(
             current = migrated.snapshot;
           }
 
-          // Отклоняем изменения из устаревшего снимка после полного удаления в другой вкладке.
+          // Отклоняем изменения из устаревшего снимка после удаления в другой вкладке.
           if (
             options?.expectedResetEpoch !== undefined &&
             rawMeta !== undefined &&
@@ -286,7 +287,7 @@ export async function mutatePersonalSnapshot(
           }
 
           const nextMeta: StorageMeta = {
-            resetEpoch: currentMeta.resetEpoch,
+            resetEpoch: options?.rotateResetEpoch ? generateResetEpoch() : currentMeta.resetEpoch,
             revision: currentMeta.revision + 1,
           };
           outcome = {
@@ -357,6 +358,7 @@ export async function deleteTrackPersonalData(
 ): Promise<StorageSaveResult> {
   return mutatePersonalSnapshot((current) => clearTrackData(current, track), nowMs, {
     expectedResetEpoch,
+    rotateResetEpoch: true,
   });
 }
 

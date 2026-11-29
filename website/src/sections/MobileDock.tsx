@@ -1,20 +1,20 @@
-export type DockSectionId = 'tracker' | 'workspace';
+import { HOME_HREF, WORKSPACE_HREF } from '../navigation';
 
 interface MobileDockProps {
-  activeSection: DockSectionId;
+  isWorkspace: boolean;
   onOpenSos: (trigger: HTMLElement) => void;
 }
 
-export function MobileDock({ activeSection, onOpenSos }: MobileDockProps) {
+export function MobileDock({ isWorkspace, onOpenSos }: MobileDockProps) {
   return (
     <nav className="dock" aria-label="Быстрые действия">
       <a
         className="item"
-        href="#tracker"
-        aria-current={activeSection === 'tracker' ? 'true' : undefined}
+        href={HOME_HREF}
+        aria-current={isWorkspace ? undefined : 'page'}
       >
         <span className="sd" aria-hidden="true" />
-        Путь
+        Главная
       </a>
       <button
         type="button"
@@ -26,11 +26,11 @@ export function MobileDock({ activeSection, onOpenSos }: MobileDockProps) {
       </button>
       <a
         className="item"
-        href="#workspace"
-        aria-current={activeSection === 'workspace' ? 'true' : undefined}
+        href={WORKSPACE_HREF}
+        aria-current={isWorkspace ? 'page' : undefined}
       >
         <span className="sd" aria-hidden="true" />
-        Дневник
+        Мой прогресс
       </a>
     </nav>
   );

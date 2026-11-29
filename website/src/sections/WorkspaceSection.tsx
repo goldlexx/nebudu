@@ -1,4 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type Dispatch, type KeyboardEvent, type SetStateAction } from 'react';
+import { WORKSPACE_TABS, workspaceTabHref, type WorkspaceTab } from '../navigation';
+import { PersonalReasons, type PersonalReasonActions } from './PersonalReasons';
 import { TrackSwitch } from '../components/TrackSwitch';
 import { MILESTONES, type TrackId } from '../content/siteContent';
 import { DEMO_LIMITS, pluralizeDays } from '../model/demo';
@@ -35,10 +37,15 @@ interface JournalDraft {
   baseEntry: JournalEntryV1 | undefined;
 }
 
-interface WorkspaceSectionProps {
+export type JournalDrafts = Record<string, JournalDraft>;
+
+interface WorkspaceSectionProps extends PersonalReasonActions {
+  activeTab: WorkspaceTab;
   snapshot: PersonalSnapshotV1;
   nowMs: number;
   resetGeneration: number;
+  drafts: JournalDrafts;
+  setDrafts: Dispatch<SetStateAction<JournalDrafts>>;
   storageStatus: WorkspaceStorageStatus;
   storageError: string | null;
   saveStatusMessage: string | null;
@@ -111,9 +118,12 @@ function formatLocalDate(iso: string): string {
 }
 
 export function WorkspaceSection({
+  activeTab,
   snapshot,
   nowMs,
   resetGeneration,
+  drafts,
+  setDrafts,
   storageStatus,
   storageError,
   saveStatusMessage,
@@ -129,6 +139,9 @@ export function WorkspaceSection({
   onDeleteAllData,
   onDownloadCorruptBackup,
   onResetCorruptStorage,
+  onAddReason,
+  onUpdateReason,
+  onDeleteReason,
 }: WorkspaceSectionProps) {
   const track = snapshot.settings.activeTrack;
   const isSmoke = track === 'smoke';
@@ -138,16 +151,12 @@ export function WorkspaceSection({
     [track, trackState, nowMs],
   );
 
-  const [activeTab, setActiveTab] = useState<'diary' | 'stats'>('diary');
   const todayKey = useMemo(() => toLocalDateKey(new Date(nowMs)), [nowMs]);
   const [selectedDateKey, setSelectedDateKey] = useState<string>(todayKey);
-  const tabDiaryRef = useRef<HTMLButtonElement>(null);
-  const tabStatsRef = useRef<HTMLButtonElement>(null);
+  const tabsRef = useRef<HTMLDivElement>(null);
 
   const nowParts = utcIsoToLocalParts(new Date(nowMs).toISOString());
 
-  // Черновики дневника привязаны к направлению и дате (`${track}:${dateKey}`)
-  const [drafts, setDrafts] = useState<Record<string, JournalDraft>>({});
   const [diaryMessage, setDiaryMessage] = useState<string | null>(null);
   const [diaryError, setDiaryError] = useState<string | null>(null);
   const [diaryConflictKey, setDiaryConflictKey] = useState<string | null>(null);
@@ -168,11 +177,11 @@ export function WorkspaceSection({
   const [correctionPreview, setCorrectionPreview] = useState<StartCorrectionPreview | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [dataStatus, setDataStatus] = useState<string | null>(null);
+  const [reasonFormGeneration, setReasonFormGeneration] = useState(0);
 
   // Полный сброс черновиков и UI-подпанелей при удалении всех данных (в этой или другой вкладке)
   useEffect(() => {
     if (resetGeneration === 0) return;
-    setDrafts({});
     setDiaryMessage(null);
     setDiaryError(null);
     setDiaryConflictKey(null);
@@ -181,7 +190,10 @@ export function WorkspaceSection({
     setCorrectionPreview(null);
     setFormError(null);
     setActionError(null);
-    setSelectedDateKey(toLocalDateKey(new Date()));
+    const now = utcIsoToLocalParts(new Date().toISOString());
+    setSelectedDateKey(now.dateYmd);
+    setStartDate(now.dateYmd);
+    setStartTime(now.timeHm);
   }, [resetGeneration]);
 
   // Сброс открытой подпанели счётчика и статусов только при смене направления
@@ -262,11 +274,20 @@ export function WorkspaceSection({
     });
   };
 
-  const handleTabKeyDown = (tab: 'diary' | 'stats', key: string) => {
-    if (key !== 'ArrowRight' && key !== 'ArrowLeft') return;
-    const next = tab === 'diary' ? 'stats' : 'diary';
-    setActiveTab(next);
-    (next === 'diary' ? tabDiaryRef : tabStatsRef).current?.focus();
+  const handleTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    const last = WORKSPACE_TABS.length - 1;
+    const nextIndex = {
+      ArrowLeft: index === 0 ? last : index - 1,
+      ArrowRight: index === last ? 0 : index + 1,
+      Home: 0,
+      End: last,
+    }[event.key];
+    if (nextIndex === undefined) return;
+
+    event.preventDefault();
+    const next = WORKSPACE_TABS[nextIndex].id;
+    window.location.hash = workspaceTabHref(next);
+    tabsRef.current?.querySelector<HTMLButtonElement>(`#tab-${next}`)?.focus();
   };
 
   const handleDiarySubmit = async (e: React.FormEvent, forceOverwrite = false) => {
@@ -396,7 +417,9 @@ export function WorkspaceSection({
       setDiaryConflictKey(null);
       setDiaryMessage(null);
       setDiaryError(null);
+      setActionPanel('none');
       setDataPanel('none');
+      setReasonFormGeneration((generation) => generation + 1);
       setDataStatus(`Данные направления «${isSmoke ? 'НЕ КУРЮ' : 'НЕ ПЬЮ'}» удалены.`);
     }
   };
@@ -563,21 +586,17 @@ export function WorkspaceSection({
     }
   };
 
-  const writesDisabled = storageStatus === 'unavailable' || storageStatus === 'corrupt';
+  const writesDisabled = storageStatus !== 'ready';
 
   return (
     <section className="section" id="workspace">
       <div className="container">
         <div className="ws-head">
           <div className="ws-head-copy">
-            <span className="tag">Ваши данные на этом устройстве</span>
-            <h2>
+            <h1 id="workspaceTitle" tabIndex={-1}>
               Личное пространство<i className="stop" aria-hidden="true" />
-            </h2>
-            <p className="lead">
-              Независимый личный прогресс и дневник для каждого направления. Данные не передаются в
-              сеть, а демо-пример вверху не затрагивает ваши записи.
-            </p>
+            </h1>
+            <p className="lead">Ваш прогресс и записи остаются в этом браузере.</p>
             <TrackSwitch
               track={track}
               onChange={onTrackChange}
@@ -585,103 +604,53 @@ export function WorkspaceSection({
             />
           </div>
 
-          <div className="tabs" role="tablist" aria-label="Разделы личного пространства">
-            <button
-              ref={tabDiaryRef}
-              type="button"
-              role="tab"
-              id="tabDiary"
-              aria-selected={activeTab === 'diary'}
-              aria-controls="panelDiary"
-              tabIndex={activeTab === 'diary' ? 0 : -1}
-              onClick={() => setActiveTab('diary')}
-              onKeyDown={(e) => handleTabKeyDown('diary', e.key)}
-            >
-              Дневник и календарь
-            </button>
-            <button
-              ref={tabStatsRef}
-              type="button"
-              role="tab"
-              id="tabStats"
-              aria-selected={activeTab === 'stats'}
-              aria-controls="panelStats"
-              tabIndex={activeTab === 'stats' ? 0 : -1}
-              onClick={() => setActiveTab('stats')}
-              onKeyDown={(e) => handleTabKeyDown('stats', e.key)}
-            >
-              Отметки пути
-            </button>
+          <div className="tabs" id="workspaceTabs" role="tablist" aria-label="Разделы личного пространства" ref={tabsRef}>
+            {WORKSPACE_TABS.map(({ id, label }, index) => (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                id={`tab-${id}`}
+                aria-selected={activeTab === id}
+                aria-controls={`panel-${id}`}
+                tabIndex={activeTab === id ? 0 : -1}
+                onClick={() => { window.location.hash = workspaceTabHref(id); }}
+                onKeyDown={(event) => handleTabKeyDown(event, index)}
+              >
+                {label}
+              </button>
+            ))}
           </div>
         </div>
 
-        <div className="panel personal-counter-panel" id="personalCounterCard">
+        {storageError && (
+          <p className="status-err workspace-status" role="alert">
+            {storageError}
+            {storageStatus === 'corrupt' && activeTab !== 'settings' && (
+              <> <a href={workspaceTabHref('settings')}>Открыть настройки</a></>
+            )}
+          </p>
+        )}
+        {saveStatusMessage && (
+          <p className="status-ok workspace-status" id="saveStatusMessage" role="status">
+            {saveStatusMessage}
+          </p>
+        )}
+
+        <div
+          className="panel"
+          id="panel-counter"
+          role="tabpanel"
+          aria-labelledby="tab-counter"
+          tabIndex={0}
+          hidden={activeTab !== 'counter'}
+        >
           <div className="panel-top">
             <div>
-              <h3>{isSmoke ? 'Личный счётчик: НЕ КУРЮ' : 'Личный счётчик: НЕ ПЬЮ'}</h3>
-              <p className="note">
-                Полные сутки (24 часа) считаются от выбранного момента старта и обновляются
-                автоматически.
-              </p>
+              <h2 className="panel-heading">Личный счётчик</h2>
             </div>
             <span className="tag">{isSmoke ? 'НЕ КУРЮ' : 'НЕ ПЬЮ'}</span>
           </div>
-
-          {storageError && (
-            <div className="status-err" id="storageWarning" role="alert">
-              <strong>Внимание о хранении:</strong> {storageError}
-              {storageStatus === 'corrupt' && (
-                <div className="btns" style={{ marginTop: 10 }}>
-                  {hasCorruptBackup && (
-                    <button
-                      type="button"
-                      className="btn btn-compact"
-                      id="downloadCorruptBackupBtn"
-                      onClick={onDownloadCorruptBackup}
-                    >
-                      Скачать исходник JSON
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    className="btn btn-compact"
-                    id="openCorruptResetBtn"
-                    onClick={() => setDataPanel('reset_corrupt')}
-                  >
-                    Сбросить хранилище
-                  </button>
-                </div>
-              )}
-              {dataPanel === 'reset_corrupt' && (
-                <div style={{ marginTop: 10 }}>
-                  <p className="note" style={{ marginBottom: 8 }}>
-                    Сброс удалит нечитаемую запись в этом браузере. Убедитесь, что при необходимости
-                    скачали резервную копию.
-                  </p>
-                  <div className="btns">
-                    <button
-                      type="button"
-                      className="btn btn-ink btn-compact"
-                      id="confirmCorruptResetBtn"
-                      onClick={async () => {
-                        const ok = await onResetCorruptStorage();
-                        if (ok) setDataPanel('none');
-                      }}
-                    >
-                      Подтвердить сброс
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn-compact"
-                      onClick={() => setDataPanel('none')}
-                    >
-                      Отмена
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
 
           {storageStatus === 'loading' ? (
             <p className="note">Загрузка локальных данных…</p>
@@ -693,10 +662,9 @@ export function WorkspaceSection({
                   <span className="personal-dot-word">не начат</span>
                 </div>
                 <div className="personal-meta">
-                  <p className="personal-elapsed">Направление ещё не настроено</p>
+                  <p className="personal-elapsed">Отсчёт ещё не начат</p>
                   <p className="note">
-                    Укажите дату и время начала отказа. Базу расходов можно ввести сейчас или
-                    позже — при незаданной базе экономия не вычисляется.
+                    Укажите дату и время начала отказа. Расходы можно добавить позже.
                   </p>
                 </div>
               </div>
@@ -851,11 +819,289 @@ export function WorkspaceSection({
 
               {!progress.hasBase && (
                 <p className="note">
-                  Параметры расхода пока не заданы — экономия не рассчитывается (в отличие от 0 ₽,
-                  это пустое значение).
+                  <a href={workspaceTabHref('settings')}>Добавьте расходы в настройках</a>, чтобы увидеть экономию.
                 </p>
               )}
 
+              <a className="btn btn-compact" href={workspaceTabHref('settings')}>
+                Настроить счётчик
+              </a>
+            </>
+          )}
+        </div>
+
+        <div
+          id="panel-diary"
+          role="tabpanel"
+          aria-labelledby="tab-diary"
+          className="ws-grid"
+          tabIndex={0}
+          hidden={activeTab !== 'diary'}
+        >
+          <form className="panel" id="diaryForm" onSubmit={(e) => handleDiarySubmit(e, false)}>
+            <div>
+              <h2 className="panel-heading" id="selectedDayTitle">{selectedLabel}</h2>
+              <p className="note">
+                {savedEntry
+                  ? 'Выберите состояние и при необходимости обновите или удалите запись за этот день.'
+                  : 'Выберите день в календаре, состояние и при желании добавьте короткую заметку.'}
+              </p>
+            </div>
+            <div className="moods" role="group" aria-label="Как прошёл день">
+              <button
+                type="button"
+                className="mood"
+                data-mood="good"
+                aria-pressed={currentMood === 'good'}
+                onClick={() => updateDraft('good', currentNote)}
+              >
+                <span className="sd good" aria-hidden="true" />
+                Всё спокойно
+              </button>
+              <button
+                type="button"
+                className="mood"
+                data-mood="hard"
+                aria-pressed={currentMood === 'hard'}
+                onClick={() => updateDraft('hard', currentNote)}
+              >
+                <span className="sd hard" aria-hidden="true" />
+                Было тяжело, но вы справились
+              </button>
+              <button
+                type="button"
+                className="mood"
+                data-mood="slip"
+                aria-pressed={currentMood === 'slip'}
+                onClick={() => updateDraft('slip', currentNote)}
+              >
+                <span className="sd slip" aria-hidden="true" />
+                Был срыв
+              </button>
+            </div>
+
+            <label className="field">
+              <span className="field-meta">
+                <span>Что помогло или что вы заметили</span>
+                <span className="tabular">
+                  {currentNote.length} / {JOURNAL_NOTE_MAX_LENGTH}
+                </span>
+              </span>
+              <textarea
+                id="diaryNote"
+                maxLength={JOURNAL_NOTE_MAX_LENGTH}
+                value={currentNote}
+                placeholder="Например: прогулялись после ужина, выпили воды"
+                onChange={(e) => updateDraft(currentMood, e.target.value)}
+              />
+            </label>
+
+            {diaryError && (
+              <div className="status-err" id="diaryError" role="alert">
+                <p>{diaryError}</p>
+                {isConflictOnSelected && (
+                  <div className="btns" style={{ marginTop: 10 }}>
+                    <button
+                      type="button"
+                      className="btn btn-ink btn-compact"
+                      id="conflictSaveMineBtn"
+                      onClick={(e) => handleDiarySubmit(e, true)}
+                    >
+                      Сохранить мою версию
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-compact"
+                      id="conflictUseRemoteBtn"
+                      onClick={handleDiscardConflictDraft}
+                    >
+                      Оставить версию из другой вкладки
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div className="btns">
+              <button
+                type="submit"
+                className="btn btn-ink"
+                id="saveDiaryBtn"
+                disabled={writesDisabled}
+              >
+                {savedEntry ? 'Обновить запись' : 'Сохранить запись'}
+              </button>
+              {savedEntry && (
+                <button
+                  type="button"
+                  className="btn"
+                  id="deleteDiaryEntryBtn"
+                  disabled={writesDisabled}
+                  onClick={handleDiaryDelete}
+                >
+                  Удалить запись
+                </button>
+              )}
+            </div>
+
+            <p className="note" id="diaryStatus" role="status">
+              {diaryMessage ??
+                'Если случился срыв — это не обнуляет счётчик автоматически. Перезапуск возможен только по вашему явному подтверждению.'}
+            </p>
+          </form>
+
+          <div className="panel">
+            <div className="panel-top">
+              <h2 className="panel-heading">Календарь за 5 недель</h2>
+              <span className="tag" id="workspaceTrackTag">
+                {isSmoke ? 'НЕ КУРЮ' : 'НЕ ПЬЮ'}
+              </span>
+            </div>
+            <div className="cal" id="calendarGrid" role="group" aria-label="Календарь отметок">
+              {WEEKDAYS.map((wd) => (
+                <div key={wd} className="cal-wd">
+                  {wd}
+                </div>
+              ))}
+              {cells.map((cell) => {
+                const entry = trackState.journal[cell.key];
+                const dateHuman = cell.date.toLocaleDateString('ru-RU', {
+                  day: 'numeric',
+                  month: 'long',
+                });
+                const stateLabel = entry ? MOOD_LABELS[entry.mood] : 'Без записи';
+                return (
+                  <button
+                    key={cell.key}
+                    type="button"
+                    className="cal-day"
+                    data-date={cell.key}
+                    data-state={entry ? entry.mood : ''}
+                    aria-pressed={selectedDateKey === cell.key}
+                    aria-current={cell.isToday ? 'date' : undefined}
+                    disabled={cell.isFuture}
+                    aria-label={`${dateHuman}, ${stateLabel}`}
+                    onClick={() => {
+                      setSelectedDateKey(cell.key);
+                      setDiaryError(null);
+                      setDiaryMessage(null);
+                    }}
+                  >
+                    {cell.date.getDate()}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="legend" aria-label="Обозначения календаря">
+              <span>
+                <i className="sd good" aria-hidden="true" />
+                Спокойно
+              </span>
+              <span>
+                <i className="sd hard" aria-hidden="true" />
+                Было трудно
+              </span>
+              <span>
+                <i className="sd slip" aria-hidden="true" />
+                Срыв — часть пути
+              </span>
+              <span>
+                <i className="sd" aria-hidden="true" />
+                Без записи
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div
+          id="panel-achievements"
+          role="tabpanel"
+          aria-labelledby="tab-achievements"
+          tabIndex={0}
+          hidden={activeTab !== 'achievements'}
+        >
+          <div className="panel">
+            <div className="panel-top">
+              <div>
+                <h2 className="panel-heading">Отметки пути ({isSmoke ? 'НЕ КУРЮ' : 'НЕ ПЬЮ'})</h2>
+                <p className="note">
+                  {progress.hasStarted
+                    ? 'Личные отметки текущей попытки по времени с даты старта.'
+                    : 'Запустите личный счётчик выше, чтобы отслеживать свои отметки пути.'}
+                </p>
+              </div>
+              <span className="tag tabular" id="unlockedSummary">
+                Открыто: {progress.unlockedCount} из {progress.milestones.length}
+              </span>
+            </div>
+
+            <ol className="path" id="achievementsPath" aria-label="Личные отметки пути">
+              {progress.milestones.map((milestone) => {
+                const itemClass = milestone.reached
+                  ? 'reached'
+                  : milestone.isNext
+                    ? 'next'
+                    : undefined;
+                return (
+                  <li key={milestone.id} className={itemClass}>
+                    <span className="node" aria-hidden="true" />
+                    <strong>{milestone.label}</strong>
+                    <span className="meta">
+                      {milestone.reached
+                        ? milestone.unlockedAt
+                          ? `Открыто: ${formatLocalDate(milestone.unlockedAt)}`
+                          : 'Достигнуто'
+                        : progress.hasStarted
+                          ? `Ещё ${milestone.remainingDays} ${pluralizeDays(milestone.remainingDays)}`
+                          : `Порог: ${milestone.days} сут.`}
+                    </span>
+                  </li>
+                );
+              })}
+            </ol>
+
+            {trackState.previousAttempts.length > 0 && (
+              <div className="d-sec" id="previousAttemptsSection">
+                <h3>Предыдущие попытки</h3>
+                <p className="note">
+                  Достижения прошлых попыток сохраняются в истории этого направления.
+                </p>
+                <ul className="attempts-list">
+                  {trackState.previousAttempts.map((attempt) => {
+                    const count = Object.keys(attempt.achievements).length;
+                    return (
+                      <li key={attempt.id} className="attempt-item">
+                        <div className="attempt-head">
+                          <span>
+                            {formatLocalDate(attempt.startedAt)} — {formatLocalDate(attempt.endedAt)}
+                          </span>
+                          <span className="tabular">
+                            {attempt.daysCompleted} {pluralizeDays(attempt.daysCompleted)}
+                          </span>
+                        </div>
+                        <span className="note">
+                          Сохранено отметок: {count} из {MILESTONES.length}
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div
+          className="workspace-settings"
+          id="panel-settings"
+          role="tabpanel"
+          aria-labelledby="tab-settings"
+          tabIndex={0}
+          hidden={activeTab !== 'settings'}
+        >
+          {progress.hasStarted && (
+            <section className="panel">
+              <h2 className="panel-heading">Настройки счётчика</h2>
               <div className="btns">
                 <button
                   type="button"
@@ -1100,394 +1346,183 @@ export function WorkspaceSection({
                   </div>
                 </form>
               )}
-            </>
+            </section>
           )}
-
-          {saveStatusMessage && (
-            <p className="status-ok" id="saveStatusMessage" role="status">
-              {saveStatusMessage}
-            </p>
-          )}
-
-          <p className="note">
-            Данные хранятся локально в IndexedDB этого браузера и не отправляются на сервер.
-            Очистка данных браузера или приватный режим могут привести к их потере.
-          </p>
-        </div>
-
-        <div
-          id="panelDiary"
-          role="tabpanel"
-          aria-labelledby="tabDiary"
-          className={activeTab === 'diary' ? 'ws-grid' : 'ws-grid hidden'}
-        >
-          <form className="panel" id="diaryForm" onSubmit={(e) => handleDiarySubmit(e, false)}>
-            <div>
-              <h3 id="selectedDayTitle">{selectedLabel}</h3>
-              <p className="note">
-                {savedEntry
-                  ? 'Выберите состояние и при необходимости обновите или удалите запись за этот день.'
-                  : 'Выберите день в календаре, состояние и при желании добавьте короткую заметку.'}
-              </p>
-            </div>
-            <div className="moods" role="group" aria-label="Как прошёл день">
-              <button
-                type="button"
-                className="mood"
-                data-mood="good"
-                aria-pressed={currentMood === 'good'}
-                onClick={() => updateDraft('good', currentNote)}
-              >
-                <span className="sd good" aria-hidden="true" />
-                Всё спокойно
-              </button>
-              <button
-                type="button"
-                className="mood"
-                data-mood="hard"
-                aria-pressed={currentMood === 'hard'}
-                onClick={() => updateDraft('hard', currentNote)}
-              >
-                <span className="sd hard" aria-hidden="true" />
-                Было тяжело, но вы справились
-              </button>
-              <button
-                type="button"
-                className="mood"
-                data-mood="slip"
-                aria-pressed={currentMood === 'slip'}
-                onClick={() => updateDraft('slip', currentNote)}
-              >
-                <span className="sd slip" aria-hidden="true" />
-                Был срыв
-              </button>
+          <PersonalReasons
+            key={`${track}:${resetGeneration}:${reasonFormGeneration}`}
+            track={track}
+            reasons={trackState.reasons}
+            storageBlocked={writesDisabled}
+            onAddReason={onAddReason}
+            onUpdateReason={onUpdateReason}
+            onDeleteReason={onDeleteReason}
+          />
+          <div className="panel" id="dataManagementCard">
+            <div className="panel-top">
+              <div>
+                <h2 className="panel-heading">Управление локальными данными</h2>
+                <p className="note">
+                  Скачивание резервной копии и удаление записей выполняются только по вашему явному
+                  действию. Скачанными файлами и записями в Telegram-ботах вы управляете отдельно.
+                </p>
+              </div>
             </div>
 
-            <label className="field">
-              <span className="field-meta">
-                <span>Что помогло или что вы заметили</span>
-                <span className="tabular">
-                  {currentNote.length} / {JOURNAL_NOTE_MAX_LENGTH}
-                </span>
-              </span>
-              <textarea
-                id="diaryNote"
-                maxLength={JOURNAL_NOTE_MAX_LENGTH}
-                value={currentNote}
-                placeholder="Например: прогулялись после ужина, выпили воды"
-                onChange={(e) => updateDraft(currentMood, e.target.value)}
-              />
-            </label>
+            {storageStatus === 'corrupt' && (
+              <div className="btns" style={{ marginTop: 10 }}>
+                {hasCorruptBackup && (
+                  <button
+                    type="button"
+                    className="btn btn-compact"
+                    id="downloadCorruptBackupBtn"
+                    onClick={onDownloadCorruptBackup}
+                  >
+                    Скачать исходник JSON
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="btn btn-compact"
+                  id="openCorruptResetBtn"
+                  onClick={() => setDataPanel('reset_corrupt')}
+                >
+                  Сбросить хранилище
+                </button>
+              </div>
+            )}
+            {dataPanel === 'reset_corrupt' && (
+              <div style={{ marginTop: 10 }}>
+                <p className="note" style={{ marginBottom: 8 }}>
+                  Сброс удалит нечитаемую запись в этом браузере. Убедитесь, что при необходимости
+                  скачали резервную копию.
+                </p>
+                <div className="btns">
+                  <button
+                    type="button"
+                    className="btn btn-ink btn-compact"
+                    id="confirmCorruptResetBtn"
+                    onClick={async () => {
+                      const ok = await onResetCorruptStorage();
+                      if (ok) setDataPanel('none');
+                    }}
+                  >
+                    Подтвердить сброс
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-compact"
+                    onClick={() => setDataPanel('none')}
+                  >
+                    Отмена
+                  </button>
+                </div>
+              </div>
+            )}
 
-            {diaryError && (
-              <div className="status-err" id="diaryError" role="alert">
-                <p>{diaryError}</p>
-                {isConflictOnSelected && (
-                  <div className="btns" style={{ marginTop: 10 }}>
+            <div className="data-actions-grid">
+              <div className="data-action-card">
+                <h3>Экспортировать</h3>
+                <p className="note">
+                  Файл содержит сохранённые данные обоих направлений и настройки{' '}
+                  <strong>в открытом виде</strong> (без шифрования), без черновиков и демо.
+                </p>
+                {storageStatus === 'unavailable' && (
+                  <p className="note">Экспорт недоступен в этом браузере.</p>
+                )}
+                <button
+                  type="button"
+                  className="btn btn-compact"
+                  id="exportJsonBtn"
+                  onClick={handleExportJson}
+                  disabled={writesDisabled}
+                >
+                  Скачать JSON
+                </button>
+              </div>
+
+              <div className="data-action-card">
+                <h3>Удалить данные направления</h3>
+                <p className="note">
+                  Очистит счётчик, записи дневника, достижения, историю и причины только для «
+                  {isSmoke ? 'НЕ КУРЮ' : 'НЕ ПЬЮ'}».
+                </p>
+                {dataPanel === 'delete_track' ? (
+                  <div className="btns" id="deleteTrackConfirmPanel">
                     <button
                       type="button"
                       className="btn btn-ink btn-compact"
-                      id="conflictSaveMineBtn"
-                      onClick={(e) => handleDiarySubmit(e, true)}
+                      id="confirmDeleteTrackBtn"
+                      onClick={handleConfirmDeleteTrack}
+                      disabled={writesDisabled}
                     >
-                      Сохранить мою версию
+                      Подтвердить удаление «{isSmoke ? 'НЕ КУРЮ' : 'НЕ ПЬЮ'}»
                     </button>
                     <button
                       type="button"
                       className="btn btn-compact"
-                      id="conflictUseRemoteBtn"
-                      onClick={handleDiscardConflictDraft}
+                      onClick={() => setDataPanel('none')}
                     >
-                      Оставить версию из другой вкладки
+                      Отмена
                     </button>
                   </div>
-                )}
-              </div>
-            )}
-
-            <div className="btns">
-              <button
-                type="submit"
-                className="btn btn-ink"
-                id="saveDiaryBtn"
-                disabled={writesDisabled}
-              >
-                {savedEntry ? 'Обновить запись' : 'Сохранить запись'}
-              </button>
-              {savedEntry && (
-                <button
-                  type="button"
-                  className="btn"
-                  id="deleteDiaryEntryBtn"
-                  disabled={writesDisabled}
-                  onClick={handleDiaryDelete}
-                >
-                  Удалить запись
-                </button>
-              )}
-            </div>
-
-            <p className="note" id="diaryStatus" role="status">
-              {diaryMessage ??
-                'Если случился срыв — это не обнуляет счётчик автоматически. Перезапуск возможен только по вашему явному подтверждению.'}
-            </p>
-          </form>
-
-          <div className="panel">
-            <div className="panel-top">
-              <h3>Календарь за 5 недель</h3>
-              <span className="tag" id="workspaceTrackTag">
-                {isSmoke ? 'НЕ КУРЮ' : 'НЕ ПЬЮ'}
-              </span>
-            </div>
-            <div className="cal" id="calendarGrid" role="group" aria-label="Календарь отметок">
-              {WEEKDAYS.map((wd) => (
-                <div key={wd} className="cal-wd">
-                  {wd}
-                </div>
-              ))}
-              {cells.map((cell) => {
-                const entry = trackState.journal[cell.key];
-                const dateHuman = cell.date.toLocaleDateString('ru-RU', {
-                  day: 'numeric',
-                  month: 'long',
-                });
-                const stateLabel = entry ? MOOD_LABELS[entry.mood] : 'Без записи';
-                return (
-                  <button
-                    key={cell.key}
-                    type="button"
-                    className="cal-day"
-                    data-date={cell.key}
-                    data-state={entry ? entry.mood : ''}
-                    aria-pressed={selectedDateKey === cell.key}
-                    aria-current={cell.isToday ? 'date' : undefined}
-                    disabled={cell.isFuture}
-                    aria-label={`${dateHuman}, ${stateLabel}`}
-                    onClick={() => {
-                      setSelectedDateKey(cell.key);
-                      setDiaryError(null);
-                      setDiaryMessage(null);
-                    }}
-                  >
-                    {cell.date.getDate()}
-                  </button>
-                );
-              })}
-            </div>
-            <div className="legend" aria-label="Обозначения календаря">
-              <span>
-                <i className="sd good" aria-hidden="true" />
-                Спокойно
-              </span>
-              <span>
-                <i className="sd hard" aria-hidden="true" />
-                Было трудно
-              </span>
-              <span>
-                <i className="sd slip" aria-hidden="true" />
-                Срыв — часть пути
-              </span>
-              <span>
-                <i className="sd" aria-hidden="true" />
-                Без записи
-              </span>
-            </div>
-          </div>
-        </div>
-
-        <div
-          id="panelStats"
-          role="tabpanel"
-          aria-labelledby="tabStats"
-          className={activeTab === 'stats' ? '' : 'hidden'}
-        >
-          <div className="panel">
-            <div className="panel-top">
-              <div>
-                <h3>Отметки пути ({isSmoke ? 'НЕ КУРЮ' : 'НЕ ПЬЮ'})</h3>
-                <p className="note">
-                  {progress.hasStarted
-                    ? 'Личные отметки текущей попытки по времени с даты старта.'
-                    : 'Запустите личный счётчик выше, чтобы отслеживать свои отметки пути.'}
-                </p>
-              </div>
-              <span className="tag tabular" id="unlockedSummary">
-                Открыто: {progress.unlockedCount} из {progress.milestones.length}
-              </span>
-            </div>
-
-            <ol className="path" id="achievementsPath" aria-label="Личные отметки пути">
-              {progress.milestones.map((milestone) => {
-                const itemClass = milestone.reached
-                  ? 'reached'
-                  : milestone.isNext
-                    ? 'next'
-                    : undefined;
-                return (
-                  <li key={milestone.id} className={itemClass}>
-                    <span className="node" aria-hidden="true" />
-                    <strong>{milestone.label}</strong>
-                    <span className="meta">
-                      {milestone.reached
-                        ? milestone.unlockedAt
-                          ? `Открыто: ${formatLocalDate(milestone.unlockedAt)}`
-                          : 'Достигнуто'
-                        : progress.hasStarted
-                          ? `Ещё ${milestone.remainingDays} ${pluralizeDays(milestone.remainingDays)}`
-                          : `Порог: ${milestone.days} сут.`}
-                    </span>
-                  </li>
-                );
-              })}
-            </ol>
-
-            {trackState.previousAttempts.length > 0 && (
-              <div className="d-sec" id="previousAttemptsSection">
-                <h3>Предыдущие попытки</h3>
-                <p className="note">
-                  Достижения прошлых попыток сохраняются в истории этого направления.
-                </p>
-                <ul className="attempts-list">
-                  {trackState.previousAttempts.map((attempt) => {
-                    const count = Object.keys(attempt.achievements).length;
-                    return (
-                      <li key={attempt.id} className="attempt-item">
-                        <div className="attempt-head">
-                          <span>
-                            {formatLocalDate(attempt.startedAt)} — {formatLocalDate(attempt.endedAt)}
-                          </span>
-                          <span className="tabular">
-                            {attempt.daysCompleted} {pluralizeDays(attempt.daysCompleted)}
-                          </span>
-                        </div>
-                        <span className="note">
-                          Сохранено отметок: {count} из {MILESTONES.length}
-                        </span>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-            )}
-          </div>
-        </div>
-
-        <div className="panel data-management-panel" id="dataManagementCard">
-          <div className="panel-top">
-            <div>
-              <h3>Управление локальными данными</h3>
-              <p className="note">
-                Скачивание резервной копии и удаление записей выполняются только по вашему явному
-                действию. Скачанными файлами и записями в Telegram-ботах вы управляете отдельно.
-              </p>
-            </div>
-            <span className="tag">JSON v1</span>
-          </div>
-
-          <div className="data-actions-grid">
-            <div className="data-action-card">
-              <h3>Экспортировать</h3>
-              <p className="note">
-                Файл содержит сохранённые данные обоих направлений и настройки{' '}
-                <strong>в открытом виде</strong> (без шифрования), без черновиков и демо.
-              </p>
-              <button
-                type="button"
-                className="btn btn-compact"
-                id="exportJsonBtn"
-                onClick={handleExportJson}
-                disabled={writesDisabled || storageStatus === 'loading'}
-              >
-                Скачать JSON
-              </button>
-              {storageStatus === 'unavailable' && (
-                <p className="note">Экспорт недоступен без локального хранилища IndexedDB.</p>
-              )}
-            </div>
-
-            <div className="data-action-card">
-              <h3>Удалить данные направления</h3>
-              <p className="note">
-                Очистит счётчик, записи дневника, достижения, историю и причины только для «
-                {isSmoke ? 'НЕ КУРЮ' : 'НЕ ПЬЮ'}».
-              </p>
-              {dataPanel === 'delete_track' ? (
-                <div className="btns" id="deleteTrackConfirmPanel">
+                ) : (
                   <button
                     type="button"
-                    className="btn btn-ink btn-compact"
-                    id="confirmDeleteTrackBtn"
-                    onClick={handleConfirmDeleteTrack}
+                    className="btn btn-compact"
+                    id="toggleDeleteTrackBtn"
+                    onClick={() => setDataPanel('delete_track')}
                     disabled={writesDisabled}
                   >
-                    Подтвердить удаление «{isSmoke ? 'НЕ КУРЮ' : 'НЕ ПЬЮ'}»
+                    Удалить «{isSmoke ? 'НЕ КУРЮ' : 'НЕ ПЬЮ'}»
                   </button>
+                )}
+              </div>
+
+              <div className="data-action-card">
+                <h3>Удалить все данные</h3>
+                <p className="note">
+                  Полностью очистит оба направления, настройки и несохранённые черновики на этом
+                  устройстве во всех открытых вкладках.
+                </p>
+                {dataPanel === 'delete_all' ? (
+                  <div className="btns" id="deleteAllConfirmPanel">
+                    <button
+                      type="button"
+                      className="btn btn-ink btn-compact"
+                      id="confirmDeleteAllBtn"
+                      onClick={handleConfirmDeleteAll}
+                      disabled={storageStatus === 'unavailable'}
+                    >
+                      Подтвердить полное удаление
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-compact"
+                      onClick={() => setDataPanel('none')}
+                    >
+                      Отмена
+                    </button>
+                  </div>
+                ) : (
                   <button
                     type="button"
                     className="btn btn-compact"
-                    onClick={() => setDataPanel('none')}
-                  >
-                    Отмена
-                  </button>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  className="btn btn-compact"
-                  id="toggleDeleteTrackBtn"
-                  onClick={() => setDataPanel('delete_track')}
-                  disabled={writesDisabled}
-                >
-                  Удалить «{isSmoke ? 'НЕ КУРЮ' : 'НЕ ПЬЮ'}»
-                </button>
-              )}
-            </div>
-
-            <div className="data-action-card">
-              <h3>Удалить все данные</h3>
-              <p className="note">
-                Полностью очистит оба направления, настройки и несохранённые черновики на этом
-                устройстве во всех открытых вкладках.
-              </p>
-              {dataPanel === 'delete_all' ? (
-                <div className="btns" id="deleteAllConfirmPanel">
-                  <button
-                    type="button"
-                    className="btn btn-ink btn-compact"
-                    id="confirmDeleteAllBtn"
-                    onClick={handleConfirmDeleteAll}
+                    id="toggleDeleteAllBtn"
+                    onClick={() => setDataPanel('delete_all')}
                     disabled={storageStatus === 'unavailable'}
                   >
-                    Подтвердить полное удаление
+                    Удалить все данные
                   </button>
-                  <button
-                    type="button"
-                    className="btn btn-compact"
-                    onClick={() => setDataPanel('none')}
-                  >
-                    Отмена
-                  </button>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  className="btn btn-compact"
-                  id="toggleDeleteAllBtn"
-                  onClick={() => setDataPanel('delete_all')}
-                  disabled={storageStatus === 'unavailable'}
-                >
-                  Удалить все данные
-                </button>
-              )}
+                )}
+              </div>
             </div>
-          </div>
 
-          {dataStatus && (
-            <p className="status-ok" id="dataStatusMessage" role="status">
-              {dataStatus}
-            </p>
-          )}
+            {dataStatus && (
+              <p className="status-ok" id="dataStatusMessage" role="status">
+                {dataStatus}
+              </p>
+            )}
+          </div>
         </div>
       </div>
     </section>

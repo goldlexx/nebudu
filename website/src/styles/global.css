@@ -172,6 +172,12 @@ input[type=range] { width: 100%; accent-color: var(--green); height: 28px; margi
 .route-foot { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
 
 /* Личное пространство */
+#workspace { padding-block: clamp(28px, 5vw, 64px); }
+#workspaceTitle { font-size: clamp(1.85rem, 4.6vw, 3.4rem); }
+.workspace-settings { display: grid; gap: 20px; }
+.workspace-status { margin-bottom: 16px; }
+.panel-heading { font-size: 1.2rem; letter-spacing: -.01em; line-height: 1.25; }
+#panel-counter > .btn { justify-self: start; }
 .ws-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; flex-wrap: wrap; margin-bottom: 28px; }
 .ws-head-copy { display: grid; gap: 12px; justify-items: start; }
 .tabs { display: inline-flex; gap: 4px; padding: 4px; border-radius: var(--r-pill); background: var(--surface-sunken); border: 1px solid var(--outline); max-width: 100%; }
@@ -181,10 +187,9 @@ input[type=range] { width: 100%; accent-color: var(--green); height: 28px; margi
 .panel { background: var(--surface); border: 1px solid var(--outline); border-radius: var(--r-card); padding: clamp(20px, 3vw, 32px); display: grid; gap: 18px; min-width: 0; }
 .panel-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
 .tag { font-size: 12px; font-weight: 700; padding: 5px 12px; border-radius: var(--r-pill); background: var(--surface-sunken); color: var(--on-surface-variant); }
-.personal-counter-panel { margin-bottom: 20px; }
-.data-management-panel { margin-top: 20px; }
 .data-actions-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-.data-action-card { padding: 16px; border-radius: var(--r-field); border: 1px solid var(--outline); background: var(--background); display: grid; gap: 10px; align-content: start; min-width: 0; }
+.data-action-card { padding: 16px; border-radius: var(--r-field); border: 1px solid var(--outline); background: var(--background); display: flex; flex-direction: column; align-items: flex-start; gap: 10px; min-width: 0; }
+.data-action-card > :is(.btn, .btns) { margin-top: auto; }
 .field-meta { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
 .personal-readout { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 20px; align-items: center; }
 .personal-dot { width: 112px; height: 112px; border-radius: 50%; background: var(--green); color: var(--graphite); display: grid; place-content: center; text-align: center; padding: 8px; flex-shrink: 0; }
@@ -387,8 +392,8 @@ dialog::backdrop { background: rgba(25, 25, 25, .74); backdrop-filter: blur(5px)
   }
   .dock a.item { display: grid; justify-items: center; gap: 3px; min-height: 48px; align-content: center; font-size: 12px; font-weight: 700; text-decoration: none; color: var(--on-surface-variant); }
   .dock a.item .sd { width: 9px; height: 9px; border-width: 1.5px; transition: background-color .2s, border-color .2s; }
-  .dock a.item[aria-current="true"] { color: var(--on-surface); }
-  .dock a.item[aria-current="true"] .sd { background: var(--green); border-color: var(--green); }
+  .dock a.item[aria-current="page"] { color: var(--on-surface); }
+  .dock a.item[aria-current="page"] .sd { background: var(--green); border-color: var(--green); }
   .dock .go { min-height: 50px; border: 0; font-weight: 800; padding-inline: 12px; }
   .dock .go .stop { background: var(--graphite); }
 }
@@ -411,6 +416,10 @@ dialog::backdrop { background: rgba(25, 25, 25, .74); backdrop-filter: blur(5px)
   .ws-head .tabs button { flex: 1; padding: 0 8px; font-size: 13px; }
   .manifest ul { padding-block: 18px; }
   .sos-dot { width: 190px; }
+}
+
+@media (max-width: 400px) {
+  .ws-head .tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-radius: var(--r-field); }
 }
 
 @media (max-width: 360px) {
