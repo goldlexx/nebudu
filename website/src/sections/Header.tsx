@@ -34,7 +34,7 @@ export function Header({ theme, onToggleTheme, onOpenSos }: HeaderProps) {
           </button>
           <button
             type="button"
-            className="btn btn-sos"
+            className="btn btn-green btn-sos"
             onClick={(e) => onOpenSos(e.currentTarget)}
           >
             <span className="stop sm" aria-hidden="true" />

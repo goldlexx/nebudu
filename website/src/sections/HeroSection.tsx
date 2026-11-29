@@ -1,13 +1,12 @@
-import { useEffect, useRef } from 'react';
 import { TrackSwitch } from '../components/TrackSwitch';
 import {
   DEMO_PRESETS,
+  TELEGRAM_DRINK_BOT,
   TELEGRAM_SMOKE_BOT,
   type TrackId,
 } from '../content/siteContent';
 import {
   DEMO_LIMITS,
-  pluralizeDays,
   type DemoCalculation,
   type DemoInput,
 } from '../model/demo';
@@ -20,23 +19,7 @@ interface HeroSectionProps {
 
 export function HeroSection({ input, calc, onUpdateInput }: HeroSectionProps) {
   const isSmoke = input.track === 'smoke';
-  const numRef = useRef<HTMLSpanElement>(null);
-  const prevDaysRef = useRef<number | null>(null);
-
-  useEffect(() => {
-    const el = numRef.current;
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (el && !reduce && prevDaysRef.current !== null && prevDaysRef.current !== calc.days) {
-      el.animate(
-        [
-          { transform: 'translateY(8%)', opacity: 0.35 },
-          { transform: 'none', opacity: 1 },
-        ],
-        { duration: 280, easing: 'cubic-bezier(.22,1,.36,1)' },
-      );
-    }
-    prevDaysRef.current = calc.days;
-  }, [calc.days]);
+  const bot = isSmoke ? TELEGRAM_SMOKE_BOT : TELEGRAM_DRINK_BOT;
 
   const handleTrackChange = (track: TrackId) => {
     onUpdateInput({ track });
@@ -67,11 +50,11 @@ export function HeroSection({ input, calc, onUpdateInput }: HeroSectionProps) {
             <div className="hero-ctas">
               <a
                 className="btn btn-ink"
-                href={TELEGRAM_SMOKE_BOT.url}
+                href={bot.url}
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                НЕ КУРЮ в Telegram ↗
+                {bot.label} в Telegram ↗
               </a>
               <a className="btn" href="#workspace">
                 Личное пространство
@@ -91,7 +74,7 @@ export function HeroSection({ input, calc, onUpdateInput }: HeroSectionProps) {
             ariaLabel="Выбор направления для демонстрации"
           />
 
-          <p className="demo-caption">Демонстрация · пример данных</p>
+          <p className="demo-caption">Демонстрация</p>
 
           <div className="dot-wrap is-ready">
             <svg className="orbit" viewBox="0 0 200 200" aria-hidden="true">
@@ -125,7 +108,6 @@ export function HeroSection({ input, calc, onUpdateInput }: HeroSectionProps) {
               aria-label={`Демонстрация: ${calc.days} ${calc.daysWord} ${calc.trackSub}`}
             >
               <span
-                ref={numRef}
                 className="num"
                 id="daysValue"
                 data-len={String(calc.days).length >= 3 ? '3' : '2'}
@@ -152,16 +134,12 @@ export function HeroSection({ input, calc, onUpdateInput }: HeroSectionProps) {
                 {calc.savedFormatted}
               </dd>
             </div>
-            <div>
-              <dt id="secondLabel">{isSmoke ? 'Не выкурено' : 'Следующая отметка'}</dt>
-              <dd className="tabular" id="secondValue">
-                {isSmoke
-                  ? calc.avoidedFormatted
-                  : calc.nextMilestone
-                    ? `через ${calc.remainingToNext} ${pluralizeDays(calc.remainingToNext)}`
-                    : 'Год и дальше'}
-              </dd>
-            </div>
+            {isSmoke && (
+              <div>
+                <dt>Не выкурено</dt>
+                <dd className="tabular">{calc.avoidedFormatted}</dd>
+              </div>
+            )}
           </dl>
 
           <div className="presets" role="group" aria-label="Быстрый выбор срока в примере">
@@ -216,9 +194,10 @@ export function HeroSection({ input, calc, onUpdateInput }: HeroSectionProps) {
                     />
                   </label>
                   <label className="field">
-                    Цена пачки (20 шт.), ₽
+                    Стоимость пачки сигарет, ₽
                     <input
                       id="packInput"
+                      aria-describedby="demoPackSize"
                       type="number"
                       min={DEMO_LIMITS.packPriceRub.min}
                       max={DEMO_LIMITS.packPriceRub.max}
@@ -231,6 +210,7 @@ export function HeroSection({ input, calc, onUpdateInput }: HeroSectionProps) {
                       }
                     />
                   </label>
+                  <p className="note pack-size" id="demoPackSize">Расчёт на 20 сигарет в пачке.</p>
                 </div>
               ) : (
                 <div className="grid2" id="drinkInputs">
@@ -263,10 +243,6 @@ export function HeroSection({ input, calc, onUpdateInput }: HeroSectionProps) {
             </div>
           )}
 
-          <p className="note caption-center">
-            Цифры примера считаются только в памяти браузера: при перезагрузке они сбрасываются и
-            не записываются в личные данные.
-          </p>
         </div>
       </div>
     </section>

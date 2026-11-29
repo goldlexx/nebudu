@@ -24,12 +24,15 @@ export function FaqSection() {
               <summary>{item.question}</summary>
               {item.telegramLink ? (
                 <p>
-                  Направление «НЕ КУРЮ» уже работает в Telegram:{' '}
+                  {item.answer} «НЕ КУРЮ» —{' '}
                   <a href={TELEGRAM_SMOKE_BOT.url} target="_blank" rel="noopener noreferrer">
                     {TELEGRAM_SMOKE_BOT.handle}
                   </a>
-                  . Направление «НЕ ПЬЮ» ({TELEGRAM_DRINK_BOT.handle}) сейчас проходит закрытое
-                  тестирование.
+                  . «НЕ ПЬЮ» —{' '}
+                  <a href={TELEGRAM_DRINK_BOT.url} target="_blank" rel="noopener noreferrer">
+                    {TELEGRAM_DRINK_BOT.handle}
+                  </a>
+                  .
                 </p>
               ) : (
                 <p>{item.answer}</p>

@@ -18,7 +18,7 @@ export function MobileDock({ activeSection, onOpenSos }: MobileDockProps) {
       </a>
       <button
         type="button"
-        className="go"
+        className="btn btn-green go"
         onClick={(e) => onOpenSos(e.currentTarget)}
       >
         <span className="stop sm" aria-hidden="true" />

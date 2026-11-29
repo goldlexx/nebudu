@@ -49,9 +49,9 @@ export function DirectionsSection() {
               <h3>
                 Не пью<i className="stop" aria-hidden="true" />
               </h3>
-              <span className="status">
-                <span className="sd slip" aria-hidden="true" />
-                Закрытое тестирование
+              <span className="status live">
+                <span className="sd good" aria-hidden="true" />
+                Работает сейчас
               </span>
             </div>
             <ul className="lines">
@@ -60,8 +60,15 @@ export function DirectionsSection() {
               <li>Поддержка и напоминания о безопасности</li>
             </ul>
             <div className="route-foot">
-              <span className="tag">{TELEGRAM_DRINK_BOT.handle}</span>
-              <span className="note">Публичный запуск будет объявлен на сайте</span>
+              <a
+                className="btn btn-green"
+                href={TELEGRAM_DRINK_BOT.url}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Открыть в Telegram ↗
+              </a>
+              <span className="note">{TELEGRAM_DRINK_BOT.handle}</span>
             </div>
           </article>
         </div>

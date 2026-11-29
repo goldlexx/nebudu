@@ -15,7 +15,7 @@ ul, ol { padding: 0; list-style: none; }
 button, input, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
 a { color: inherit; }
-:focus-visible { outline: 3px solid var(--green); outline-offset: 3px; border-radius: 8px; }
+:focus-visible { outline: 3px solid var(--primary-text); outline-offset: 3px; border-radius: 8px; }
 .tabular { font-variant-numeric: tabular-nums; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 [hidden], .hidden { display: none !important; }
@@ -28,7 +28,6 @@ h2 { font-size: clamp(1.85rem, 4.6vw, 3.4rem); }
 h3 { font-size: 1.15rem; font-weight: 700; line-height: 1.25; letter-spacing: -.01em; }
 .lead { font-size: clamp(1.02rem, 1.5vw, 1.18rem); color: var(--on-surface-variant); max-width: 34rem; line-height: 1.6; }
 .note { font-size: 13px; color: var(--on-surface-muted); line-height: 1.5; }
-.caption-center { text-align: center; max-width: 360px; }
 
 /* Фирменный знак препинания: зелёная точка, как в логотипе */
 .stop { display: inline-block; width: .2em; height: .2em; border-radius: 50%; background: var(--green); margin-left: .07em; vertical-align: baseline; flex-shrink: 0; }
@@ -57,15 +56,16 @@ h3 { font-size: 1.15rem; font-weight: 700; line-height: 1.25; letter-spacing: -.
   text-decoration: none;
   transition: background-color .15s, transform .12s, border-color .15s;
 }
-.btn:hover { background: var(--surface-sunken); }
+.btn:not(:disabled):hover { background: var(--surface-sunken); }
 .btn:active { transform: scale(.98); }
 .btn:disabled { opacity: .6; cursor: default; transform: none; }
 .btn-ink { background: var(--on-surface); color: var(--background); border-color: var(--on-surface); }
-.btn-ink:hover { background: var(--on-surface); opacity: .88; }
+.btn.btn-ink:not(:disabled):hover { background: var(--on-surface); opacity: .88; }
 .btn-green { background: var(--green); color: var(--graphite); border-color: var(--green); }
-.btn-green:hover { background: var(--green); filter: brightness(.94); }
+.btn.btn-green:not(:disabled):hover { background: var(--green); filter: brightness(.94); }
+.btn.btn-green:not(:disabled):active { background: var(--green); filter: brightness(.86); }
 .btn-round { width: 44px; min-height: 44px; padding: 0; border-radius: 50%; background: var(--surface); border: 1px solid var(--outline); font-size: 17px; }
-.btn-sos { min-height: 44px; padding: 0 18px 0 14px; font-size: 14px; background: var(--green); color: var(--graphite); border-color: var(--green); }
+.btn-sos { min-height: 44px; padding: 0 18px 0 14px; font-size: 14px; }
 .btn-sos .stop { background: var(--graphite); }
 .btn-compact { min-height: 40px; padding: 0 16px; font-size: 14px; }
 
@@ -95,7 +95,7 @@ h3 { font-size: 1.15rem; font-weight: 700; line-height: 1.25; letter-spacing: -.
 
 /* ---------- Первый экран ---------- */
 .hero { padding-block: clamp(28px, 5vw, 64px) clamp(36px, 5vw, 64px); }
-.hero-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: clamp(32px, 6vw, 80px); align-items: center; }
+.hero-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: clamp(32px, 6vw, 80px); align-items: start; }
 .hero-copy { display: grid; gap: 24px; justify-items: start; min-width: 0; }
 .hero-head { display: grid; gap: 22px; justify-items: start; }
 .badge { display: inline-flex; align-items: center; gap: 9px; padding: 7px 14px 7px 12px; border-radius: var(--r-pill); border: 1px solid var(--outline); background: var(--surface); font-size: 13px; font-weight: 600; color: var(--on-surface-variant); max-width: 100%; }
@@ -112,19 +112,19 @@ h3 { font-size: 1.15rem; font-weight: 700; line-height: 1.25; letter-spacing: -.
 .orbit-mark { fill: var(--on-surface); stroke: var(--background); stroke-width: 3; }
 .is-ready .orbit-arc { transition: stroke-dashoffset .9s var(--ease); }
 .is-ready .orbit-marker { transition: transform .9s var(--ease); }
-.disc { position: absolute; inset: 9%; border-radius: 50%; background: var(--green); color: var(--graphite); display: grid; place-content: center; text-align: center; z-index: 1; animation: disc-in .8s var(--ease) both; }
+.disc { position: absolute; inset: 9%; border-radius: 50%; background: var(--green); color: var(--graphite); display: grid; grid-template-rows: 31.68cqw auto auto; place-content: center; text-align: center; z-index: 1; animation: disc-in .8s var(--ease) both; }
 .halo { position: absolute; inset: 9%; border-radius: 50%; background: var(--green); opacity: 0; z-index: 0; animation: halo 7s ease-in-out 1.2s infinite; }
-.num { font-size: 36cqw; font-weight: 800; letter-spacing: -.06em; line-height: .88; font-variant-numeric: tabular-nums; }
+.num { align-self: center; font-size: 36cqw; font-weight: 800; letter-spacing: -.06em; line-height: .88; font-variant-numeric: tabular-nums; }
 .num[data-len="3"] { font-size: 28cqw; }
 .word { font-size: 6.4cqw; font-weight: 800; letter-spacing: -.02em; margin-top: 2cqw; }
 .sub { font-size: 4.2cqw; font-weight: 600; opacity: .78; margin-top: 1cqw; }
 @keyframes disc-in { from { transform: scale(.92); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes halo { 0%, 100% { transform: scale(1); opacity: .3; } 55% { transform: scale(1.11); opacity: 0; } }
 
-.next-line { font-size: 14px; color: var(--on-surface-variant); text-align: center; min-height: 1.5em; }
-.dot-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; width: 100%; max-width: 360px; text-align: center; }
+.next-line { font-size: 14px; color: var(--on-surface-variant); text-align: center; min-block-size: 2lh; align-content: center; }
+.dot-stats { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 12px; width: 100%; max-width: 360px; text-align: center; }
 .dot-stats dt { font-size: 12px; color: var(--on-surface-muted); }
-.dot-stats dd { font-size: clamp(1.35rem, 2.6vw, 1.7rem); font-weight: 800; letter-spacing: -.03em; margin-top: 2px; }
+.dot-stats dd { font-size: clamp(1.25rem, 2.6vw, 1.7rem); font-weight: 800; letter-spacing: -.03em; margin-top: 2px; white-space: nowrap; }
 .presets { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
 .pill { min-height: 36px; padding: 0 14px; border-radius: var(--r-pill); border: 1px solid var(--outline); background: transparent; font-size: 13px; font-weight: 600; color: var(--on-surface-variant); }
 .pill:hover { background: var(--surface-sunken); }
@@ -138,6 +138,7 @@ h3 { font-size: 1.15rem; font-weight: 700; line-height: 1.25; letter-spacing: -.
 .slider-label { display: flex; justify-content: space-between; font-size: 13px; color: var(--on-surface-variant); margin-bottom: 4px; }
 input[type=range] { width: 100%; accent-color: var(--green); height: 28px; margin: 0; cursor: pointer; }
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.pack-size { grid-column: 1 / -1; }
 .field { display: grid; gap: 5px; font-size: 12px; color: var(--on-surface-variant); min-width: 0; }
 .field input, .field textarea { width: 100%; padding: 10px 12px; border-radius: var(--r-field); border: 1px solid var(--outline-strong); background: var(--background); font-size: 15px; }
 .field textarea { resize: vertical; min-height: 88px; }
@@ -252,6 +253,9 @@ input[type=range] { width: 100%; accent-color: var(--green); height: 28px; margi
 .sos-dot small { font-size: 13px; font-weight: 600; opacity: .75; letter-spacing: 0; }
 .sos-dot:hover { transform: scale(1.05); }
 .sos-dot:active { transform: scale(.97); }
+.sos-band :focus-visible, .w-btn:focus-visible { outline-color: var(--green); }
+.w-btn:hover { background: color-mix(in srgb, var(--green) 94%, black); }
+.w-btn:active { background: color-mix(in srgb, var(--green) 86%, black); }
 
 /* ---------- Android ---------- */
 .android { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .9fr); gap: clamp(32px, 6vw, 80px); align-items: center; }
@@ -343,7 +347,7 @@ dialog::backdrop { background: rgba(25, 25, 25, .74); backdrop-filter: blur(5px)
 @media (max-width: 920px) {
   .main-nav, .header-actions .btn-sos { display: none; }
   /* На мобильном сохраняем естественный порядок чтения и фокуса:
-     заголовок и ссылка «НЕ КУРЮ в Telegram» идут перед большим счётчиком. */
+     заголовок и ссылка на Telegram идут перед большим счётчиком. */
   .hero-grid { grid-template-columns: minmax(0, 1fr); gap: 28px; }
   .routes, .ws-grid, .sos-band, .android, .about, .data-actions-grid { grid-template-columns: minmax(0, 1fr); }
   .route + .route { padding-left: 0; border-left: 0; border-top: 1px solid var(--outline-strong); }
@@ -377,7 +381,7 @@ dialog::backdrop { background: rgba(25, 25, 25, .74); backdrop-filter: blur(5px)
   .dock a.item .sd { width: 9px; height: 9px; border-width: 1.5px; transition: background-color .2s, border-color .2s; }
   .dock a.item[aria-current="true"] { color: var(--on-surface); }
   .dock a.item[aria-current="true"] .sd { background: var(--green); border-color: var(--green); }
-  .dock .go { min-height: 50px; border: 0; border-radius: var(--r-pill); background: var(--green); color: var(--graphite); font-weight: 800; font-size: 15px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding-inline: 12px; }
+  .dock .go { min-height: 50px; border: 0; font-weight: 800; padding-inline: 12px; }
   .dock .go .stop { background: var(--graphite); }
 }
 

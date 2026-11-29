@@ -1,5 +1,5 @@
 import { BrandMark } from '../components/BrandMark';
-import { TELEGRAM_SMOKE_BOT, type ThemeChoice } from '../content/siteContent';
+import { TELEGRAM_DRINK_BOT, TELEGRAM_SMOKE_BOT, type ThemeChoice } from '../content/siteContent';
 
 interface FooterProps {
   theme: ThemeChoice;
@@ -21,7 +21,9 @@ export function Footer({ theme }: FooterProps) {
           <a href={TELEGRAM_SMOKE_BOT.url} target="_blank" rel="noopener noreferrer">
             НЕ КУРЮ в Telegram ↗
           </a>
-          <a href="#directions">НЕ ПЬЮ (тестирование)</a>
+          <a href={TELEGRAM_DRINK_BOT.url} target="_blank" rel="noopener noreferrer">
+            НЕ ПЬЮ в Telegram ↗
+          </a>
           <a href="#workspace">Личное пространство</a>
           <a href="#android">Android-виджеты</a>
         </nav>

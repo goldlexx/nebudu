@@ -419,7 +419,7 @@ export function WorkspaceSection({
       );
       if (!cigsRes.ok) return { ok: false as const, error: `Сигареты в день: ${cigsRes.error}` };
       const packRes = parseOptionalRublesToKopecks(packDraft, DEMO_LIMITS.packPriceRub.max);
-      if (!packRes.ok) return { ok: false as const, error: `Цена пачки: ${packRes.error}` };
+      if (!packRes.ok) return { ok: false as const, error: `Стоимость пачки сигарет: ${packRes.error}` };
       if ((cigsRes.value === null) !== (packRes.value === null)) {
         return {
           ok: false as const,
@@ -742,9 +742,10 @@ export function WorkspaceSection({
                       />
                     </label>
                     <label className="field">
-                      Цена пачки 20 шт., ₽ (необязательно)
+                      Стоимость пачки сигарет, ₽
                       <input
                         id="personalPackInput"
+                        aria-describedby="personalPackSize"
                         type="number"
                         min={0}
                         max={DEMO_LIMITS.packPriceRub.max}
@@ -755,6 +756,7 @@ export function WorkspaceSection({
                         onChange={(e) => setPackDraft(e.target.value)}
                       />
                     </label>
+                    <p className="note pack-size" id="personalPackSize">Расчёт на 20 сигарет в пачке. Поле необязательное.</p>
                   </div>
                 ) : (
                   <>
@@ -982,9 +984,10 @@ export function WorkspaceSection({
                         />
                       </label>
                       <label className="field">
-                        Цена пачки (20 шт.), ₽
+                        Стоимость пачки сигарет, ₽
                         <input
                           id="editPackInput"
+                          aria-describedby="editPackSize"
                           type="number"
                           min={0}
                           max={DEMO_LIMITS.packPriceRub.max}
@@ -995,6 +998,7 @@ export function WorkspaceSection({
                           onChange={(e) => setPackDraft(e.target.value)}
                         />
                       </label>
+                      <p className="note pack-size" id="editPackSize">Расчёт на 20 сигарет в пачке.</p>
                     </div>
                   ) : (
                     <div className="grid2">
