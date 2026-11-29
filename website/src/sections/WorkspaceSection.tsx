@@ -210,6 +210,12 @@ export function WorkspaceSection({
     setStartTime(curParts.timeHm);
   }, [track]);
 
+  useEffect(() => {
+    if (activeTab === 'settings') return;
+    setDataPanel('none');
+    setActionPanel((panel) => panel === 'restart' ? 'none' : panel);
+  }, [activeTab]);
+
   // Синхронизация черновиков параметров расчёта при переключении направления или сбросе счётчика
   useEffect(() => {
     if (isSmoke) {
@@ -1024,7 +1030,7 @@ export function WorkspaceSection({
                 <p className="note">
                   {progress.hasStarted
                     ? 'Личные отметки текущей попытки по времени с даты старта.'
-                    : 'Запустите личный счётчик выше, чтобы отслеживать свои отметки пути.'}
+                    : 'Запустите отсчёт во вкладке «Счётчик», чтобы видеть свой прогресс.'}
                 </p>
               </div>
               <span className="tag tabular" id="unlockedSummary">
@@ -1032,7 +1038,14 @@ export function WorkspaceSection({
               </span>
             </div>
 
-            <ol className="path" id="achievementsPath" aria-label="Личные отметки пути">
+            {progress.hasStarted && progress.nextMilestone && (
+              <p className="note next-achievement">
+                Следующая цель — <strong>{progress.nextMilestone.label}</strong>
+                {' · ещё '}{progress.remainingToNextDays} {pluralizeDays(progress.remainingToNextDays)}
+              </p>
+            )}
+
+            <ol className="path path--achievements" id="achievementsPath" aria-label="Личные отметки пути">
               {progress.milestones.map((milestone) => {
                 const itemClass = milestone.reached
                   ? 'reached'
@@ -1040,17 +1053,15 @@ export function WorkspaceSection({
                     ? 'next'
                     : undefined;
                 return (
-                  <li key={milestone.id} className={itemClass}>
+                  <li key={milestone.id} className={itemClass} aria-current={milestone.isNext ? 'step' : undefined}>
                     <span className="node" aria-hidden="true" />
                     <strong>{milestone.label}</strong>
                     <span className="meta">
-                      {milestone.reached
-                        ? milestone.unlockedAt
-                          ? `Открыто: ${formatLocalDate(milestone.unlockedAt)}`
-                          : 'Достигнуто'
-                        : progress.hasStarted
-                          ? `Ещё ${milestone.remainingDays} ${pluralizeDays(milestone.remainingDays)}`
-                          : `Порог: ${milestone.days} сут.`}
+                      {milestone.reachedAt ? (
+                        <>Достигнуто <time dateTime={milestone.reachedAt}>{formatLocalDate(milestone.reachedAt)}</time></>
+                      ) : progress.hasStarted
+                        ? `Ещё ${milestone.remainingDays} ${pluralizeDays(milestone.remainingDays)}`
+                        : `Порог: ${milestone.days} сут.`}
                     </span>
                   </li>
                 );
@@ -1444,28 +1455,32 @@ export function WorkspaceSection({
                   {isSmoke ? 'НЕ КУРЮ' : 'НЕ ПЬЮ'}».
                 </p>
                 {dataPanel === 'delete_track' ? (
-                  <div className="btns" id="deleteTrackConfirmPanel">
-                    <button
-                      type="button"
-                      className="btn btn-ink btn-compact"
-                      id="confirmDeleteTrackBtn"
-                      onClick={handleConfirmDeleteTrack}
-                      disabled={writesDisabled}
-                    >
-                      Подтвердить удаление «{isSmoke ? 'НЕ КУРЮ' : 'НЕ ПЬЮ'}»
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn-compact"
-                      onClick={() => setDataPanel('none')}
-                    >
-                      Отмена
-                    </button>
+                  <div className="delete-confirm" id="deleteTrackConfirmPanel" role="group" aria-label="Удаление данных направления">
+                    <p className="warning">Данные выбранного направления будут удалены из этого браузера без возможности восстановления.</p>
+                    <div className="btns">
+                      <button
+                        type="button"
+                        className="btn btn-compact"
+                        autoFocus
+                        onClick={() => setDataPanel('none')}
+                      >
+                        Отмена
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-delete btn-compact"
+                        id="confirmDeleteTrackBtn"
+                        onClick={handleConfirmDeleteTrack}
+                        disabled={writesDisabled}
+                      >
+                        Подтвердить удаление «{isSmoke ? 'НЕ КУРЮ' : 'НЕ ПЬЮ'}»
+                      </button>
+                    </div>
                   </div>
                 ) : (
                   <button
                     type="button"
-                    className="btn btn-compact"
+                    className="btn btn-delete btn-compact"
                     id="toggleDeleteTrackBtn"
                     onClick={() => setDataPanel('delete_track')}
                     disabled={writesDisabled}
@@ -1482,28 +1497,32 @@ export function WorkspaceSection({
                   устройстве во всех открытых вкладках.
                 </p>
                 {dataPanel === 'delete_all' ? (
-                  <div className="btns" id="deleteAllConfirmPanel">
-                    <button
-                      type="button"
-                      className="btn btn-ink btn-compact"
-                      id="confirmDeleteAllBtn"
-                      onClick={handleConfirmDeleteAll}
-                      disabled={storageStatus === 'unavailable'}
-                    >
-                      Подтвердить полное удаление
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn-compact"
-                      onClick={() => setDataPanel('none')}
-                    >
-                      Отмена
-                    </button>
+                  <div className="delete-confirm" id="deleteAllConfirmPanel" role="group" aria-label="Удаление всех локальных данных">
+                    <p className="warning">Данные обоих направлений и настройки будут удалены из этого браузера без возможности восстановления.</p>
+                    <div className="btns">
+                      <button
+                        type="button"
+                        className="btn btn-compact"
+                        autoFocus
+                        onClick={() => setDataPanel('none')}
+                      >
+                        Отмена
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-delete btn-compact"
+                        id="confirmDeleteAllBtn"
+                        onClick={handleConfirmDeleteAll}
+                        disabled={storageStatus === 'unavailable'}
+                      >
+                        Подтвердить полное удаление
+                      </button>
+                    </div>
                   </div>
                 ) : (
                   <button
                     type="button"
-                    className="btn btn-compact"
+                    className="btn btn-delete btn-compact"
                     id="toggleDeleteAllBtn"
                     onClick={() => setDataPanel('delete_all')}
                     disabled={storageStatus === 'unavailable'}

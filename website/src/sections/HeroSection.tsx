@@ -101,17 +101,7 @@ export function HeroSection({ input, calc, onUpdateInput }: HeroSectionProps) {
             ariaLabel="Выбор направления для демонстрации"
           />
 
-          <div className="stage-head">
-            <p className="demo-caption">Демонстрация</p>
-            <a
-              className="stage-telegram"
-              href={bot.url}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <TelegramIcon /> {bot.label} в Telegram
-            </a>
-          </div>
+          <p className="demo-caption">Демонстрация</p>
 
           <div className="dot-wrap is-ready">
             <svg className="orbit" viewBox="0 0 200 200" aria-hidden="true">

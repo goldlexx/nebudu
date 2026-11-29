@@ -128,8 +128,6 @@ h3 { font-size: 1.15rem; font-weight: 700; line-height: 1.25; letter-spacing: -.
 
 .next-line { font-size: 14px; color: var(--on-surface-variant); text-align: center; min-block-size: 2lh; align-content: center; }
 .stage .demo-caption { background: var(--primary-soft); border-color: var(--green); color: var(--on-surface); font-size: 14px; font-weight: 800; padding-inline: 14px; }
-.stage-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 12px; width: 100%; }
-.stage-telegram { display: none; font-size: 14px; font-weight: 700; color: var(--on-surface); text-decoration: underline; text-underline-offset: 3px; padding: 6px 4px; }
 .dot-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; width: 100%; max-width: 360px; text-align: center; }
 .dot-stats dt { font-size: 12px; color: var(--on-surface-muted); }
 .dot-stats dd { font-size: clamp(1.25rem, 2.6vw, 1.7rem); font-weight: 800; letter-spacing: -.03em; margin-top: 2px; white-space: nowrap; }
@@ -176,12 +174,10 @@ input[type=range] { width: 100%; accent-color: var(--green); height: 28px; margi
 
 /* Личное пространство */
 #workspace { padding-block: clamp(28px, 5vw, 64px); }
-#workspace > .container { max-width: 68rem; }
 #workspaceTitle { font-size: clamp(1.85rem, 4.6vw, 3.4rem); }
 .workspace-settings { display: grid; gap: 20px; }
 .workspace-status { margin-bottom: 16px; }
 .panel-heading { font-size: 1.2rem; letter-spacing: -.01em; line-height: 1.25; }
-#panel-counter { max-width: 52rem; margin-inline: auto; }
 #panel-counter > .btn { justify-self: start; }
 .ws-head { display: grid; gap: 12px; justify-items: start; margin-bottom: 12px; }
 .workspace-tabs-bar { position: sticky; z-index: 12; top: var(--header-h); padding-block: 8px; margin-bottom: 14px; background: var(--background); }
@@ -194,7 +190,10 @@ input[type=range] { width: 100%; accent-color: var(--green); height: 28px; margi
 .tag { font-size: 12px; font-weight: 700; padding: 5px 12px; border-radius: var(--r-pill); background: var(--surface-sunken); color: var(--on-surface-variant); }
 .data-actions-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 .data-action-card { padding: 16px; border-radius: var(--r-field); border: 1px solid var(--outline); background: var(--background); display: flex; flex-direction: column; align-items: flex-start; gap: 10px; min-width: 0; }
-.data-action-card > :is(.btn, .btns) { margin-top: auto; }
+.data-action-card > :is(.btn, .delete-confirm) { margin-top: auto; }
+.delete-confirm { display: grid; gap: 10px; }
+.btn-delete { color: var(--warn-ink); border-color: var(--warn-line); }
+.btn.btn-delete:not(:disabled):hover { background: var(--warn-bg); }
 .field-meta { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
 .personal-overview { display: grid; gap: 18px; }
 .personal-readout { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 20px; align-items: center; }
@@ -241,6 +240,10 @@ input[type=range] { width: 100%; accent-color: var(--green); height: 28px; margi
 .path li.reached .node { background: var(--green); border-color: var(--green); }
 .path li.next .node { border-color: var(--green); box-shadow: 0 0 0 5px var(--primary-soft); }
 .path li.next::before { background: linear-gradient(90deg, var(--green) 0 14px, var(--outline) 14px); }
+.next-achievement { color: var(--on-surface-variant); }
+.path--achievements { grid-auto-flow: row; grid-template-columns: repeat(8, minmax(0, 1fr)); row-gap: 20px; overflow: visible; }
+.path--achievements li:last-child::before { display: none; }
+.path--achievements time { display: block; }
 .path strong { font-size: 15px; font-weight: 800; letter-spacing: -.02em; }
 .path .meta { font-size: 13px; color: var(--on-surface-muted); }
 
@@ -318,7 +321,7 @@ input[type=range] { width: 100%; accent-color: var(--green); height: 28px; margi
 .footer-inner > div { display: grid; gap: 14px; max-width: 34rem; }
 .footer-links { display: flex; flex-wrap: wrap; gap: 10px 24px; align-content: start; }
 .footer-links a { display: inline-flex; align-items: center; gap: 6px; text-decoration: underline; text-underline-offset: 4px; }
-.footer-workspace { max-width: 68rem; padding-block: 18px max(18px, env(safe-area-inset-bottom, 0px)); font-size: 12px; }
+.footer-workspace { padding-block: 18px max(18px, env(safe-area-inset-bottom, 0px)); font-size: 12px; }
 
 /* ---------- Окно помощи ---------- */
 dialog { border: 1px solid var(--outline-strong); border-radius: var(--r-card); background: var(--surface); color: var(--on-surface); padding: 26px; width: min(480px, calc(100% - 24px)); max-height: 92dvh; overflow-y: auto; }
@@ -351,6 +354,16 @@ dialog::backdrop { background: rgba(25, 25, 25, .74); backdrop-filter: blur(5px)
   .personal-overview .personal-stats { border-block: 0; border-inline-start: 1px solid var(--outline); padding: 12px 0 12px 24px; }
 }
 
+@media (max-width: 1050px) {
+  .path--achievements { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .path--achievements li:nth-child(4n)::before { display: none; }
+}
+
+@media (max-width: 560px) {
+  .path--achievements { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .path--achievements li:nth-child(2n)::before { display: none; }
+}
+
 @media (max-width: 920px) {
   #root { height: 100vh; height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
   /* Панель занимает свою строку, а середина экрана прокручивается до её верхнего края. */
@@ -363,7 +376,6 @@ dialog::backdrop { background: rgba(25, 25, 25, .74); backdrop-filter: blur(5px)
      заголовок и ссылка на Telegram идут перед большим счётчиком. */
   .hero-grid { grid-template-columns: minmax(0, 1fr); gap: 28px; }
   .hero-copy { min-block-size: 0; }
-  .stage-telegram { display: inline-flex; align-items: center; gap: 5px; }
   .routes, .ws-grid, .sos-band, .android, .about, .data-actions-grid { grid-template-columns: minmax(0, 1fr); }
   .route + .route { padding-left: 0; border-left: 0; border-top: 1px solid var(--outline-strong); }
   .route { padding-right: 0; }

@@ -179,7 +179,7 @@ export function PersonalReasons({
           type="text"
           maxLength={REASON_MAX_LENGTH}
           value={newReason}
-          placeholder="Добавить свою причину"
+          placeholder="Новая причина"
           disabled={storageBlocked}
           onChange={(e) => setNewReason(e.target.value)}
         />

@@ -279,6 +279,25 @@ describe('elapsed time, savings, and track independence', () => {
     assert.equal(drinkFractionalView.savedFormatted, '143 ₽');
   });
 
+  it('shows the threshold dates for backdated starts even when milestones were recorded later', () => {
+    const snapshot = createEmptySnapshot();
+    snapshot.tracks.smoke.counter.startedAt = '2026-11-15T10:00:00.000Z';
+    const recordedAt = '2026-11-29T10:00:00.000Z';
+    const nowMs = Date.parse(recordedAt);
+    const saved = syncAllTrackAchievements(snapshot, nowMs);
+    const progress = computePersonalProgress('smoke', saved.tracks.smoke, nowMs);
+
+    assert.equal(saved.tracks.smoke.achievements['1d'], recordedAt);
+    assert.deepEqual(
+      progress.milestones.slice(0, 5).map((milestone) => milestone.reachedAt),
+      ['2026-11-16T10:00:00.000Z', '2026-11-18T10:00:00.000Z', '2026-11-22T10:00:00.000Z', recordedAt, null],
+    );
+    assert.deepEqual(
+      computePersonalProgress('smoke', snapshot.tracks.smoke, nowMs).milestones,
+      progress.milestones,
+    );
+  });
+
   it('syncs achievements without duplicates and keeps smoke and drink independent', () => {
     const snap = createEmptySnapshot();
     const nowMs = Date.parse('2026-11-28T12:00:00.000Z');

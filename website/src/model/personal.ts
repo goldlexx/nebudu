@@ -91,7 +91,7 @@ export interface PersonalProgressView {
     label: string;
     reached: boolean;
     isNext: boolean;
-    unlockedAt: string | null;
+    reachedAt: string | null;
     remainingDays: number;
   }>;
 }
@@ -389,16 +389,17 @@ export function computePersonalProgress(
     ? MILESTONES.findIndex((m) => fullDays < m.days)
     : -1;
 
+  const startedAtMs = startedAt ? Date.parse(startedAt) : Number.NaN;
   const milestones = MILESTONES.map((m, index) => {
-    const unlockedAt = hasStarted ? (trackState.achievements[m.id] ?? null) : null;
-    const reached = hasStarted && (unlockedAt !== null || fullDays >= m.days);
+    const reached = hasStarted && (Boolean(trackState.achievements[m.id]) || fullDays >= m.days);
     return {
       id: m.id,
       days: m.days,
       label: m.label,
       reached,
       isNext: hasStarted && index === firstUnreachedIndex,
-      unlockedAt,
+      // Показываем момент достижения порога, даже если браузер сохранил отметку позже.
+      reachedAt: reached ? new Date(startedAtMs + m.days * MS_PER_DAY).toISOString() : null,
       remainingDays: hasStarted ? Math.max(0, m.days - fullDays) : m.days,
     };
   });
