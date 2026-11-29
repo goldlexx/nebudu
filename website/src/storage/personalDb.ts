@@ -38,6 +38,7 @@ export type StorageDeleteAllResult =
 
 export interface MutationOptions {
   expectedResetEpoch?: string;
+  expectedRevision?: number;
   rotateResetEpoch?: boolean;
   isConsistentWithCurrent?: (current: PersonalSnapshotV1) => boolean;
 }
@@ -265,7 +266,10 @@ export async function mutatePersonalSnapshot(
             return;
           }
 
-          if (options?.isConsistentWithCurrent && !options.isConsistentWithCurrent(current)) {
+          if (
+            (options?.expectedRevision !== undefined && currentMeta.revision !== options.expectedRevision) ||
+            (options?.isConsistentWithCurrent && !options.isConsistentWithCurrent(current))
+          ) {
             outcome = {
               status: 'conflict',
               latestSnapshot: current,

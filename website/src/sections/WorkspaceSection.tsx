@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type Dispatch, type KeyboardEvent, type SetStateAction } from 'react';
-import { WORKSPACE_TABS, workspaceTabHref, type WorkspaceTab } from '../navigation';
+import { HOME_HREF, WORKSPACE_TABS, workspaceTabHref, type WorkspaceTab } from '../navigation';
 import { PersonalReasons, type PersonalReasonActions } from './PersonalReasons';
+import type { StorageMeta } from '../storage/personalDb';
 import { TrackSwitch } from '../components/TrackSwitch';
 import { MILESTONES, type TrackId } from '../content/siteContent';
 import { DEMO_LIMITS, pluralizeDays } from '../model/demo';
@@ -42,6 +43,7 @@ export type JournalDrafts = Record<string, JournalDraft>;
 interface WorkspaceSectionProps extends PersonalReasonActions {
   activeTab: WorkspaceTab;
   snapshot: PersonalSnapshotV1;
+  storageMeta: StorageMeta;
   nowMs: number;
   resetGeneration: number;
   drafts: JournalDrafts;
@@ -120,6 +122,7 @@ function formatLocalDate(iso: string): string {
 export function WorkspaceSection({
   activeTab,
   snapshot,
+  storageMeta,
   nowMs,
   resetGeneration,
   drafts,
@@ -598,6 +601,7 @@ export function WorkspaceSection({
     <section className="section" id="workspace">
       <div className="container">
         <div className="ws-head">
+          <a className="note" href={HOME_HREF}>← На главную</a>
           <h1 id="workspaceTitle" tabIndex={-1}>
             Личное пространство<i className="stop" aria-hidden="true" />
           </h1>
@@ -1360,6 +1364,7 @@ export function WorkspaceSection({
             key={`${track}:${resetGeneration}:${reasonFormGeneration}`}
             track={track}
             reasons={trackState.reasons}
+            storageMeta={storageMeta}
             storageBlocked={writesDisabled}
             onAddReason={onAddReason}
             onUpdateReason={onUpdateReason}

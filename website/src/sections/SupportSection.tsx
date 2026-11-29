@@ -33,7 +33,7 @@ export function SupportSection({ onOpenSos }: SupportSectionProps) {
           <button
             type="button"
             className="sos-dot"
-            aria-label="Открыть помощь при тяге"
+            aria-label="Тяга сейчас. Пауза на 5 минут"
             onClick={(e) => onOpenSos(e.currentTarget)}
           >
             Тяга

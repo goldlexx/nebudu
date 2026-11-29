@@ -1017,6 +1017,58 @@ describe('personal reasons CRUD, independence, export, and deletion (stage 5)', 
     }
   });
 
+  it('rejects stale edits and deletes after a reason shifts to another index', async () => {
+    const nowMs = Date.parse('2026-11-28T12:00:00.000Z');
+    const snapshot = createEmptySnapshot();
+    snapshot.tracks.smoke.reasons = ['А', 'Б'];
+    const fake = createFakeIndexedDb({ [SNAPSHOT_KEY]: snapshot });
+    (globalThis as unknown as Record<string, unknown>).window = { indexedDB: fake.indexedDB };
+    const base = await loadPersonalSnapshot(nowMs);
+    assert.equal(base.status, 'ready');
+    if (base.status !== 'ready') return;
+    const mutateReason = (change: (track: typeof snapshot.tracks.smoke) => typeof snapshot.tracks.smoke) =>
+      (cur: typeof snapshot) => ({
+        ...cur,
+        tracks: { ...cur.tracks, smoke: change(cur.tracks.smoke) },
+      });
+
+    const deleteFirst = mutateReason((track) => deletePersonalReason(track, 0));
+    const editFirst = mutateReason((track) => updatePersonalReason(track, 0, 'Черновик А'));
+    assert.equal((await mutatePersonalSnapshot(deleteFirst, nowMs)).status, 'saved');
+    for (const change of [editFirst, deleteFirst]) {
+      const result = await mutatePersonalSnapshot(change, nowMs, {
+        expectedResetEpoch: base.meta.resetEpoch,
+        expectedRevision: base.meta.revision,
+        isConsistentWithCurrent: (cur) => areReasonsEqual(cur.tracks.smoke.reasons, base.snapshot.tracks.smoke.reasons),
+      });
+      assert.equal(result.status, 'conflict');
+    }
+    assert.deepEqual((fake.stores.get(STORE_NAME)?.get(SNAPSHOT_KEY) as typeof snapshot).tracks.smoke.reasons, ['Б']);
+  });
+
+  it('rejects a stale edit when deleting one of two identical reasons leaves the same index and text', async () => {
+    const nowMs = Date.parse('2026-11-28T12:00:00.000Z');
+    const snapshot = createEmptySnapshot();
+    snapshot.tracks.smoke.reasons = ['А', 'А'];
+    const fake = createFakeIndexedDb({ [SNAPSHOT_KEY]: snapshot });
+    (globalThis as unknown as Record<string, unknown>).window = { indexedDB: fake.indexedDB };
+    const base = await loadPersonalSnapshot(nowMs);
+    assert.equal(base.status, 'ready');
+    if (base.status !== 'ready') return;
+    const change = (update: (smoke: typeof snapshot.tracks.smoke) => typeof snapshot.tracks.smoke) =>
+      (cur: typeof snapshot) => ({ ...cur, tracks: { ...cur.tracks, smoke: update(cur.tracks.smoke) } });
+
+    assert.equal((await mutatePersonalSnapshot(change((track) => deletePersonalReason(track, 0)), nowMs)).status, 'saved');
+    assert.equal((await mutatePersonalSnapshot(change((track) => ({ ...track, reasons: [...track.reasons, 'А'] })), nowMs)).status, 'saved');
+    const result = await mutatePersonalSnapshot(change((track) => updatePersonalReason(track, 0, 'Новый текст')), nowMs, {
+      expectedResetEpoch: base.meta.resetEpoch,
+      expectedRevision: base.meta.revision,
+      isConsistentWithCurrent: (cur) => areReasonsEqual(cur.tracks.smoke.reasons, base.snapshot.tracks.smoke.reasons),
+    });
+    assert.equal(result.status, 'conflict');
+    assert.deepEqual((fake.stores.get(STORE_NAME)?.get(SNAPSHOT_KEY) as typeof snapshot).tracks.smoke.reasons, ['А', 'А']);
+  });
+
   it('adds, edits, deletes, and validates personal reasons per track independently', () => {
     const snap = createEmptySnapshot();
 

@@ -43,7 +43,7 @@ import { ManifestSection } from './sections/ManifestSection';
 import { MobileDock } from './sections/MobileDock';
 import { RecoverySection } from './sections/RecoverySection';
 import { SosDialog } from './sections/SosDialog';
-import type { ReasonActionResult } from './sections/PersonalReasons';
+import type { ReasonActionResult, ReasonTarget } from './sections/PersonalReasons';
 import { useSiteRoute } from './navigation';
 import { SupportSection } from './sections/SupportSection';
 import {
@@ -69,8 +69,15 @@ export function App() {
   const demoCalc = useMemo(() => calculateDemoProgress(demoInput), [demoInput]);
 
   // Личное состояние загружается из IndexedDB и строго отделено от демонстрации.
-  const [personalSnapshot, setPersonalSnapshot] = useState<PersonalSnapshotV1>(createEmptySnapshot);
   const storageMetaRef = useRef<StorageMeta>({ resetEpoch: INITIAL_RESET_EPOCH, revision: 0 });
+  const [{ snapshot: personalSnapshot, meta: storageMeta }, setPersonalState] = useState(() => ({
+    snapshot: createEmptySnapshot(),
+    meta: storageMetaRef.current,
+  }));
+  const acceptStoredSnapshot = useCallback((snapshot: PersonalSnapshotV1, meta: StorageMeta) => {
+    storageMetaRef.current = meta;
+    setPersonalState({ snapshot, meta });
+  }, []);
   const hasInitializedStorageRef = useRef(false);
   const loadSeqRef = useRef(0);
 
@@ -106,8 +113,7 @@ export function App() {
 
     if (result.status === 'ready') {
       const prevEpoch = storageMetaRef.current.resetEpoch;
-      storageMetaRef.current = result.meta;
-      setPersonalSnapshot(result.snapshot);
+      acceptStoredSnapshot(result.snapshot, result.meta);
       setCorruptRawData(undefined);
       setStorageStatus('ready');
 
@@ -132,7 +138,7 @@ export function App() {
       setStorageStatus('corrupt');
       setStorageError(result.reason);
     }
-  }, []);
+  }, [acceptStoredSnapshot]);
 
   // Отслеживание системной темы
   useEffect(() => {
@@ -210,19 +216,17 @@ export function App() {
     }).then((res) => {
       if (cancelled) return;
       if (res.status === 'saved') {
-        storageMetaRef.current = res.meta;
-        setPersonalSnapshot(res.snapshot);
+        acceptStoredSnapshot(res.snapshot, res.meta);
         tabSyncRef.current?.publish('updated', res.meta.resetEpoch, res.meta.revision);
       } else if (res.status === 'reset_conflict') {
-        storageMetaRef.current = res.latestMeta;
-        setPersonalSnapshot(res.latestSnapshot);
+        acceptStoredSnapshot(res.latestSnapshot, res.latestMeta);
         setResetGeneration((g) => g + 1);
       }
     });
     return () => {
       cancelled = true;
     };
-  }, [nowMs, personalSnapshot, storageStatus]);
+  }, [acceptStoredSnapshot, nowMs, personalSnapshot, storageStatus]);
 
   useLayoutEffect(() => {
     const previousPage = previousPageRef.current;
@@ -289,8 +293,7 @@ export function App() {
       });
 
       if (res.status === 'saved') {
-        storageMetaRef.current = res.meta;
-        setPersonalSnapshot(res.snapshot);
+        acceptStoredSnapshot(res.snapshot, res.meta);
         setStorageStatus('ready');
         setStorageError(null);
         if (successNote) setSaveStatusMessage(successNote);
@@ -299,8 +302,7 @@ export function App() {
       }
 
       if (res.status === 'conflict') {
-        storageMetaRef.current = res.latestMeta;
-        setPersonalSnapshot(res.latestSnapshot);
+        acceptStoredSnapshot(res.latestSnapshot, res.latestMeta);
         setStorageError(
           'Состояние этого направления уже изменилось в другой вкладке. Экран обновлён — проверьте данные и при необходимости повторите действие.',
         );
@@ -308,8 +310,7 @@ export function App() {
       }
 
       if (res.status === 'reset_conflict') {
-        storageMetaRef.current = res.latestMeta;
-        setPersonalSnapshot(res.latestSnapshot);
+        acceptStoredSnapshot(res.latestSnapshot, res.latestMeta);
         setResetGeneration((g) => g + 1);
         setStorageError(
           'Данные были удалены в другой вкладке. Изменения из старого состояния отклонены.',
@@ -322,7 +323,7 @@ export function App() {
       }
       return false;
     },
-    [storageStatus],
+    [acceptStoredSnapshot, storageStatus],
   );
 
   const handleToggleTheme = async () => {
@@ -333,9 +334,12 @@ export function App() {
         settings: { ...cur.settings, theme: nextTheme },
       }));
     } else {
-      setPersonalSnapshot((cur) => ({
+      setPersonalState((cur) => ({
         ...cur,
-        settings: { ...cur.settings, theme: nextTheme },
+        snapshot: {
+          ...cur.snapshot,
+          settings: { ...cur.snapshot.settings, theme: nextTheme },
+        },
       }));
     }
   };
@@ -348,9 +352,12 @@ export function App() {
         settings: { ...cur.settings, activeTrack: nextTrack },
       }));
     } else {
-      setPersonalSnapshot((cur) => ({
+      setPersonalState((cur) => ({
         ...cur,
-        settings: { ...cur.settings, activeTrack: nextTrack },
+        snapshot: {
+          ...cur.snapshot,
+          settings: { ...cur.snapshot.settings, activeTrack: nextTrack },
+        },
       }));
     }
   };
@@ -497,6 +504,7 @@ export function App() {
     track: TrackId,
     expectedReasons: readonly string[],
     transform: (cur: PersonalSnapshotV1) => PersonalSnapshotV1,
+    expectedMeta?: StorageMeta,
   ): Promise<ReasonActionResult> => {
     const currentNow = Date.now();
     setNowMs(currentNow);
@@ -507,31 +515,31 @@ export function App() {
     }
 
     const res = await mutatePersonalSnapshot(transform, currentNow, {
-      expectedResetEpoch: storageMetaRef.current.resetEpoch,
+      expectedResetEpoch: (expectedMeta ?? storageMetaRef.current).resetEpoch,
+      // Сравнение по тексту пропустит удаление и повторное добавление той же причины.
+      expectedRevision: expectedMeta?.revision,
       isConsistentWithCurrent: (cur) =>
         areReasonsEqual(cur.tracks[track].reasons, expectedReasons),
     });
 
     if (res.status === 'saved') {
-      storageMetaRef.current = res.meta;
-      setPersonalSnapshot(res.snapshot);
+      acceptStoredSnapshot(res.snapshot, res.meta);
       setStorageError(null);
       tabSyncRef.current?.publish('updated', res.meta.resetEpoch, res.meta.revision);
       return { ok: true };
     }
 
     if (res.status === 'conflict') {
-      storageMetaRef.current = res.latestMeta;
-      setPersonalSnapshot(res.latestSnapshot);
+      acceptStoredSnapshot(res.latestSnapshot, res.latestMeta);
       return {
         ok: false,
-        error: 'Список причин изменился в другой вкладке и обновлён. Повторите действие.',
+        conflict: true,
+        error: 'Локальные данные изменились. Проверьте список причин и повторите действие.',
       };
     }
 
     if (res.status === 'reset_conflict') {
-      storageMetaRef.current = res.latestMeta;
-      setPersonalSnapshot(res.latestSnapshot);
+      acceptStoredSnapshot(res.latestSnapshot, res.latestMeta);
       setResetGeneration((g) => g + 1);
       setStorageError('Данные были удалены в другой вкладке.');
       return { ok: false, error: 'Данные были удалены в другой вкладке.' };
@@ -553,31 +561,39 @@ export function App() {
 
   const handleUpdateReason = async (
     track: TrackId,
-    index: number,
+    target: ReasonTarget,
     text: string,
   ): Promise<ReasonActionResult> => {
-    const expectedReasons = personalSnapshot.tracks[track].reasons;
-    return mutateReasons(track, expectedReasons, (cur) => ({
-      ...cur,
-      tracks: {
-        ...cur.tracks,
-        [track]: updatePersonalReason(cur.tracks[track], index, text),
-      },
-    }));
+    return mutateReasons(
+      track,
+      target.reasons,
+      (cur) => ({
+        ...cur,
+        tracks: {
+          ...cur.tracks,
+          [track]: updatePersonalReason(cur.tracks[track], target.index, text),
+        },
+      }),
+      target.meta,
+    );
   };
 
   const handleDeleteReason = async (
     track: TrackId,
-    index: number,
+    target: ReasonTarget,
   ): Promise<ReasonActionResult> => {
-    const expectedReasons = personalSnapshot.tracks[track].reasons;
-    return mutateReasons(track, expectedReasons, (cur) => ({
-      ...cur,
-      tracks: {
-        ...cur.tracks,
-        [track]: deletePersonalReason(cur.tracks[track], index),
-      },
-    }));
+    return mutateReasons(
+      track,
+      target.reasons,
+      (cur) => ({
+        ...cur,
+        tracks: {
+          ...cur.tracks,
+          [track]: deletePersonalReason(cur.tracks[track], target.index),
+        },
+      }),
+      target.meta,
+    );
   };
 
   const handleSaveJournalEntry = async (
@@ -613,22 +629,19 @@ export function App() {
     );
 
     if (res.status === 'saved') {
-      storageMetaRef.current = res.meta;
-      setPersonalSnapshot(res.snapshot);
+      acceptStoredSnapshot(res.snapshot, res.meta);
       setStorageError(null);
       tabSyncRef.current?.publish('updated', res.meta.resetEpoch, res.meta.revision);
       return { status: 'saved', latestSnapshot: res.snapshot };
     }
 
     if (res.status === 'conflict') {
-      storageMetaRef.current = res.latestMeta;
-      setPersonalSnapshot(res.latestSnapshot);
+      acceptStoredSnapshot(res.latestSnapshot, res.latestMeta);
       return { status: 'conflict', latestSnapshot: res.latestSnapshot };
     }
 
     if (res.status === 'reset_conflict') {
-      storageMetaRef.current = res.latestMeta;
-      setPersonalSnapshot(res.latestSnapshot);
+      acceptStoredSnapshot(res.latestSnapshot, res.latestMeta);
       setResetGeneration((g) => g + 1);
       setStorageError('Данные были удалены в другой вкладке.');
       return { status: 'reset_conflict', latestSnapshot: res.latestSnapshot };
@@ -668,22 +681,19 @@ export function App() {
     );
 
     if (res.status === 'saved') {
-      storageMetaRef.current = res.meta;
-      setPersonalSnapshot(res.snapshot);
+      acceptStoredSnapshot(res.snapshot, res.meta);
       setStorageError(null);
       tabSyncRef.current?.publish('updated', res.meta.resetEpoch, res.meta.revision);
       return { status: 'saved', latestSnapshot: res.snapshot };
     }
 
     if (res.status === 'conflict') {
-      storageMetaRef.current = res.latestMeta;
-      setPersonalSnapshot(res.latestSnapshot);
+      acceptStoredSnapshot(res.latestSnapshot, res.latestMeta);
       return { status: 'conflict', latestSnapshot: res.latestSnapshot };
     }
 
     if (res.status === 'reset_conflict') {
-      storageMetaRef.current = res.latestMeta;
-      setPersonalSnapshot(res.latestSnapshot);
+      acceptStoredSnapshot(res.latestSnapshot, res.latestMeta);
       setResetGeneration((g) => g + 1);
       setStorageError('Данные были удалены в другой вкладке.');
       return { status: 'reset_conflict', latestSnapshot: res.latestSnapshot };
@@ -706,15 +716,13 @@ export function App() {
       currentNow,
     );
     if (res.status === 'saved') {
-      storageMetaRef.current = res.meta;
-      setPersonalSnapshot(res.snapshot);
+      acceptStoredSnapshot(res.snapshot, res.meta);
       setStorageError(null);
       tabSyncRef.current?.publish('track_cleared', res.meta.resetEpoch, res.meta.revision);
       return true;
     }
     if (res.status === 'reset_conflict') {
-      storageMetaRef.current = res.latestMeta;
-      setPersonalSnapshot(res.latestSnapshot);
+      acceptStoredSnapshot(res.latestSnapshot, res.latestMeta);
       setResetGeneration((g) => g + 1);
       setStorageError('Данные уже были удалены в другой вкладке.');
       return false;
@@ -730,8 +738,7 @@ export function App() {
     loadSeqRef.current += 1;
     const res = await deleteAllPersonalData();
     if (res.status === 'deleted') {
-      storageMetaRef.current = res.meta;
-      setPersonalSnapshot(res.snapshot);
+      acceptStoredSnapshot(res.snapshot, res.meta);
       setCorruptRawData(undefined);
       setStorageStatus('ready');
       setStorageError(null);
@@ -796,6 +803,7 @@ export function App() {
             <WorkspaceSection
               activeTab={tab}
               snapshot={personalSnapshot}
+              storageMeta={storageMeta}
               nowMs={nowMs}
               resetGeneration={resetGeneration}
               drafts={journalDrafts}

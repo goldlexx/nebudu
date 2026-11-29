@@ -1,27 +1,37 @@
 import { useState } from 'react';
 import { DEFAULT_REASONS, type TrackId } from '../content/siteContent';
 import { REASON_MAX_LENGTH } from '../model/personal';
+import type { StorageMeta } from '../storage/personalDb';
 
 export interface ReasonActionResult {
   ok: boolean;
+  conflict?: boolean;
   error?: string;
+}
+
+export interface ReasonTarget {
+  index: number;
+  reasons: readonly string[];
+  meta: StorageMeta;
 }
 
 export interface PersonalReasonActions {
   onAddReason: (track: TrackId, text: string) => Promise<ReasonActionResult>;
-  onUpdateReason: (track: TrackId, index: number, text: string) => Promise<ReasonActionResult>;
-  onDeleteReason: (track: TrackId, index: number) => Promise<ReasonActionResult>;
+  onUpdateReason: (track: TrackId, target: ReasonTarget, text: string) => Promise<ReasonActionResult>;
+  onDeleteReason: (track: TrackId, target: ReasonTarget) => Promise<ReasonActionResult>;
 }
 
 interface PersonalReasonsProps extends PersonalReasonActions {
   track: TrackId;
   reasons: readonly string[];
+  storageMeta: StorageMeta;
   storageBlocked: boolean;
 }
 
 export function PersonalReasons({
   track,
   reasons,
+  storageMeta,
   storageBlocked,
   onAddReason,
   onUpdateReason,
@@ -29,7 +39,7 @@ export function PersonalReasons({
 }: PersonalReasonsProps) {
   // Личные причины отказа
   const [newReason, setNewReason] = useState('');
-  const [editingIndex, setEditingIndex] = useState<number | null>(null);
+  const [editing, setEditing] = useState<ReasonTarget | null>(null);
   const [editingText, setEditingText] = useState('');
   const [reasonError, setReasonError] = useState<string | null>(null);
   const [reasonStatus, setReasonStatus] = useState<string | null>(null);
@@ -47,33 +57,66 @@ export function PersonalReasons({
     }
   };
 
-  const handleSaveEditReason = async (index: number) => {
+  const cancelEdit = () => {
+    setEditing(null);
+    setEditingText('');
+    setReasonError(null);
+  };
+
+  const handleSaveEditReason = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editing || storageBlocked) return;
     setReasonError(null);
     setReasonStatus(null);
-    const res = await onUpdateReason(track, index, editingText);
+    const res = await onUpdateReason(track, editing, editingText);
     if (res.ok) {
-      setEditingIndex(null);
-      setEditingText('');
+      cancelEdit();
       setReasonStatus('Причина обновлена.');
     } else {
-      setReasonError(res.error ?? 'Не удалось обновить причину.');
+      setReasonError(
+        res.conflict
+          ? 'Данные изменились после начала редактирования. Черновик остался в поле. Скопируйте его и откройте нужную причину заново.'
+          : res.error ?? 'Не удалось обновить причину.',
+      );
     }
   };
 
   const handleDeleteReasonItem = async (index: number) => {
     setReasonError(null);
     setReasonStatus(null);
-    const res = await onDeleteReason(track, index);
+    const res = await onDeleteReason(track, { index, reasons, meta: storageMeta });
     if (res.ok) {
-      if (editingIndex === index) {
-        setEditingIndex(null);
-        setEditingText('');
-      }
       setReasonStatus('Причина удалена.');
     } else {
       setReasonError(res.error ?? 'Не удалось удалить причину.');
     }
   };
+
+  const editInline = editing?.meta.revision === storageMeta.revision &&
+    editing.meta.resetEpoch === storageMeta.resetEpoch;
+  const editForm = editing && (
+    <form className="reason-form" onSubmit={handleSaveEditReason}>
+      <label className="sr-only" htmlFor="editReasonInput">Изменить причину</label>
+      <input
+        id="editReasonInput"
+        type="text"
+        maxLength={REASON_MAX_LENGTH}
+        value={editingText}
+        onChange={(e) => setEditingText(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Escape') {
+            e.preventDefault();
+            e.stopPropagation();
+            cancelEdit();
+          }
+        }}
+      />
+      <button type="submit" className="btn btn-green btn-xs" disabled={storageBlocked}>
+        Сохранить
+      </button>
+      <button type="button" className="btn btn-xs" onClick={cancelEdit}>Отмена</button>
+    </form>
+  );
 
   return (
     <section className="panel">
@@ -91,50 +134,8 @@ export function PersonalReasons({
         <ul className="reasons" id="reasonsList" aria-label="Список ваших причин">
           {reasons.map((reason, index) => (
             <li key={`${index}-${reason}`}>
-              {editingIndex === index ? (
-                <div className="reason-form">
-                  <label className="sr-only" htmlFor={`editReasonInput-${index}`}>
-                    Изменить причину
-                  </label>
-                  <input
-                    id={`editReasonInput-${index}`}
-                    type="text"
-                    maxLength={REASON_MAX_LENGTH}
-                    value={editingText}
-                    onChange={(e) => setEditingText(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
-                        e.preventDefault();
-                        void handleSaveEditReason(index);
-                      } else if (e.key === 'Escape') {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        setEditingIndex(null);
-                        setEditingText('');
-                        setReasonError(null);
-                      }
-                    }}
-                  />
-                  <button
-                    type="button"
-                    className="btn btn-green btn-xs"
-                    onClick={() => void handleSaveEditReason(index)}
-                    disabled={storageBlocked}
-                  >
-                    Сохранить
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-xs"
-                    onClick={() => {
-                      setEditingIndex(null);
-                      setEditingText('');
-                      setReasonError(null);
-                    }}
-                  >
-                    Отмена
-                  </button>
-                </div>
+              {editInline && editing.index === index ? (
+                editForm
               ) : (
                 <div className="reason-row">
                   <span className="reason-text">{reason}</span>
@@ -145,7 +146,7 @@ export function PersonalReasons({
                       aria-label={`Изменить причину: ${reason}`}
                       disabled={storageBlocked}
                       onClick={() => {
-                        setEditingIndex(index);
+                        setEditing({ index, reasons, meta: storageMeta });
                         setEditingText(reason);
                         setReasonError(null);
                         setReasonStatus(null);
@@ -168,6 +169,13 @@ export function PersonalReasons({
             </li>
           ))}
         </ul>
+      )}
+
+      {editing && !editInline && (
+        <div>
+          <p className="note">Черновик для причины «{editing.reasons[editing.index]}»</p>
+          {editForm}
+        </div>
       )}
 
       <form className="reason-form" id="reasonForm" onSubmit={handleAddReasonSubmit}>
