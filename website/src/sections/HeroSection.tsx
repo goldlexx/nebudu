@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { TelegramIcon } from '../components/TelegramIcon';
 import { TrackSwitch } from '../components/TrackSwitch';
 import {
   DEMO_PRESETS,
@@ -79,9 +80,9 @@ export function HeroSection({ input, calc, onUpdateInput }: HeroSectionProps) {
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                {bot.label} в Telegram ↗
+                <TelegramIcon /> {bot.label} в Telegram
               </a>
-              <a className="btn btn-green" href={WORKSPACE_HREF}>
+              <a className="btn btn-ink" href={WORKSPACE_HREF}>
                 Начать на сайте
               </a>
             </div>
@@ -108,7 +109,7 @@ export function HeroSection({ input, calc, onUpdateInput }: HeroSectionProps) {
               target="_blank"
               rel="noopener noreferrer"
             >
-              {bot.label} в Telegram ↗
+              <TelegramIcon /> {bot.label} в Telegram
             </a>
           </div>
 

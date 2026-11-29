@@ -1,6 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import appIconRounded from '../assets/brand/icon-rounded.svg';
-import { ANDROID_SPECS, ANDROID_TOKENS, type TrackId } from '../content/siteContent';
+import { type TrackId } from '../content/siteContent';
 import type { DemoCalculation } from '../model/demo';
 
 interface AndroidSectionProps {
@@ -12,7 +12,6 @@ interface AndroidSectionProps {
 const WEEKDAYS_SHORT = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'] as const;
 
 export function AndroidSection({ track, calc, onOpenSos }: AndroidSectionProps) {
-  const [lightMockup, setLightMockup] = useState(false);
   const isSmoke = track === 'smoke';
 
   const weekDays = useMemo(() => {
@@ -49,49 +48,16 @@ export function AndroidSection({ track, calc, onOpenSos }: AndroidSectionProps) 
           </div>
 
           <p className="lead">
-            Виджеты на главном экране покажут ваш прогресс и дадут доступ к дыхательной паузе в
-            одно касание — без рекламы и лишних уведомлений.
+            Виджеты покажут дни без сигарет или алкоголя, примерную экономию и отметки за неделю.
+            С главного экрана можно будет открыть дыхательное упражнение или запустить пятиминутную паузу.
           </p>
-
-          <div className="specs">
-            {ANDROID_SPECS.map((spec) => (
-              <div key={spec.title}>
-                <h3>{spec.title}</h3>
-                <p>{spec.text}</p>
-              </div>
-            ))}
-          </div>
-
-          <div className="tokens" aria-label="Токены дизайн-системы для Android">
-            {ANDROID_TOKENS.map((token) => (
-              <div key={token.name} className="token">
-                <i style={{ background: token.colorVar }} aria-hidden="true" />
-                <div>
-                  <b>{token.name}</b>
-                  <span>{token.value}</span>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          <div className="android-actions">
-            <button
-              type="button"
-              className="btn"
-              id="widgetThemeToggle"
-              aria-pressed={lightMockup}
-              onClick={() => setLightMockup((prev) => !prev)}
-            >
-              Сменить тему виджетов
-            </button>
-            <span className="note">Макет концепции. Дата релиза пока не объявлена.</span>
-          </div>
+          <p className="note android-note">Дата релиза пока не объявлена.</p>
         </div>
 
         <div className="mockup-wrap">
           <p className="demo-caption">Демонстрация · макет Android-виджетов</p>
           <div
-            className={lightMockup ? 'phone is-light' : 'phone'}
+            className="phone"
             id="phoneMockup"
             aria-label="Демонстрационный макет виджетов на экране Android"
           >

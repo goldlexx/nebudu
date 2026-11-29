@@ -235,16 +235,19 @@ export function App() {
       document.querySelector<HTMLDialogElement>('#sosDialog')?.close();
       setSosOpen(false);
     }
+    const scrollToTop = () => {
+      document.getElementById('siteScroll')?.scrollTo({ top: 0, behavior: 'instant' });
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    };
+
     if (isWorkspace) {
+      scrollToTop();
       if (previousPage !== true) {
-        window.scrollTo({ top: 0, behavior: 'instant' });
         if (pageChanged) document.getElementById('workspaceTitle')?.focus({ preventScroll: true });
       } else {
         const tablist = document.getElementById('workspaceTabs');
-        if (tablist && tablist.getBoundingClientRect().top < 84) {
-          tablist.scrollIntoView({ behavior: 'instant' });
-        }
-        if (document.activeElement === document.body || tablist?.contains(document.activeElement)) {
+        if (!tablist?.contains(document.activeElement) ||
+          document.activeElement?.id !== `tab-${tab}`) {
           document.getElementById(`tab-${tab}`)?.focus({ preventScroll: true });
         }
       }
@@ -261,7 +264,7 @@ export function App() {
     if (anchor && (pageChanged || previousPage === null)) {
       anchor.scrollIntoView({ behavior: 'instant' });
     } else if (pageChanged) {
-      window.scrollTo({ top: 0, behavior: 'instant' });
+      scrollToTop();
     }
   }, [hash, isWorkspace, tab]);
 
@@ -787,52 +790,54 @@ export function App() {
         onToggleTheme={handleToggleTheme}
         onOpenSos={handleOpenSos}
       />
-      <main id="top">
-        {isWorkspace ? (
-          <WorkspaceSection
-            activeTab={tab}
-            snapshot={personalSnapshot}
-            nowMs={nowMs}
-            resetGeneration={resetGeneration}
-            drafts={journalDrafts}
-            setDrafts={setJournalDrafts}
-            storageStatus={storageStatus}
-            storageError={storageError}
-            saveStatusMessage={saveStatusMessage}
-            hasCorruptBackup={corruptRawData !== undefined}
-            onTrackChange={handlePersonalTrackChange}
-            onStartCounter={handleStartCounter}
-            onUpdateBase={handleUpdateBase}
-            onConfirmStartCorrection={handleConfirmStartCorrection}
-            onConfirmRestart={handleConfirmRestart}
-            onSaveJournalEntry={handleSaveJournalEntry}
-            onDeleteJournalEntry={handleDeleteJournalEntry}
-            onDeleteTrackData={handleDeleteTrackData}
-            onDeleteAllData={handleDeleteAllData}
-            onDownloadCorruptBackup={handleDownloadCorruptBackup}
-            onResetCorruptStorage={handleDeleteAllData}
-            onAddReason={handleAddReason}
-            onUpdateReason={handleUpdateReason}
-            onDeleteReason={handleDeleteReason}
-          />
-        ) : (
-          <>
-            <HeroSection input={demoInput} calc={demoCalc} onUpdateInput={updateDemoInput} />
-            <ManifestSection />
-            <DirectionsSection />
-            <SupportSection onOpenSos={handleOpenSos} />
-            <RecoverySection
-              track={demoInput.track}
-              onTrackChange={handleDemoTrackChange}
-              days={demoCalc.days}
+      <div className="site-scroll" id="siteScroll">
+        <main id="top">
+          {isWorkspace ? (
+            <WorkspaceSection
+              activeTab={tab}
+              snapshot={personalSnapshot}
+              nowMs={nowMs}
+              resetGeneration={resetGeneration}
+              drafts={journalDrafts}
+              setDrafts={setJournalDrafts}
+              storageStatus={storageStatus}
+              storageError={storageError}
+              saveStatusMessage={saveStatusMessage}
+              hasCorruptBackup={corruptRawData !== undefined}
+              onTrackChange={handlePersonalTrackChange}
+              onStartCounter={handleStartCounter}
+              onUpdateBase={handleUpdateBase}
+              onConfirmStartCorrection={handleConfirmStartCorrection}
+              onConfirmRestart={handleConfirmRestart}
+              onSaveJournalEntry={handleSaveJournalEntry}
+              onDeleteJournalEntry={handleDeleteJournalEntry}
+              onDeleteTrackData={handleDeleteTrackData}
+              onDeleteAllData={handleDeleteAllData}
+              onDownloadCorruptBackup={handleDownloadCorruptBackup}
+              onResetCorruptStorage={handleDeleteAllData}
+              onAddReason={handleAddReason}
+              onUpdateReason={handleUpdateReason}
+              onDeleteReason={handleDeleteReason}
             />
-            <AndroidSection track={demoInput.track} calc={demoCalc} onOpenSos={handleOpenSos} />
-            <FaqSection />
-          </>
-        )}
-      </main>
-      <Footer theme={effectiveTheme} isWorkspace={isWorkspace} />
-      <MobileDock isWorkspace={isWorkspace} onOpenSos={handleOpenSos} />
+          ) : (
+            <>
+              <HeroSection input={demoInput} calc={demoCalc} onUpdateInput={updateDemoInput} />
+              <ManifestSection />
+              <DirectionsSection />
+              <SupportSection onOpenSos={handleOpenSos} />
+              <RecoverySection
+                track={demoInput.track}
+                onTrackChange={handleDemoTrackChange}
+                days={demoCalc.days}
+              />
+              <AndroidSection track={demoInput.track} calc={demoCalc} onOpenSos={handleOpenSos} />
+              <FaqSection />
+            </>
+          )}
+        </main>
+        <Footer theme={effectiveTheme} isWorkspace={isWorkspace} />
+      </div>
+      {!isWorkspace && <MobileDock onOpenSos={handleOpenSos} />}
       <SosDialog
         open={sosOpen}
         onClose={handleCloseSos}

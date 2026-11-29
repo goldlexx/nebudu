@@ -1,3 +1,4 @@
+import { TelegramIcon } from '../components/TelegramIcon';
 import { TELEGRAM_DRINK_BOT, TELEGRAM_SMOKE_BOT } from '../content/siteContent';
 
 export function DirectionsSection() {
@@ -38,7 +39,7 @@ export function DirectionsSection() {
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                Открыть в Telegram ↗
+                <TelegramIcon /> Открыть в Telegram
               </a>
               <span className="note">{TELEGRAM_SMOKE_BOT.handle}</span>
             </div>
@@ -66,7 +67,7 @@ export function DirectionsSection() {
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                Открыть в Telegram ↗
+                <TelegramIcon /> Открыть в Telegram
               </a>
               <span className="note">{TELEGRAM_DRINK_BOT.handle}</span>
             </div>

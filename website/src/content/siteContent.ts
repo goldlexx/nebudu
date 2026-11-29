@@ -121,28 +121,6 @@ export const RECOVERY_SOURCES: readonly SourceItem[] = [
   },
 ];
 
-export const ANDROID_SPECS = [
-  {
-    title: 'Компактная пара 2×1',
-    text: 'Дни отказа и примерная экономия всегда на виду.',
-  },
-  {
-    title: 'Быстрая помощь 4×1',
-    text: 'Мгновенный запуск 5-минутной паузы или дыхания при тяге.',
-  },
-  {
-    title: 'Недельный ритм 4×2',
-    text: 'Семь последних дней отметок и текущее направление.',
-  },
-] as const;
-
-export const ANDROID_TOKENS = [
-  { name: 'primary', value: '#49CC2C, точка бренда', colorVar: 'var(--primary)' },
-  { name: 'onPrimary', value: '#191919', colorVar: 'var(--on-primary)' },
-  { name: 'background', value: '#F7F5F4 / #191919', colorVar: 'var(--background)' },
-  { name: 'surface', value: '#FFFFFF / тёмная', colorVar: 'var(--surface)' },
-] as const;
-
 export const FAQ_ITEMS: readonly FaqItem[] = [
   {
     question: 'Проект действительно полностью бесплатный?',

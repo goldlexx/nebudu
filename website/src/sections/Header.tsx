@@ -12,20 +12,20 @@ interface HeaderProps {
 
 export function Header({ theme, isWorkspace, onToggleTheme, onOpenSos }: HeaderProps) {
   return (
-    <header className="site-header">
+    <header className={isWorkspace ? 'site-header workspace-header' : 'site-header'}>
       <div className="container header-inner">
         <a href={HOME_HREF} className="logo-link" aria-label="Не буду. — на главную">
           <BrandMark theme={theme} className="logo" />
         </a>
-        <nav className="main-nav" aria-label="Разделы сайта">
-          <a href="#directions">Направления</a>
-          <a href="#recovery">Восстановление</a>
-          <a href="#android">Android</a>
-          <a href="#faq">Вопросы</a>
-          <a href={isWorkspace ? HOME_HREF : WORKSPACE_HREF}>
-            {isWorkspace ? 'На главную' : 'Личное пространство'}
-          </a>
-        </nav>
+        {!isWorkspace && (
+          <nav className="main-nav" aria-label="Разделы сайта">
+            <a href="#directions">Направления</a>
+            <a href="#recovery">Восстановление</a>
+            <a href="#android">Android</a>
+            <a href="#faq">Вопросы</a>
+            <a href={WORKSPACE_HREF}>Личное пространство</a>
+          </nav>
+        )}
         <div className="header-actions">
           <button
             type="button"

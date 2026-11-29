@@ -592,19 +592,19 @@ export function WorkspaceSection({
     <section className="section" id="workspace">
       <div className="container">
         <div className="ws-head">
-          <div className="ws-head-copy">
-            <h1 id="workspaceTitle" tabIndex={-1}>
-              Личное пространство<i className="stop" aria-hidden="true" />
-            </h1>
-            <p className="lead">Ваш прогресс и записи остаются в этом браузере.</p>
-            <TrackSwitch
-              track={track}
-              onChange={onTrackChange}
-              ariaLabel="Направление личного пространства"
-            />
-          </div>
+          <h1 id="workspaceTitle" tabIndex={-1}>
+            Личное пространство<i className="stop" aria-hidden="true" />
+          </h1>
+          <p className="lead">Ваш прогресс и записи остаются в этом браузере.</p>
+          <TrackSwitch
+            track={track}
+            onChange={onTrackChange}
+            ariaLabel="Направление личного пространства"
+          />
+        </div>
 
-          <div className="tabs" id="workspaceTabs" role="tablist" aria-label="Разделы личного пространства" ref={tabsRef}>
+        <div className="workspace-tabs-bar" id="workspaceTabs">
+          <div className="tabs" role="tablist" aria-label="Разделы личного пространства" ref={tabsRef}>
             {WORKSPACE_TABS.map(({ id, label }, index) => (
               <button
                 key={id}
@@ -645,12 +645,7 @@ export function WorkspaceSection({
           tabIndex={0}
           hidden={activeTab !== 'counter'}
         >
-          <div className="panel-top">
-            <div>
-              <h2 className="panel-heading">Личный счётчик</h2>
-            </div>
-            <span className="tag">{isSmoke ? 'НЕ КУРЮ' : 'НЕ ПЬЮ'}</span>
-          </div>
+          <h2 className="panel-heading">Личный счётчик</h2>
 
           {storageStatus === 'loading' ? (
             <p className="note">Загрузка локальных данных…</p>
@@ -772,50 +767,52 @@ export function WorkspaceSection({
             </div>
           ) : (
             <>
-              <div className="personal-readout" id="personalActiveCounter">
-                <div
-                  className="personal-dot"
-                  role="img"
-                  aria-label={`Личный счётчик: ${progress.elapsed.fullDays} ${progress.daysWord}`}
-                >
-                  <span className="personal-dot-num tabular" id="personalDaysValue">
-                    {progress.elapsed.fullDays}
-                  </span>
-                  <span className="personal-dot-word">{progress.daysWord}</span>
+              <div className="personal-overview" id="personalActiveCounter">
+                <div className="personal-readout">
+                  <div
+                    className="personal-dot"
+                    role="img"
+                    aria-label={`Личный счётчик: ${progress.elapsed.fullDays} ${progress.daysWord}`}
+                  >
+                    <span className="personal-dot-num tabular" id="personalDaysValue">
+                      {progress.elapsed.fullDays}
+                    </span>
+                    <span className="personal-dot-word">{progress.daysWord}</span>
+                  </div>
+
+                  <div className="personal-meta">
+                    <p className="personal-elapsed tabular" id="personalElapsedText">
+                      {progress.elapsed.fullDays} {progress.daysWord} · {progress.elapsed.hours} ч{' '}
+                      {progress.elapsed.minutes} мин
+                    </p>
+                    <p className="note" id="personalStartedAtText">
+                      Старт: {formatLocalDateTime(progress.startedAt!)}
+                    </p>
+                    <p className="note" id="personalNextMilestoneText">
+                      {progress.nextMilestone
+                        ? `До отметки «${progress.nextMilestone.label}» — ${progress.remainingToNextDays} ${pluralizeDays(progress.remainingToNextDays)}`
+                        : 'Год и дальше. Это ваш путь.'}
+                    </p>
+                  </div>
                 </div>
 
-                <div className="personal-meta">
-                  <p className="personal-elapsed tabular" id="personalElapsedText">
-                    {progress.elapsed.fullDays} {progress.daysWord} · {progress.elapsed.hours} ч{' '}
-                    {progress.elapsed.minutes} мин
-                  </p>
-                  <p className="note" id="personalStartedAtText">
-                    Старт: {formatLocalDateTime(progress.startedAt!)}
-                  </p>
-                  <p className="note" id="personalNextMilestoneText">
-                    {progress.nextMilestone
-                      ? `До отметки «${progress.nextMilestone.label}» — ${progress.remainingToNextDays} ${pluralizeDays(progress.remainingToNextDays)}`
-                      : 'Год и дальше. Это ваш путь.'}
-                  </p>
-                </div>
+                <dl className="personal-stats">
+                  <div>
+                    <dt>Примерная экономия</dt>
+                    <dd className="tabular" id="personalSavedValue">
+                      {progress.savedFormatted ?? '—'}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>{isSmoke ? 'Не выкурено' : 'Открыто отметок'}</dt>
+                    <dd className="tabular" id="personalSecondValue">
+                      {isSmoke
+                        ? (progress.avoidedFormatted ?? '—')
+                        : `${progress.unlockedCount} из ${MILESTONES.length}`}
+                    </dd>
+                  </div>
+                </dl>
               </div>
-
-              <dl className="personal-stats">
-                <div>
-                  <dt>Примерная экономия</dt>
-                  <dd className="tabular" id="personalSavedValue">
-                    {progress.savedFormatted ?? '—'}
-                  </dd>
-                </div>
-                <div>
-                  <dt>{isSmoke ? 'Не выкурено' : 'Открыто отметок'}</dt>
-                  <dd className="tabular" id="personalSecondValue">
-                    {isSmoke
-                      ? (progress.avoidedFormatted ?? '—')
-                      : `${progress.unlockedCount} из ${MILESTONES.length}`}
-                  </dd>
-                </div>
-              </dl>
 
               {!progress.hasBase && (
                 <p className="note">

@@ -1,17 +1,16 @@
 import { HOME_HREF, WORKSPACE_HREF } from '../navigation';
 
 interface MobileDockProps {
-  isWorkspace: boolean;
   onOpenSos: (trigger: HTMLElement) => void;
 }
 
-export function MobileDock({ isWorkspace, onOpenSos }: MobileDockProps) {
+export function MobileDock({ onOpenSos }: MobileDockProps) {
   return (
     <nav className="dock" aria-label="Быстрые действия">
       <a
         className="item"
         href={HOME_HREF}
-        aria-current={isWorkspace ? undefined : 'page'}
+        aria-current="page"
       >
         <span className="sd" aria-hidden="true" />
         Главная
@@ -27,7 +26,6 @@ export function MobileDock({ isWorkspace, onOpenSos }: MobileDockProps) {
       <a
         className="item"
         href={WORKSPACE_HREF}
-        aria-current={isWorkspace ? 'page' : undefined}
       >
         <span className="sd" aria-hidden="true" />
         Мой прогресс
