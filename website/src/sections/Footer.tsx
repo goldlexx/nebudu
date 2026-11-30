@@ -13,7 +13,8 @@ export function Footer({ theme, isWorkspace }: FooterProps) {
   if (isWorkspace) {
     return (
       <footer className="footer footer-workspace container">
-        Информация на сайте не является медицинской услугой и не заменяет врача.
+        <span>Информация на сайте не является медицинской услугой и не заменяет врача.</span>{' '}
+        <a href="/privacy/">Политика конфиденциальности</a>
       </footer>
     );
   }
@@ -39,7 +40,8 @@ export function Footer({ theme, isWorkspace }: FooterProps) {
             <span>НЕ ПЬЮ в Telegram</span>
           </a>
           <a href={WORKSPACE_HREF}>Личное пространство</a>
-          <a href="#android">Android-виджеты</a>
+          <a href="#android">Android-приложение</a>
+          <a href="/privacy/">Политика конфиденциальности</a>
         </nav>
       </div>
     </footer>
