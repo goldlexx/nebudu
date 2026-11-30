@@ -75,12 +75,13 @@ export function HeroSection({ input, calc, onUpdateInput }: HeroSectionProps) {
             </p>
             <div className="hero-ctas">
               <a
-                className="btn btn-ink"
+                className="btn btn-ink hero-telegram"
                 href={bot.url}
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                <TelegramIcon /> {bot.label} в Telegram
+                <TelegramIcon />
+                <span>{bot.label} в Telegram</span>
               </a>
               <a className="btn btn-ink" href={WORKSPACE_HREF}>
                 Начать на сайте

@@ -31,10 +31,12 @@ export function Footer({ theme, isWorkspace }: FooterProps) {
         </div>
         <nav className="footer-links" aria-label="Ссылки проекта">
           <a href={TELEGRAM_SMOKE_BOT.url} target="_blank" rel="noopener noreferrer">
-            <TelegramIcon /> НЕ КУРЮ в Telegram
+            <TelegramIcon />
+            <span>НЕ КУРЮ в Telegram</span>
           </a>
           <a href={TELEGRAM_DRINK_BOT.url} target="_blank" rel="noopener noreferrer">
-            <TelegramIcon /> НЕ ПЬЮ в Telegram
+            <TelegramIcon />
+            <span>НЕ ПЬЮ в Telegram</span>
           </a>
           <a href={WORKSPACE_HREF}>Личное пространство</a>
           <a href="#android">Android-виджеты</a>
