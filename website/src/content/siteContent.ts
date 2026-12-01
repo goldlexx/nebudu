@@ -2,7 +2,6 @@ export type TrackId = 'smoke' | 'drink';
 export type ThemeChoice = 'light' | 'dark';
 
 export interface RecoveryItem {
-  days: number;
   title: string;
   text: string;
 }
@@ -62,44 +61,21 @@ export const MILESTONES: readonly MilestoneItem[] = [
   { id: '365d', days: 365, label: 'Год' },
 ];
 
+// Сроки и источники взяты из Android Recovery.kt и сверены с публикациями для сайта.
 export const RECOVERY_DATA: Record<TrackId, readonly RecoveryItem[]> = {
   smoke: [
-    {
-      days: 1,
-      title: 'Первые сутки',
-      text: 'После отказа от сигарет пульс и уровень угарного газа в крови обычно начинают снижаться.',
-    },
-    {
-      days: 14,
-      title: '2–12 недель',
-      text: 'Кровообращение и работа лёгких могут постепенно улучшаться.',
-    },
-    {
-      days: 30,
-      title: '1–9 месяцев',
-      text: 'Со временем дышать и двигаться может стать легче.',
-    },
+    { title: 'Первые сутки', text: 'В крови становится меньше угарного газа, и организм лучше получает кислород.' },
+    { title: 'Через 2 дня', text: 'Вкус и обоняние становятся ярче. Знакомые блюда и запахи открываются заново.' },
+    { title: 'Через 2–12 недель', text: 'Улучшается кровообращение, лёгкие работают лучше и двигаться становится легче.' },
   ],
   drink: [
-    {
-      days: 1,
-      title: 'Первые сутки',
-      text: 'Можно отметить начало своего пути и записать, что помогает.',
-    },
-    {
-      days: 7,
-      title: 'Первая неделя',
-      text: 'Время выстроить трезвый распорядок и найти то, что помогает его поддерживать.',
-    },
-    {
-      days: 30,
-      title: 'Месяц и дальше',
-      text: 'Время оглянуться на свой путь и заметить, что помогает продолжать.',
-    },
+    { title: 'Через несколько недель', text: 'Если в печени накопился жир из-за алкоголя, отказ помогает уменьшить его количество.' },
+    { title: 'Примерно через месяц', text: 'Давление может снизиться, а организм — лучше регулировать уровень сахара в крови.' },
+    { title: 'Через 6–12 месяцев', text: 'Постепенно восстанавливаются внимание и память: становится легче сосредоточиться и запоминать.' },
   ],
 };
 
-export interface SourceItem {
+interface SourceItem {
   label: string;
   url: string;
 }
@@ -107,34 +83,26 @@ export interface SourceItem {
 export const RECOVERY_SOURCES: Record<TrackId, readonly SourceItem[]> = {
   smoke: [
     {
-      label: 'ВОЗ',
+      label: 'ВОЗ · кровообращение и работа лёгких',
       url: 'https://www.who.int/news-room/questions-and-answers/item/tobacco-health-benefits-of-smoking-cessation',
     },
     {
-      label: 'CDC',
-      url: 'https://www.cdc.gov/tobacco/about/benefits-of-quitting.html',
-    },
-    {
-      label: 'Smokefree — как справляться с тягой',
-      url: 'https://smokefree.gov/challenges-when-quitting/cravings-triggers/how-manage-cravings',
+      label: 'NHS · кислород, вкус и обоняние',
+      url: 'https://www.nhs.uk/better-health/quit-smoking/ready-to-quit-smoking/what-could-happen-when-you-quit-smoking/',
     },
   ],
   drink: [
     {
-      label: 'NHS',
-      url: 'https://www.nhs.uk/conditions/alcohol-use-disorder/',
+      label: 'Thomes и соавт. · восстановление печени',
+      url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC8041137/',
     },
     {
-      label: 'NIAAA',
-      url: 'https://rethinkingdrinking.niaaa.nih.gov/tools/worksheets-more/how-stop-alcohol-cravings',
-    },
-    {
-      label: 'BMJ Open',
+      label: 'Mehta и соавт. · давление и обмен веществ',
       url: 'https://bmjopen.bmj.com/content/8/5/e020673',
     },
     {
-      label: 'Preventive Medicine',
-      url: 'https://pubmed.ncbi.nlm.nih.gov/41110619/',
+      label: 'Powell и соавт. · внимание и память',
+      url: 'https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0296043',
     },
   ],
 };
@@ -156,7 +124,7 @@ export const FAQ_ITEMS: readonly FaqItem[] = [
   },
   {
     question: 'Безопасно ли резко бросать алкоголь самостоятельно?',
-    answer: `${ALCOHOL_WARNING} ${EMERGENCY_HELP}`,
+    answer: `${ALCOHOL_WARNING} ${EMERGENCY_DETAILS} В этих случаях звоните 112.`,
   },
   {
     question: 'Где хранятся личные данные и кто может их увидеть?',

@@ -796,7 +796,7 @@ export function App() {
         onToggleTheme={handleToggleTheme}
         onOpenSos={handleOpenSos}
       />
-      <div className="site-scroll" id="siteScroll">
+      <div className={isWorkspace ? 'site-scroll workspace-scroll' : 'site-scroll'} id="siteScroll">
         <main id="top" tabIndex={-1}>
           {isWorkspace ? (
             <WorkspaceSection
@@ -835,7 +835,6 @@ export function App() {
               <RecoverySection
                 track={demoInput.track}
                 onTrackChange={handleDemoTrackChange}
-                days={demoCalc.days}
               />
               <AndroidSection track={demoInput.track} calc={demoCalc} onOpenSos={handleOpenSos} />
               <FaqSection />

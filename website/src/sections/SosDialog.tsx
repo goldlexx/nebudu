@@ -285,7 +285,7 @@ export function SosDialog({
           <p className="note">{EMERGENCY_DETAILS}</p>
         </details>
       </div>
-      <p className="warning d-emergency">{EMERGENCY_HELP}</p>
+      <p className="note d-emergency">{EMERGENCY_HELP}</p>
     </dialog>
   );
 }

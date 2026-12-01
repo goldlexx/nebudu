@@ -58,9 +58,9 @@ export function DirectionsSection() {
             <ul className="lines">
               <li>Трезвые дни и бережный календарь пути</li>
               <li>Ежедневные заметки без упрёков и оценок</li>
-              <li>Поддержка и напоминания о безопасности</li>
+              <li>Поддержка в моменты тяги</li>
             </ul>
-            <AlcoholSafety details />
+            <AlcoholSafety />
             <div className="route-foot">
               <ExternalLink
                 className="btn btn-green"

@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type CSSProperties, type ChangeEvent } from 'react';
+import { useState, type ChangeEvent } from 'react';
 import { TelegramIcon } from '../components/TelegramIcon';
 import { TrackSwitch } from '../components/TrackSwitch';
 import { AlcoholSafety } from '../components/AlcoholSafety';
@@ -74,32 +74,9 @@ export function HeroSection({ input, calc, onUpdateInput }: HeroSectionProps) {
     onUpdateInput({ track });
   };
 
-  // Демонстрационный блок меняет высоту при смене направления и раскрытии настроек.
-  // Резервируем максимальную высоту левой колонки, чтобы она не прыгала.
-  const stageRef = useRef<HTMLDivElement>(null);
-  const [stageHeight, setStageHeight] = useState<number | null>(null);
-
-  useLayoutEffect(() => {
-    const el = stageRef.current;
-    if (!el || typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(() => {
-      const height = Math.ceil(el.getBoundingClientRect().height);
-      setStageHeight((prev) => (prev !== null && height <= prev ? prev : height));
-    });
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-
   return (
     <section className="hero container" id="tracker">
-      <div
-        className="hero-grid"
-        style={
-          stageHeight
-            ? ({ '--hero-stage-h': `${stageHeight}px` } as CSSProperties)
-            : undefined
-        }
-      >
+      <div className="hero-grid">
         <div className="hero-copy">
           <div className="hero-head">
             <span className="badge">
@@ -136,7 +113,6 @@ export function HeroSection({ input, calc, onUpdateInput }: HeroSectionProps) {
 
         <div
           className="stage"
-          ref={stageRef}
           aria-label="Демонстрационный счётчик прогресса: пример данных без сохранения"
         >
           <TrackSwitch

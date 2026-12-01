@@ -829,7 +829,7 @@ export function WorkspaceSection({
               </div>
 
               <form className="personal-form" noValidate onSubmit={handleStartSubmit} id="personalStartForm">
-                {!isSmoke && <AlcoholSafety details />}
+                {!isSmoke && <AlcoholSafety />}
                 <StartDateFields
                   prefix="personal" date={startDate} time={startTime} maxDate={nowParts.dateYmd}
                   error={formError}
@@ -1443,7 +1443,7 @@ export function WorkspaceSection({
                     сохранена в истории этого направления, а новый отсчёт начнётся с выбранного
                     момента.
                   </p>
-                  {!isSmoke && <AlcoholSafety details />}
+                  {!isSmoke && <AlcoholSafety />}
                   <StartDateFields
                     prefix="restart" date={editDate} time={editTime} maxDate={nowParts.dateYmd}
                     minDate={progress.startedAt ? utcIsoToLocalParts(progress.startedAt).dateYmd : undefined}

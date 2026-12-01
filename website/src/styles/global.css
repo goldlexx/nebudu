@@ -99,7 +99,7 @@ h3 { font-size: 1.15rem; font-weight: 700; line-height: 1.25; letter-spacing: -.
 /* ---------- Первый экран ---------- */
 .hero { padding-block: clamp(28px, 5vw, 64px) clamp(36px, 5vw, 64px); }
 .hero-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: clamp(32px, 6vw, 80px); align-items: start; }
-.hero-copy { display: grid; gap: 24px; justify-items: start; align-content: start; min-width: 0; min-block-size: var(--hero-stage-h, 0px); }
+.hero-copy { display: grid; gap: 24px; justify-items: start; align-content: start; min-width: 0; }
 .hero-head { display: grid; gap: 22px; justify-items: start; }
 .badge { display: inline-flex; align-items: center; gap: 9px; padding: 7px 14px 7px 12px; border-radius: var(--r-pill); border: 1px solid var(--outline); background: var(--surface); font-size: 13px; font-weight: 600; color: var(--on-surface-variant); max-width: 100%; }
 .hero-tail { display: grid; gap: 22px; justify-items: start; }
@@ -152,11 +152,8 @@ input[type=range] { width: 100%; accent-color: var(--green); height: 28px; margi
 .field input, .field textarea { width: 100%; padding: 10px 12px; border-radius: var(--r-field); border: 1px solid var(--outline-strong); background: var(--background); font-size: 15px; }
 .field textarea { resize: vertical; min-height: 88px; }
 .warning { padding: 12px 14px; border-left: 3px solid var(--warn-line); background: var(--warn-bg); color: var(--warn-ink); border-radius: 0 var(--r-field) var(--r-field) 0; font-size: 13px; line-height: 1.5; }
-.alcohol-safety { display: grid; gap: 6px; max-width: 38rem; }
-.alcohol-safety .warning { padding-block: 8px; }
-.alcohol-safety details { justify-self: start; }
-.alcohol-safety details p, .d-body details p, .recovery-sources > p { padding: 0 12px 10px; }
-.route > .alcohol-safety, .recovery-sources + .alcohol-safety { margin-block: 12px; }
+.alcohol-safety { max-width: 38rem; color: var(--on-surface-variant); }
+.d-body details p, .recovery-sources > p { padding: 0 12px 10px; }
 
 /* ---------- Принципы: манифест из знаков препинания ---------- */
 .manifest { border-block: 1px solid var(--outline); background: var(--surface); }
@@ -263,6 +260,7 @@ input[type=range] { width: 100%; accent-color: var(--green); height: 28px; margi
   gap: 16px 0;
   margin-top: 28px;
 }
+.path--text .node { border-color: var(--green); }
 .path--text .meta { font-size: 15px; color: var(--on-surface-variant); line-height: 1.55; padding-right: 12px; overflow-wrap: anywhere; }
 .recovery-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; }
 .recovery-sources { margin-top: 14px; max-width: 48rem; }
@@ -340,7 +338,7 @@ dialog::backdrop { background: rgba(25, 25, 25, .74); }
 .d-head h3 span { white-space: nowrap; }
 .d-body { display: grid; gap: 10px; overflow-y: auto; overscroll-behavior: contain; padding: 6px var(--dialog-pad); scroll-padding-block: 6px; }
 .d-body .btns .btn { padding-inline: 14px; }
-.d-emergency { margin: 6px var(--dialog-pad) var(--dialog-pad); padding-block: 7px; }
+.d-emergency { margin: 6px var(--dialog-pad) var(--dialog-pad); }
 .d-lead { color: var(--on-surface-variant); font-size: 15px; }
 .breath { display: grid; place-items: center; min-height: 124px; }
 .breath-dot { width: 84px; height: 84px; border-radius: 50%; background: var(--green); color: var(--graphite); display: grid; place-items: center; font-weight: 800; font-size: 15px; transition: transform 4s ease-in-out; }
@@ -378,24 +376,31 @@ dialog::backdrop { background: rgba(25, 25, 25, .74); }
 }
 
 @media (max-width: 920px) {
-  #root:has(> .site-scroll) { height: 100vh; height: 100dvh; display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); overflow: clip; }
-  /* Панель занимает свою строку, а середина экрана прокручивается до её верхнего края. */
-  .site-scroll { overflow-y: auto; overscroll-behavior-y: contain; scroll-padding-block: 12px; }
-  .site-header { position: relative; }
+  #root:has(> .workspace-scroll) { height: 100vh; height: 100dvh; display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); overflow: clip; }
+  .workspace-scroll { overflow-y: auto; overscroll-behavior-y: contain; scroll-padding-block: 12px; }
+  .workspace-header { position: relative; }
+  html:has(.dock) { scroll-padding-block: var(--header-h) calc(59px + max(10px, env(safe-area-inset-bottom, 0px))); }
+  .manifest ul { justify-content: center; text-align: center; column-gap: 18px; }
+  .manifest li { white-space: nowrap; }
   .main-nav, .site-header:not(.workspace-header) .btn-sos { display: none; }
   .workspace-tabs-bar { top: 0; }
   #workspace :is([role="tabpanel"], [role="tabpanel"] :focus) { scroll-margin-block-start: 72px; }
   /* На мобильном сохраняем естественный порядок чтения и фокуса:
      заголовок и ссылка на Telegram идут перед большим счётчиком. */
   .hero-grid { grid-template-columns: minmax(0, 1fr); gap: 28px; }
-  .hero-copy { min-block-size: 0; }
   .routes, .ws-grid, .sos-band, .android, .about, .data-actions-grid { grid-template-columns: minmax(0, 1fr); }
   .route + .route { padding-left: 0; border-left: 0; border-top: 1px solid var(--outline-strong); }
-  .route { padding-right: 0; }
+  .route { padding: 24px 0 18px; gap: 14px; }
+  #directions { padding-bottom: clamp(32px, 6vw, 56px); }
   .route-foot { flex-direction: column; gap: 8px; text-align: center; }
   .sos-band > div > .btn { display: flex; width: fit-content; max-width: 100%; margin-inline: auto; }
   .footer-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; width: 100%; }
-  .footer-links .privacy-link { grid-column: 1 / -1; justify-self: start; }
+  .footer { padding-block: 32px; text-align: center; }
+  .footer-workspace { padding-block: 18px max(18px, env(safe-area-inset-bottom, 0px)); }
+  .footer-inner { justify-content: center; gap: 20px; }
+  .footer-inner > div { justify-items: center; }
+  .footer-links a { justify-content: center; }
+  .footer-links .privacy-link { grid-column: 1 / -1; justify-self: center; }
 
   /* Восстановление на мобильном — вертикальный путь в 1 колонку, без горизонтальной прокрутки */
   .path--text { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 6px 0; }
@@ -407,6 +412,9 @@ dialog::backdrop { background: rgba(25, 25, 25, .74); }
   .path--text .meta { padding-right: 0; }
 
   .dock {
+    position: sticky;
+    bottom: 0;
+    z-index: 30;
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1fr);
     align-items: center;
