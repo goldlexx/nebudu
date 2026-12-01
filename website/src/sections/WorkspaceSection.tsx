@@ -226,39 +226,47 @@ export function WorkspaceSection({
     const scroller = document.getElementById('siteScroll');
     if (!viewport || !scroller) return;
 
-    let previousHeight = viewport.height;
     let revealTimer: number | undefined;
     const revealFocusedField = () => {
       const field = document.activeElement;
       if (!(field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) ||
           !field.closest('#workspace')) return;
 
-      // После открытия клавиатуры браузер может показать только каретку.
+      const nested = getComputedStyle(scroller).overflowY === 'auto';
       const scrollBox = scroller.getBoundingClientRect();
-      const tabsBottom = tabsRef.current?.parentElement?.getBoundingClientRect().bottom ?? scrollBox.top;
-      const top = Math.max(scrollBox.top, tabsBottom, viewport.offsetTop) + 12;
-      const bottom = Math.min(scrollBox.bottom, viewport.offsetTop + viewport.height) - 12;
+      const tabs = tabsRef.current?.parentElement;
+      const tabsBottom = tabs && getComputedStyle(tabs).position === 'sticky'
+        ? tabs.getBoundingClientRect().bottom : 0;
+      const top = Math.max(nested ? scrollBox.top : 0, tabsBottom, viewport.offsetTop) + 4;
+      const bottom = Math.min(nested ? scrollBox.bottom : Infinity, viewport.offsetTop + viewport.height) - 4;
       const fieldBox = field.getBoundingClientRect();
       const submit = field.form?.querySelector('button[type="submit"]')?.getBoundingClientRect();
       const end = submit && submit.bottom - fieldBox.top <= bottom - top
         ? Math.max(fieldBox.bottom, submit.bottom)
         : fieldBox.bottom;
-      const delta = end > bottom ? end - bottom : Math.min(0, fieldBox.top - top);
-      if (delta) scroller.scrollBy({ top: delta, behavior: 'instant' });
+      const delta = end > bottom ? Math.min(end - bottom, Math.max(0, fieldBox.top - top)) : Math.min(0, fieldBox.top - top);
+      if (delta) (nested ? scroller : window).scrollBy({ top: delta, behavior: 'instant' });
     };
 
-    const handleViewportResize = () => {
-      const shrank = viewport.height < previousHeight;
-      previousHeight = viewport.height;
+    const fitVisualViewport = () => {
+      const field = document.activeElement;
+      const editing = (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement)
+        && scroller.contains(field);
+      const mobile = window.matchMedia('(max-width: 920px)').matches;
+      const fit = mobile && editing && viewport.scale === 1;
+      scroller.classList.toggle('workspace-short', fit && viewport.height <= 500);
+      scroller.classList.toggle('workspace-tight', fit && viewport.height <= 160);
       window.clearTimeout(revealTimer);
-      if (shrank && viewport.scale === 1 && window.matchMedia('(max-width: 920px)').matches) {
-        // Даём браузеру завершить собственную прокрутку к каретке.
+      if (fit) {
         revealTimer = window.setTimeout(revealFocusedField, 120);
       }
     };
-    viewport.addEventListener('resize', handleViewportResize);
+    viewport.addEventListener('resize', fitVisualViewport);
+    scroller.addEventListener('focusin', fitVisualViewport);
     return () => {
-      viewport.removeEventListener('resize', handleViewportResize);
+      viewport.removeEventListener('resize', fitVisualViewport);
+      scroller.removeEventListener('focusin', fitVisualViewport);
+      scroller.classList.remove('workspace-short', 'workspace-tight');
       window.clearTimeout(revealTimer);
     };
   }, []);
@@ -755,7 +763,7 @@ export function WorkspaceSection({
     <section className="section" id="workspace">
       <div className="container">
         <div className="ws-head">
-          <a className="note" href={HOME_HREF}>← На главную</a>
+          <a className="note workspace-home" href={HOME_HREF}>← На главную</a>
           <h1 id="workspaceTitle" tabIndex={-1}>
             Личное пространство<i className="stop" aria-hidden="true" />
           </h1>

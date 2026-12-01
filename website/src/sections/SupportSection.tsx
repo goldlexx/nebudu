@@ -36,9 +36,7 @@ export function SupportSection({ onOpenSos }: SupportSectionProps) {
             aria-label="Тяга сейчас. Пауза на 5 минут"
             onClick={(e) => onOpenSos(e.currentTarget)}
           >
-            Тяга
-            <br />
-            сейчас
+            <span>Тяга<br />{' '}сейчас</span>{' '}
             <small>Пауза на 5 минут</small>
           </button>
         </div>

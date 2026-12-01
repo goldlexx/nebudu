@@ -113,6 +113,7 @@ export function HeroSection({ input, calc, onUpdateInput }: HeroSectionProps) {
 
         <div
           className="stage"
+          role="group"
           aria-label="Демонстрационный счётчик прогресса: пример данных без сохранения"
         >
           <TrackSwitch

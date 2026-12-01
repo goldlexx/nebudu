@@ -12,7 +12,7 @@ const INITIAL_TIMER_SECONDS = 300;
 const INHALE_MS = 4000;
 const EXHALE_MS = 6000;
 
-type BreathPhase = 'idle' | 'inhale' | 'exhale';
+type BreathPhase = 'idle' | 'inhale' | 'exhale' | 'paused';
 
 function formatCountdown(totalSeconds: number): string {
   const safe = Math.max(0, Math.floor(totalSeconds));
@@ -42,12 +42,12 @@ export function SosDialog({
   const [timerNote, setTimerNote] = useState('');
   const timerEndMsRef = useRef<number | null>(null);
 
-  const stopBreath = useCallback(() => {
+  const stopBreath = useCallback((phase: 'idle' | 'paused' = 'idle') => {
     if (breathTimerRef.current !== null) {
       window.clearTimeout(breathTimerRef.current);
       breathTimerRef.current = null;
     }
-    setBreathPhase('idle');
+    setBreathPhase(phase);
   }, []);
 
   const scheduleBreathStep = useCallback(
@@ -147,8 +147,8 @@ export function SosDialog({
     setTimerNote('');
   };
 
-  const breathLabel =
-    breathPhase === 'inhale' ? 'Вдох' : breathPhase === 'exhale' ? 'Выдох' : 'Готовы?';
+  const isBreathing = breathPhase === 'inhale' || breathPhase === 'exhale';
+  const breathLabel = { idle: 'Готовы?', inhale: 'Вдох', exhale: 'Выдох', paused: 'Пауза' }[breathPhase];
   const breathTransition = reduceMotion
     ? '0s'
     : breathPhase === 'inhale'
@@ -198,7 +198,10 @@ export function SosDialog({
           Если закружится голова, остановитесь.
         </p>
 
-        <div className="breath">
+        <p className="sr-only" id="breathStatus" role="status">
+          {open && breathPhase !== 'idle' ? breathLabel : ''}
+        </p>
+        <div className="breath" aria-hidden="true">
           <div
             className={breathPhase === 'inhale' ? 'breath-dot is-in' : 'breath-dot'}
             id="breathCircle"
@@ -214,7 +217,7 @@ export function SosDialog({
             className="btn btn-green"
             id="startBreathBtn"
             onClick={() => scheduleBreathStep('inhale')}
-            disabled={breathPhase !== 'idle'}
+            disabled={isBreathing}
           >
             Начать дыхание
           </button>
@@ -222,8 +225,8 @@ export function SosDialog({
             type="button"
             className="btn"
             id="stopBreathBtn"
-            onClick={stopBreath}
-            disabled={breathPhase === 'idle'}
+            onClick={() => stopBreath('paused')}
+            disabled={!isBreathing}
           >
             Пауза
           </button>
@@ -234,11 +237,9 @@ export function SosDialog({
           <div className="timer tabular" role="timer" aria-label="Оставшееся время" id="sosTimer">
             {formatCountdown(remainingSec)}
           </div>
-          {timerNote && (
-            <p className="status-ok" id="timerNote" role="status">
-              {timerNote}
-            </p>
-          )}
+          <p className={timerNote ? 'status-ok' : 'sr-only'} id="timerNote" role="status">
+            {timerNote}
+          </p>
           <div className="btns">
             <button
               type="button"

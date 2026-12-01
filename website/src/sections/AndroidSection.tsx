@@ -59,6 +59,7 @@ export function AndroidSection({ track, calc, onOpenSos }: AndroidSectionProps) 
           <div
             className="phone"
             id="phoneMockup"
+            role="group"
             aria-label="Демонстрационный макет виджетов на экране Android"
           >
             <div className="phone-status">
