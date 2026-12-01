@@ -27,6 +27,7 @@ export function SosDialog({
   personalReasons,
 }: SosDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
 
   // Дыхание 4 с вдох / 6 с выдох
   const [breathPhase, setBreathPhase] = useState<BreathPhase>('idle');
@@ -93,6 +94,7 @@ export function SosDialog({
 
     if (open && !dialog.open) {
       dialog.showModal();
+      if (bodyRef.current) bodyRef.current.scrollTop = 0;
     } else if (!open && dialog.open) {
       dialog.close();
     }
@@ -190,7 +192,7 @@ export function SosDialog({
           ×
         </button>
       </div>
-      <div className="d-body">
+      <div className="d-body" ref={bodyRef}>
         <p className="d-lead">
           Мягкий вдох на 4 секунды, спокойный выдох на 6. Дышите без задержек.
           Если закружится голова, остановитесь.

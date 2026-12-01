@@ -339,6 +339,7 @@ dialog::backdrop { background: rgba(25, 25, 25, .74); }
 .d-head .btn-round { flex-shrink: 0; }
 .d-head h3 span { white-space: nowrap; }
 .d-body { display: grid; gap: 10px; overflow-y: auto; overscroll-behavior: contain; padding: 6px var(--dialog-pad); scroll-padding-block: 6px; }
+.d-body .btns .btn { padding-inline: 14px; }
 .d-emergency { margin: 6px var(--dialog-pad) var(--dialog-pad); padding-block: 7px; }
 .d-lead { color: var(--on-surface-variant); font-size: 15px; }
 .breath { display: grid; place-items: center; min-height: 124px; }

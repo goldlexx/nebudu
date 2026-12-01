@@ -131,7 +131,6 @@ export function HeroSection({ input, calc, onUpdateInput }: HeroSectionProps) {
                 Начать на сайте
               </a>
             </div>
-            <p className="note">Без рекламы и подписок. Сайт не заменяет врача.</p>
           </div>
         </div>
 
