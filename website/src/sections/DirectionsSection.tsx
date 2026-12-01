@@ -1,4 +1,6 @@
 import { TelegramIcon } from '../components/TelegramIcon';
+import { AlcoholSafety } from '../components/AlcoholSafety';
+import { ExternalLink } from '../components/ExternalLink';
 import { TELEGRAM_DRINK_BOT, TELEGRAM_SMOKE_BOT } from '../content/siteContent';
 
 export function DirectionsSection() {
@@ -33,19 +35,17 @@ export function DirectionsSection() {
               <li>Быстрая поддержка, когда накрывает тяга</li>
             </ul>
             <div className="route-foot">
-              <a
+              <ExternalLink
                 className="btn btn-green"
                 href={TELEGRAM_SMOKE_BOT.url}
-                target="_blank"
-                rel="noopener noreferrer"
               >
                 <TelegramIcon /> Открыть в Telegram
-              </a>
+              </ExternalLink>
               <span className="note">{TELEGRAM_SMOKE_BOT.handle}</span>
             </div>
           </article>
 
-          <article className="route">
+          <article className="route" id="direction-drink">
             <div className="route-top">
               <h3>
                 Не пью<i className="stop" aria-hidden="true" />
@@ -60,15 +60,14 @@ export function DirectionsSection() {
               <li>Ежедневные заметки без упрёков и оценок</li>
               <li>Поддержка и напоминания о безопасности</li>
             </ul>
+            <AlcoholSafety details />
             <div className="route-foot">
-              <a
+              <ExternalLink
                 className="btn btn-green"
                 href={TELEGRAM_DRINK_BOT.url}
-                target="_blank"
-                rel="noopener noreferrer"
               >
                 <TelegramIcon /> Открыть в Telegram
-              </a>
+              </ExternalLink>
               <span className="note">{TELEGRAM_DRINK_BOT.handle}</span>
             </div>
           </article>

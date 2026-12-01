@@ -38,6 +38,8 @@ import { DirectionsSection } from './sections/DirectionsSection';
 import { FaqSection } from './sections/FaqSection';
 import { Footer } from './sections/Footer';
 import { Header } from './sections/Header';
+import { SkipLink } from './components/SkipLink';
+import { applyTheme, getSystemTheme } from './theme';
 import { HeroSection } from './sections/HeroSection';
 import { ManifestSection } from './sections/ManifestSection';
 import { MobileDock } from './sections/MobileDock';
@@ -52,10 +54,6 @@ import {
   type JournalMutationResponse,
   type WorkspaceStorageStatus,
 } from './sections/WorkspaceSection';
-
-function getSystemTheme(): ThemeChoice {
-  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-}
 
 function resolveTheme(pref: ThemePreference, systemTheme: ThemeChoice): ThemeChoice {
   return pref === 'system' ? systemTheme : pref;
@@ -149,7 +147,7 @@ export function App() {
   }, []);
 
   useLayoutEffect(() => {
-    document.documentElement.dataset.theme = effectiveTheme;
+    applyTheme(effectiveTheme);
   }, [effectiveTheme]);
 
   const activeTrack = personalSnapshot.settings.activeTrack;
@@ -791,6 +789,7 @@ export function App() {
 
   return (
     <>
+      <SkipLink target="top" />
       <Header
         theme={effectiveTheme}
         isWorkspace={isWorkspace}
@@ -798,7 +797,7 @@ export function App() {
         onOpenSos={handleOpenSos}
       />
       <div className="site-scroll" id="siteScroll">
-        <main id="top">
+        <main id="top" tabIndex={-1}>
           {isWorkspace ? (
             <WorkspaceSection
               activeTab={tab}

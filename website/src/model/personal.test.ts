@@ -167,6 +167,13 @@ describe('personal data model v1 & validation', () => {
   it('rejects future dates and invalid calendar dates while preserving local round-trip', () => {
     const nowMs = Date.UTC(2026, 10, 28, 16, 0, 0);
     const future = parseLocalDateTimeToUtcIso('2099-01-01', '12:00', nowMs);
+    assert.deepEqual(future, { ok: false, error: 'Дата и время старта не могут быть в будущем.' });
+    assert.deepEqual(parseLocalDateTimeToUtcIso('', '12:00', nowMs), {
+      ok: false, error: 'Укажите дату старта.',
+    });
+    assert.deepEqual(parseLocalDateTimeToUtcIso('2026-11-20', '', nowMs), {
+      ok: false, error: 'Укажите время старта.',
+    });
     assert.equal(future.ok, false);
 
     const invalidDate = parseLocalDateTimeToUtcIso('2026-02-30', '10:00', nowMs);

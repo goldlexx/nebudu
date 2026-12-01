@@ -15,6 +15,8 @@
     <link rel="canonical" href="https://xn--90agb5a6ab.xn--p1ai/" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="stylesheet" href="/src/styles/tokens.css" />
+    <link rel="stylesheet" href="/src/styles/global.css" />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="ru_RU" />
     <meta property="og:site_name" content="Не буду." />
@@ -33,6 +35,18 @@
   </head>
   <body>
     <div id="root"></div>
+    <noscript>
+      <main class="container fallback-content">
+        <h1>Не буду<i class="stop" aria-hidden="true"></i></h1>
+        <p class="lead">Бесплатная поддержка при отказе от сигарет и алкоголя.</p>
+        <p>Включите JavaScript, чтобы пользоваться счётчиком и дневником на сайте.</p>
+        <a class="btn btn-ink" href="https://t.me/ne_kuryu_progress_bot" target="_blank" rel="noopener noreferrer">НЕ КУРЮ в Telegram<span class="sr-only"> (открывается в новой вкладке)</span></a>
+        <p class="warning">При физической зависимости резкий отказ от алкоголя может быть опасен. Обсудите безопасный план отказа с врачом.</p>
+        <p class="note">При опасных симптомах звоните 112.</p>
+        <a class="btn btn-ink" href="https://t.me/happy_without_alcohol_bot" target="_blank" rel="noopener noreferrer">НЕ ПЬЮ в Telegram<span class="sr-only"> (открывается в новой вкладке)</span></a>
+        <a class="btn btn-compact" href="/privacy/">Политика конфиденциальности</a>
+      </main>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

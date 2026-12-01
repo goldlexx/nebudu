@@ -33,6 +33,16 @@ export const TELEGRAM_DRINK_BOT = {
   url: 'https://t.me/happy_without_alcohol_bot',
 };
 
+export const ALCOHOL_WARNING =
+  'При физической зависимости резкий отказ от алкоголя может быть опасен. Обсудите безопасный план отказа с врачом.';
+
+export const EMERGENCY_HELP = 'При опасных симптомах звоните 112.';
+export const EMERGENCY_DETAILS =
+  'При судорогах, галлюцинациях, сильной спутанности сознания или угрозе жизни нужна экстренная помощь.';
+
+export const WEB_EXPORT_NOTICE =
+  'JSON-файл содержит личные данные и автоматически не шифруется. Загрузить его обратно на сайт пока нельзя.';
+
 export const MANIFEST_ITEMS = [
   'Бесплатно',
   'Без рекламы',
@@ -57,24 +67,24 @@ export const RECOVERY_DATA: Record<TrackId, readonly RecoveryItem[]> = {
     {
       days: 1,
       title: 'Первые сутки',
-      text: 'Пульс и уровень угарного газа в крови начинают снижаться.',
+      text: 'После отказа от сигарет пульс и уровень угарного газа в крови обычно начинают снижаться.',
     },
     {
       days: 14,
       title: '2–12 недель',
-      text: 'Кровообращение улучшается, и лёгкие постепенно работают лучше.',
+      text: 'Кровообращение и работа лёгких могут постепенно улучшаться.',
     },
     {
       days: 30,
       title: '1–9 месяцев',
-      text: 'Со временем становится легче дышать и двигаться.',
+      text: 'Со временем дышать и двигаться может стать легче.',
     },
   ],
   drink: [
     {
       days: 1,
       title: 'Первые сутки',
-      text: 'Начинается путь восстановления организма без алкоголя.',
+      text: 'Можно отметить начало своего пути и записать, что помогает.',
     },
     {
       days: 7,
@@ -84,7 +94,7 @@ export const RECOVERY_DATA: Record<TrackId, readonly RecoveryItem[]> = {
     {
       days: 30,
       title: 'Месяц и дальше',
-      text: 'В исследованиях месяц без алкоголя был связан с улучшением сна, снижением давления и большей чувствительностью к инсулину.',
+      text: 'Время оглянуться на свой путь и заметить, что помогает продолжать.',
     },
   ],
 };
@@ -94,36 +104,40 @@ export interface SourceItem {
   url: string;
 }
 
-export const RECOVERY_SOURCES: readonly SourceItem[] = [
-  {
-    label: 'ВОЗ',
-    url: 'https://www.who.int/news-room/questions-and-answers/item/tobacco-health-benefits-of-smoking-cessation',
-  },
-  {
-    label: 'CDC',
-    url: 'https://www.cdc.gov/tobacco/about/benefits-of-quitting.html',
-  },
-  {
-    label: 'NHS',
-    url: 'https://www.nhs.uk/conditions/alcohol-use-disorder/',
-  },
-  {
-    label: 'NIAAA',
-    url: 'https://rethinkingdrinking.niaaa.nih.gov/tools/worksheets-more/how-stop-alcohol-cravings',
-  },
-  {
-    label: 'BMJ Open',
-    url: 'https://bmjopen.bmj.com/content/8/5/e020673',
-  },
-  {
-    label: 'Preventive Medicine',
-    url: 'https://pubmed.ncbi.nlm.nih.gov/41110619/',
-  },
-  {
-    label: 'Smokefree',
-    url: 'https://smokefree.gov/challenges-when-quitting/cravings-triggers/how-manage-cravings',
-  },
-];
+export const RECOVERY_SOURCES: Record<TrackId, readonly SourceItem[]> = {
+  smoke: [
+    {
+      label: 'ВОЗ',
+      url: 'https://www.who.int/news-room/questions-and-answers/item/tobacco-health-benefits-of-smoking-cessation',
+    },
+    {
+      label: 'CDC',
+      url: 'https://www.cdc.gov/tobacco/about/benefits-of-quitting.html',
+    },
+    {
+      label: 'Smokefree — как справляться с тягой',
+      url: 'https://smokefree.gov/challenges-when-quitting/cravings-triggers/how-manage-cravings',
+    },
+  ],
+  drink: [
+    {
+      label: 'NHS',
+      url: 'https://www.nhs.uk/conditions/alcohol-use-disorder/',
+    },
+    {
+      label: 'NIAAA',
+      url: 'https://rethinkingdrinking.niaaa.nih.gov/tools/worksheets-more/how-stop-alcohol-cravings',
+    },
+    {
+      label: 'BMJ Open',
+      url: 'https://bmjopen.bmj.com/content/8/5/e020673',
+    },
+    {
+      label: 'Preventive Medicine',
+      url: 'https://pubmed.ncbi.nlm.nih.gov/41110619/',
+    },
+  ],
+};
 
 export const FAQ_ITEMS: readonly FaqItem[] = [
   {
@@ -142,8 +156,7 @@ export const FAQ_ITEMS: readonly FaqItem[] = [
   },
   {
     question: 'Безопасно ли резко бросать алкоголь самостоятельно?',
-    answer:
-      'Нет, если есть физическая зависимость или длительное регулярное употребление. Резкий отказ в таких случаях может быть опасен. Пожалуйста, проконсультируйтесь с врачом. При тяжёлых симптомах вызывайте скорую помощь (112).',
+    answer: `${ALCOHOL_WARNING} ${EMERGENCY_HELP}`,
   },
   {
     question: 'Где хранятся личные данные и кто может их увидеть?',
@@ -153,11 +166,11 @@ export const FAQ_ITEMS: readonly FaqItem[] = [
   {
     question: 'Как работают экспорт, удаление и восстановление данных?',
     answer:
-      'Во вкладке «Настройки» личного пространства можно скачать сохранённые данные в JSON-файл — он содержит записи в открытом виде, без шифрования. Можно удалить как отдельное направление, так и все данные во всех открытых вкладках. Данные привязаны к адресу сайта: на другом домене или предварительном адресе они не появятся. Импорт файла на сайте сейчас не предусмотрен: при очистке данных браузера или закрытии приватного окна без экспорта восстановить записи не получится.',
+      `Во вкладке «Настройки» личного пространства можно скачать сохранённые данные. ${WEB_EXPORT_NOTICE} Там же можно удалить данные отдельного направления или очистить данные обоих направлений во всех открытых вкладках.`,
   },
   {
     question: 'Когда выйдет Android-приложение?',
-    answer: 'Приложение с виджетами находится в разработке, точная дата релиза пока не объявлена.',
+    answer: 'Приложение с виджетами отправлено на модерацию RuStore 1 декабря 2026 года. Дата публикации пока не объявлена.',
   },
 ];
 

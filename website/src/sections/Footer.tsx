@@ -1,5 +1,6 @@
 import { BrandMark } from '../components/BrandMark';
-import { TELEGRAM_DRINK_BOT, TELEGRAM_SMOKE_BOT, type ThemeChoice } from '../content/siteContent';
+import { TELEGRAM_SMOKE_BOT, type ThemeChoice } from '../content/siteContent';
+import { ExternalLink } from '../components/ExternalLink';
 
 import { TelegramIcon } from '../components/TelegramIcon';
 import { WORKSPACE_HREF } from '../navigation';
@@ -13,8 +14,7 @@ export function Footer({ theme, isWorkspace }: FooterProps) {
   if (isWorkspace) {
     return (
       <footer className="footer footer-workspace container">
-        <span>Информация на сайте не является медицинской услугой и не заменяет врача.</span>{' '}
-        <a href="/privacy/">Политика конфиденциальности</a>
+        <a className="privacy-link" href="/privacy/">Политика конфиденциальности</a>
       </footer>
     );
   }
@@ -23,25 +23,24 @@ export function Footer({ theme, isWorkspace }: FooterProps) {
     <footer className="footer container">
       <div className="footer-inner">
         <div>
-          <BrandMark theme={theme} withTagline className="logo-tagline" />
+          <BrandMark theme={theme} className="logo" />
           <p>
             <strong>Моя жизнь. Мой выбор.</strong> Бесплатный социальный проект помощи в
-            преодолении зависимостей, небуду.рф. Информация на сайте не является медицинской услугой
-            и не заменяет врача.
+            преодолении зависимостей, небуду.рф.
           </p>
         </div>
         <nav className="footer-links" aria-label="Ссылки проекта">
-          <a href={TELEGRAM_SMOKE_BOT.url} target="_blank" rel="noopener noreferrer">
+          <ExternalLink href={TELEGRAM_SMOKE_BOT.url}>
             <TelegramIcon />
             <span>НЕ КУРЮ в Telegram</span>
-          </a>
-          <a href={TELEGRAM_DRINK_BOT.url} target="_blank" rel="noopener noreferrer">
+          </ExternalLink>
+          <a href="#direction-drink">
             <TelegramIcon />
             <span>НЕ ПЬЮ в Telegram</span>
           </a>
           <a href={WORKSPACE_HREF}>Личное пространство</a>
           <a href="#android">Android-приложение</a>
-          <a href="/privacy/">Политика конфиденциальности</a>
+          <a className="privacy-link" href="/privacy/">Политика конфиденциальности</a>
         </nav>
       </div>
     </footer>

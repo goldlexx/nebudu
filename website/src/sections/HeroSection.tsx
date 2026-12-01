@@ -1,6 +1,8 @@
-import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { useLayoutEffect, useRef, useState, type CSSProperties, type ChangeEvent } from 'react';
 import { TelegramIcon } from '../components/TelegramIcon';
 import { TrackSwitch } from '../components/TrackSwitch';
+import { AlcoholSafety } from '../components/AlcoholSafety';
+import { ExternalLink } from '../components/ExternalLink';
 import {
   DEMO_PRESETS,
   TELEGRAM_DRINK_BOT,
@@ -19,6 +21,49 @@ interface HeroSectionProps {
   input: DemoInput;
   calc: DemoCalculation;
   onUpdateInput: (patch: Partial<DemoInput>) => void;
+}
+
+function DemoNumberField({
+  id, label, value, min, max, onChange, amount = false, hintId,
+}: {
+  id: string;
+  label: string;
+  value: number;
+  min: number;
+  max: number;
+  onChange: (value: number) => void;
+  amount?: boolean;
+  hintId?: string;
+}) {
+  const [error, setError] = useState<string | null>(null);
+  const errorId = `${id}Error`;
+  const update = ({ target }: ChangeEvent<HTMLInputElement>) => {
+    const { badInput, rangeOverflow, rangeUnderflow, stepMismatch } = target.validity;
+    if (badInput || rangeOverflow || rangeUnderflow || stepMismatch) {
+      setError(amount ? `Введите сумму от ${min} до ${max} ₽.` : `Введите целое число от ${min} до ${max}.`);
+      return;
+    }
+    setError(null);
+    onChange(Number(target.value));
+  };
+  return (
+    <label className="field">
+      {label}
+      <input
+        id={id}
+        type="number"
+        min={min}
+        max={max}
+        step={amount ? 'any' : 1}
+        defaultValue={value}
+        inputMode={amount ? 'decimal' : 'numeric'}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={[hintId, error ? errorId : undefined].filter(Boolean).join(' ') || undefined}
+        onChange={update}
+      />
+      {error && <span className="status-err" id={errorId} role="alert">{error}</span>}
+    </label>
+  );
 }
 
 export function HeroSection({ input, calc, onUpdateInput }: HeroSectionProps) {
@@ -73,16 +118,15 @@ export function HeroSection({ input, calc, onUpdateInput }: HeroSectionProps) {
               Поддержка при отказе от сигарет и алкоголя. Следите за прогрессом, отмечайте
               каждый день и пользуйтесь инструментами помощи при тяге.
             </p>
+            {!isSmoke && <AlcoholSafety />}
             <div className="hero-ctas">
-              <a
+              <ExternalLink
                 className="btn btn-ink hero-telegram"
                 href={bot.url}
-                target="_blank"
-                rel="noopener noreferrer"
               >
                 <TelegramIcon />
                 <span>{bot.label} в Telegram</span>
-              </a>
+              </ExternalLink>
               <a className="btn btn-ink" href={WORKSPACE_HREF}>
                 Начать на сайте
               </a>
@@ -151,7 +195,7 @@ export function HeroSection({ input, calc, onUpdateInput }: HeroSectionProps) {
             </div>
           </div>
 
-          <p className="next-line" id="nextLine" aria-live="polite">
+          <p className="next-line" id="nextLine">
             {calc.nextLineText}
           </p>
 
@@ -208,73 +252,33 @@ export function HeroSection({ input, calc, onUpdateInput }: HeroSectionProps) {
               </div>
               {isSmoke ? (
                 <div className="grid2" id="smokeInputs">
-                  <label className="field">
-                    Сигарет в день (пример)
-                    <input
-                      id="cigsInput"
-                      type="number"
-                      min={DEMO_LIMITS.cigsPerDay.min}
-                      max={DEMO_LIMITS.cigsPerDay.max}
-                      value={input.cigsPerDay}
-                      inputMode="numeric"
-                      onChange={(e) =>
-                        onUpdateInput({
-                          cigsPerDay: e.target.value === '' ? 0 : Number(e.target.value),
-                        })
-                      }
-                    />
-                  </label>
-                  <label className="field">
-                    Стоимость пачки сигарет, ₽
-                    <input
-                      id="packInput"
-                      aria-describedby="demoPackSize"
-                      type="number"
-                      min={DEMO_LIMITS.packPriceRub.min}
-                      max={DEMO_LIMITS.packPriceRub.max}
-                      value={input.packPriceRub}
-                      inputMode="numeric"
-                      onChange={(e) =>
-                        onUpdateInput({
-                          packPriceRub: e.target.value === '' ? 0 : Number(e.target.value),
-                        })
-                      }
-                    />
-                  </label>
+                  <DemoNumberField
+                    id="cigsInput" label="Сигарет в день (пример)"
+                    {...DEMO_LIMITS.cigsPerDay} value={input.cigsPerDay}
+                    onChange={(cigsPerDay) => onUpdateInput({ cigsPerDay })}
+                  />
+                  <DemoNumberField
+                    id="packInput" label="Стоимость пачки сигарет, ₽"
+                    {...DEMO_LIMITS.packPriceRub} value={input.packPriceRub}
+                    onChange={(packPriceRub) => onUpdateInput({ packPriceRub })}
+                    hintId="demoPackSize" amount
+                  />
                   <p className="note pack-size" id="demoPackSize">
                     Цена указана за пачку из 20 сигарет.
                   </p>
                 </div>
               ) : (
                 <div className="grid2" id="drinkInputs">
-                  <label className="field">
-                    Расход в неделю (пример), ₽
-                    <input
-                      id="weeklyInput"
-                      type="number"
-                      min={DEMO_LIMITS.weeklySpendRub.min}
-                      max={DEMO_LIMITS.weeklySpendRub.max}
-                      value={input.weeklySpendRub}
-                      inputMode="numeric"
-                      onChange={(e) =>
-                        onUpdateInput({
-                          weeklySpendRub: e.target.value === '' ? 0 : Number(e.target.value),
-                        })
-                      }
-                    />
-                  </label>
+                  <DemoNumberField
+                    id="weeklyInput" label="Расход в неделю (пример), ₽"
+                    {...DEMO_LIMITS.weeklySpendRub} value={input.weeklySpendRub}
+                    onChange={(weeklySpendRub) => onUpdateInput({ weeklySpendRub })}
+                    amount
+                  />
                 </div>
               )}
             </div>
           </details>
-
-          {!isSmoke && (
-            <div className="warning" id="heroAlcoholWarning">
-              <strong>Важно для безопасности:</strong> при физической зависимости резкий
-              самостоятельный отказ от алкоголя может быть опасен. Пожалуйста, обсудите безопасный
-              план с врачом.
-            </div>
-          )}
 
         </div>
       </div>

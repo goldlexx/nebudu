@@ -40,7 +40,7 @@ export function AndroidSection({ track, calc, onOpenSos }: AndroidSectionProps) 
               height={64}
             />
             <div>
-              <span className="tag">В разработке</span>
+              <span className="tag">На модерации RuStore</span>
               <h2 className="app-title">
                 Android-приложение и виджеты<i className="stop" aria-hidden="true" />
               </h2>
@@ -51,7 +51,7 @@ export function AndroidSection({ track, calc, onOpenSos }: AndroidSectionProps) 
             Виджеты покажут дни без сигарет или алкоголя, примерную экономию и отметки за неделю.
             С главного экрана можно будет открыть дыхательное упражнение или запустить пятиминутную паузу.
           </p>
-          <p className="note android-note">Дата релиза пока не объявлена.</p>
+          <p className="note android-note">Отправлено на модерацию 1 декабря 2026 года. Дата публикации пока не объявлена.</p>
         </div>
 
         <div className="mockup-wrap">

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { workspaceTabHref } from '../navigation';
+import { EMERGENCY_DETAILS, EMERGENCY_HELP } from '../content/siteContent';
 
 interface SosDialogProps {
   open: boolean;
@@ -98,9 +99,10 @@ export function SosDialog({
 
     if (!open) {
       stopBreath();
+      syncTimerFromEnd();
       stopTimer();
     }
-  }, [open, stopBreath, stopTimer]);
+  }, [open, stopBreath, stopTimer, syncTimerFromEnd]);
 
   // Пересчёт 5-минутного таймера и при возврате из фонового режима
   useEffect(() => {
@@ -190,15 +192,14 @@ export function SosDialog({
       </div>
       <div className="d-body">
         <p className="d-lead">
-          Попробуйте мягкий вдох на 4 секунды и спокойный выдох на 6 секунд. Не задерживайте
-          дыхание; остановитесь, если почувствуете головокружение.
+          Мягкий вдох на 4 секунды, спокойный выдох на 6. Дышите без задержек.
+          Если закружится голова, остановитесь.
         </p>
 
         <div className="breath">
           <div
             className={breathPhase === 'inhale' ? 'breath-dot is-in' : 'breath-dot'}
             id="breathCircle"
-            aria-live="polite"
             style={{ transitionDuration: breathTransition }}
           >
             {breathLabel}
@@ -211,6 +212,7 @@ export function SosDialog({
             className="btn btn-green"
             id="startBreathBtn"
             onClick={() => scheduleBreathStep('inhale')}
+            disabled={breathPhase !== 'idle'}
           >
             Начать дыхание
           </button>
@@ -227,7 +229,7 @@ export function SosDialog({
 
         <div className="d-sec">
           <div className="note">Таймер отсрочки, 5 минут</div>
-          <div className="timer tabular" id="sosTimer">
+          <div className="timer tabular" role="timer" aria-label="Оставшееся время" id="sosTimer">
             {formatCountdown(remainingSec)}
           </div>
           {timerNote && (
@@ -236,32 +238,24 @@ export function SosDialog({
             </p>
           )}
           <div className="btns">
-            {!timerRunning ? (
-              <button
-                type="button"
-                className="btn btn-ink"
-                id="startTimerBtn"
-                onClick={handleStartTimer}
-              >
-                {remainingSec > 0 && remainingSec < INITIAL_TIMER_SECONDS
+            <button
+              type="button"
+              className="btn btn-ink"
+              id={timerRunning ? 'pauseTimerBtn' : 'startTimerBtn'}
+              onClick={timerRunning ? handlePauseTimer : handleStartTimer}
+            >
+              {timerRunning
+                ? 'Пауза'
+                : remainingSec > 0 && remainingSec < INITIAL_TIMER_SECONDS
                   ? 'Продолжить'
                   : 'Запустить 5 минут'}
-              </button>
-            ) : (
-              <button
-                type="button"
-                className="btn btn-ink"
-                id="pauseTimerBtn"
-                onClick={handlePauseTimer}
-              >
-                Пауза
-              </button>
-            )}
+            </button>
             <button
               type="button"
               className="btn"
               id="resetTimerBtn"
               onClick={handleResetTimer}
+              disabled={!timerRunning && remainingSec === INITIAL_TIMER_SECONDS}
             >
               Сбросить
             </button>
@@ -284,11 +278,12 @@ export function SosDialog({
           </div>
         )}
 
-        <div className="warning">
-          При судорогах, галлюцинациях, сильной спутанности сознания или угрозе жизни немедленно
-          обратитесь за экстренной медицинской помощью (112).
-        </div>
+        <details className="tune">
+          <summary>Важная информация</summary>
+          <p className="note">{EMERGENCY_DETAILS}</p>
+        </details>
       </div>
+      <p className="warning d-emergency">{EMERGENCY_HELP}</p>
     </dialog>
   );
 }

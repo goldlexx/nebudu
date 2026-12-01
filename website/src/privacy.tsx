@@ -1,24 +1,24 @@
-import { StrictMode, useEffect, useLayoutEffect, useState } from 'react';
+import { StrictMode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrandMark } from './components/BrandMark';
+import { ExternalLink } from './components/ExternalLink';
+import { SkipLink } from './components/SkipLink';
 import {
-  TELEGRAM_DRINK_BOT,
   TELEGRAM_SMOKE_BOT,
-  type ThemeChoice,
+  WEB_EXPORT_NOTICE,
 } from './content/siteContent';
 import type { ThemePreference } from './model/personal';
 import { loadPersonalSnapshot, mutatePersonalSnapshot } from './storage/personalDb';
+import { createSenderId, subscribeTabSync } from './storage/tabSync';
+import { applyTheme, getSystemTheme } from './theme';
 import './styles/tokens.css';
 import './styles/global.css';
-
-function getSystemTheme(): ThemeChoice {
-  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-}
 
 function PrivacyPage() {
   const [systemTheme, setSystemTheme] = useState(getSystemTheme);
   const [preference, setPreference] = useState<ThemePreference | null>(null);
   const [savingTheme, setSavingTheme] = useState(false);
+  const tabSyncRef = useRef<ReturnType<typeof subscribeTabSync> | null>(null);
   const theme = preference === null || preference === 'system' ? systemTheme : preference;
 
   useEffect(() => {
@@ -32,28 +32,35 @@ function PrivacyPage() {
     };
     const media = window.matchMedia('(prefers-color-scheme: dark)');
     const onSystemChange = () => setSystemTheme(getSystemTheme());
+    const sync = subscribeTabSync(createSenderId(), () => void loadTheme());
+    tabSyncRef.current = sync;
     void loadTheme();
     window.addEventListener('pageshow', onPageShow);
     media.addEventListener('change', onSystemChange);
     return () => {
       active = false;
+      sync.close();
+      tabSyncRef.current = null;
       window.removeEventListener('pageshow', onPageShow);
       media.removeEventListener('change', onSystemChange);
     };
   }, []);
 
   useLayoutEffect(() => {
-    document.documentElement.dataset.theme = theme;
+    applyTheme(theme);
   }, [theme]);
 
   const toggleTheme = async () => {
     const nextTheme = theme === 'dark' ? 'light' : 'dark';
     setSavingTheme(true);
-    await mutatePersonalSnapshot((snapshot) => ({
+    const result = await mutatePersonalSnapshot((snapshot) => ({
       ...snapshot,
       settings: { ...snapshot.settings, theme: nextTheme },
     }));
     setPreference(nextTheme);
+    if (result.status === 'saved') {
+      tabSyncRef.current?.publish('updated', result.meta.resetEpoch, result.meta.revision);
+    }
     setSavingTheme(false);
   };
 
@@ -61,6 +68,7 @@ function PrivacyPage() {
 
   return (
     <>
+      <SkipLink target="privacy-main" />
       <header className="site-header privacy-header">
         <div className="container header-inner">
           <a href="/" className="logo-link" aria-label="Не буду. — на главную">
@@ -84,7 +92,7 @@ function PrivacyPage() {
         </div>
       </header>
 
-      <main className="section privacy-page">
+      <main className="section privacy-page" id="privacy-main" tabIndex={-1}>
         <div className="container">
           <article className="privacy-doc" aria-labelledby="privacy-title">
             <p className="badge">
@@ -177,10 +185,9 @@ function PrivacyPage() {
             <section className="privacy-section">
               <h2>5. Резервные копии и удаление данных</h2>
               <p>
-                Вы можете вручную экспортировать личные данные в файл UTF-8 JSON. Восстановление из
-                файла доступно в Android-приложении. Файл резервной копии не шифруется автоматически и
-                сохраняется туда, куда вы укажете в системном проводнике — сохранность файла
-                контролируется пользователем самостоятельно.
+                На сайте вы можете вручную экспортировать сохранённые данные. {WEB_EXPORT_NOTICE}
+                {' '}В Android-приложении предусмотрены экспорт и восстановление из его собственной
+                резервной копии. За сохранность скачанного файла отвечает пользователь.
               </p>
               <p>
                 В любой момент вы можете удалить записи отдельного направления («НЕ КУРЮ» или «НЕ ПЬЮ»),
@@ -203,14 +210,12 @@ function PrivacyPage() {
               <h2>7. Ресурсы проекта</h2>
               <p>
                 Официальный сайт: <a href="/">небуду.рф</a>. Переходы в Telegram-боты проекта{' '}
-                <a href={TELEGRAM_SMOKE_BOT.url} target="_blank" rel="noopener noreferrer">
+                <ExternalLink href={TELEGRAM_SMOKE_BOT.url}>
                   {TELEGRAM_SMOKE_BOT.handle}
-                </a>{' '}
+                </ExternalLink>{' '}
                 («НЕ КУРЮ») и{' '}
-                <a href={TELEGRAM_DRINK_BOT.url} target="_blank" rel="noopener noreferrer">
-                  {TELEGRAM_DRINK_BOT.handle}
-                </a>{' '}
-                («НЕ ПЬЮ») выполняются только по вашему явному действию и не передают персональные
+                <a href="/#direction-drink">«НЕ ПЬЮ»</a> выполняются только по вашему
+                явному действию и не передают персональные
                 данные из приложения или сайта.
               </p>
             </section>
@@ -221,7 +226,7 @@ function PrivacyPage() {
       <footer className="footer container">
         <div className="footer-inner">
           <div>
-            <BrandMark theme={theme} withTagline className="logo-tagline" />
+            <BrandMark theme={theme} className="logo" />
             <p>
               <strong>Моя жизнь. Мой выбор.</strong> Бесплатный социальный проект помощи в
               преодолении зависимостей, небуду.рф.

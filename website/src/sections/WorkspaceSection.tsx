@@ -3,7 +3,8 @@ import { HOME_HREF, WORKSPACE_TABS, workspaceTabHref, type WorkspaceTab } from '
 import { PersonalReasons, type PersonalReasonActions } from './PersonalReasons';
 import type { StorageMeta } from '../storage/personalDb';
 import { TrackSwitch } from '../components/TrackSwitch';
-import { MILESTONES, type TrackId } from '../content/siteContent';
+import { AlcoholSafety } from '../components/AlcoholSafety';
+import { MILESTONES, WEB_EXPORT_NOTICE, type TrackId } from '../content/siteContent';
 import { DEMO_LIMITS, pluralizeDays } from '../model/demo';
 import {
   JOURNAL_NOTE_MAX_LENGTH,
@@ -33,7 +34,7 @@ export interface JournalMutationResponse {
 }
 
 interface JournalDraft {
-  mood: JournalMood;
+  mood: JournalMood | null;
   note: string;
   baseEntry: JournalEntryV1 | undefined;
 }
@@ -94,6 +95,20 @@ const WEEKDAYS = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'] as con
 
 type CounterActionPanel = 'none' | 'correct' | 'base' | 'restart';
 type DataConfirmPanel = 'none' | 'delete_track' | 'delete_all' | 'reset_corrupt';
+type CounterField = 'date' | 'time' | 'cigs' | 'pack' | 'weekly';
+type CounterError = { error: string; fields: CounterField[] };
+
+function fieldFeedback(error: CounterError | null, field: CounterField, errorId: string, hintId?: string) {
+  const invalid = error?.fields.includes(field);
+  return {
+    'aria-invalid': invalid || undefined,
+    'aria-describedby': [hintId, invalid ? errorId : undefined].filter(Boolean).join(' ') || undefined,
+  };
+}
+
+function startDateError(date: string, time: string, error: string): CounterError {
+  return { error, fields: !date ? ['date'] : !time ? ['time'] : ['date', 'time'] };
+}
 
 const MOOD_LABELS: Record<JournalMood, string> = {
   good: 'Спокойно',
@@ -117,6 +132,54 @@ function formatLocalDate(iso: string): string {
     month: 'short',
     year: 'numeric',
   });
+}
+
+function StartDateFields({
+  prefix, date, time, maxDate, minDate, error, onDate, onTime,
+}: {
+  prefix: string;
+  date: string;
+  time: string;
+  maxDate: string;
+  minDate?: string;
+  error: CounterError | null;
+  onDate: (value: string) => void;
+  onTime: (value: string) => void;
+}) {
+  const chosen = parseLocalDateTimeToUtcIso(date, time, Infinity);
+  const formatId = `${prefix}StartFormat`;
+  const errorId = `${prefix}StartError`;
+  return (
+    <div className="grid2">
+      <label className="field">
+        Дата старта
+        <input
+          id={`${prefix}StartDate`}
+          type="date"
+          min={minDate}
+          max={maxDate}
+          value={date}
+          onChange={(event) => onDate(event.target.value)}
+          {...fieldFeedback(error, 'date', errorId, formatId)}
+          required
+        />
+      </label>
+      <label className="field">
+        Время старта
+        <input
+          id={`${prefix}StartTime`}
+          type="time"
+          value={time}
+          onChange={(event) => onTime(event.target.value)}
+          {...fieldFeedback(error, 'time', errorId, formatId)}
+          required
+        />
+      </label>
+      <p className="note pack-size" id={formatId}>
+        {chosen.ok ? `Выбрано: ${formatLocalDateTime(chosen.iso)}` : 'Дата и время указываются по местному времени.'}
+      </p>
+    </div>
+  );
 }
 
 export function WorkspaceSection({
@@ -205,6 +268,7 @@ export function WorkspaceSection({
   const [diaryMessage, setDiaryMessage] = useState<string | null>(null);
   const [diaryError, setDiaryError] = useState<string | null>(null);
   const [diaryConflictKey, setDiaryConflictKey] = useState<string | null>(null);
+  const [diaryDeleteTarget, setDiaryDeleteTarget] = useState<{ key: string; entry: JournalEntryV1 } | null>(null);
   const diarySavePendingRef = useRef(false);
   const [isDiarySaving, setIsDiarySaving] = useState(false);
 
@@ -214,7 +278,7 @@ export function WorkspaceSection({
   const [cigsDraft, setCigsDraft] = useState('');
   const [packDraft, setPackDraft] = useState('');
   const [weeklyDraft, setWeeklyDraft] = useState('');
-  const [formError, setFormError] = useState<string | null>(null);
+  const [formError, setFormError] = useState<CounterError | null>(null);
 
   // Панели управления запущенным счётчиком и удалением данных
   const [actionPanel, setActionPanel] = useState<CounterActionPanel>('none');
@@ -222,7 +286,7 @@ export function WorkspaceSection({
   const [editDate, setEditDate] = useState(nowParts.dateYmd);
   const [editTime, setEditTime] = useState(nowParts.timeHm);
   const [correctionPreview, setCorrectionPreview] = useState<StartCorrectionPreview | null>(null);
-  const [actionError, setActionError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<CounterError | null>(null);
   const [dataStatus, setDataStatus] = useState<string | null>(null);
   const [reasonFormGeneration, setReasonFormGeneration] = useState(0);
 
@@ -232,6 +296,7 @@ export function WorkspaceSection({
     setDiaryMessage(null);
     setDiaryError(null);
     setDiaryConflictKey(null);
+    setDiaryDeleteTarget(null);
     setActionPanel('none');
     setDataPanel('none');
     setCorrectionPreview(null);
@@ -246,6 +311,7 @@ export function WorkspaceSection({
   // Сброс открытой подпанели счётчика и статусов только при смене направления
   useEffect(() => {
     const curParts = utcIsoToLocalParts(new Date().toISOString());
+    setDiaryDeleteTarget(null);
     setActionPanel('none');
     setDataPanel('none');
     setCorrectionPreview(null);
@@ -258,6 +324,7 @@ export function WorkspaceSection({
   }, [track]);
 
   useEffect(() => {
+    if (activeTab !== 'diary') setDiaryDeleteTarget(null);
     if (activeTab === 'settings') return;
     setDataPanel('none');
     setActionPanel((panel) => panel === 'restart' ? 'none' : panel);
@@ -307,11 +374,12 @@ export function WorkspaceSection({
   const draftKey = `${track}:${selectedDateKey}`;
   const savedEntry = trackState.journal[selectedDateKey];
   const activeDraft = drafts[draftKey];
-  const currentMood: JournalMood = activeDraft ? activeDraft.mood : (savedEntry?.mood ?? 'good');
+  const currentMood = activeDraft ? activeDraft.mood : (savedEntry?.mood ?? null);
   const currentNote: string = activeDraft ? activeDraft.note : (savedEntry?.note ?? '');
   const isConflictOnSelected = diaryConflictKey === draftKey;
 
-  const updateDraft = (nextMood: JournalMood, nextNote: string) => {
+  const updateDraft = (nextMood: JournalMood | null, nextNote: string) => {
+    setDiaryDeleteTarget(null);
     setDiaryError(null);
     setDiaryMessage(null);
     setDrafts((prev) => {
@@ -345,7 +413,8 @@ export function WorkspaceSection({
 
   const handleDiarySubmit = async (e: React.FormEvent, forceOverwrite = false) => {
     e.preventDefault();
-    if (diarySavePendingRef.current) return;
+    if (!currentMood || diarySavePendingRef.current) return;
+    setDiaryDeleteTarget(null);
     setDiaryError(null);
     setDiaryMessage(null);
 
@@ -408,12 +477,22 @@ export function WorkspaceSection({
   };
 
   const handleDiaryDelete = async () => {
+    if (!diaryDeleteTarget || diaryDeleteTarget.key !== draftKey || diarySavePendingRef.current) return;
+    setDiaryDeleteTarget(null);
     setDiaryError(null);
     setDiaryMessage(null);
-    if (!savedEntry) return;
-
-    const baseEntry = activeDraft ? activeDraft.baseEntry : savedEntry;
-    const res = await onDeleteJournalEntry(track, selectedDateKey, baseEntry);
+    diarySavePendingRef.current = true;
+    setIsDiarySaving(true);
+    let res: JournalMutationResponse;
+    try {
+      res = await onDeleteJournalEntry(track, selectedDateKey, diaryDeleteTarget.entry);
+    } catch {
+      setDiaryError('Не удалось удалить запись.');
+      return;
+    } finally {
+      diarySavePendingRef.current = false;
+      setIsDiarySaving(false);
+    }
 
     if (res.status === 'saved') {
       setDiaryConflictKey(null);
@@ -497,21 +576,30 @@ export function WorkspaceSection({
     }
   };
 
-  const parseBaseDraft = () => {
+  const parseBaseDraft = (form: HTMLFormElement) => {
+    const invalidBase = (field: CounterField, error: string) =>
+      ({ ok: false as const, error, fields: [field] });
+    for (const field of ['cigs', 'pack', 'weekly'] as const) {
+      const input = form.elements.namedItem(field);
+      if (input instanceof HTMLInputElement && input.validity.badInput) {
+        return invalidBase(field, field === 'cigs' ? 'Введите целое число.' : 'Введите сумму в рублях.');
+      }
+    }
     if (isSmoke) {
       const cigsRes = parseOptionalInt(
         cigsDraft,
         DEMO_LIMITS.cigsPerDay.min,
         DEMO_LIMITS.cigsPerDay.max,
       );
-      if (!cigsRes.ok) return { ok: false as const, error: `Сигареты в день: ${cigsRes.error}` };
+      if (!cigsRes.ok) return invalidBase('cigs', `Сигареты в день: ${cigsRes.error}`);
       const packRes = parseOptionalRublesToKopecks(packDraft, DEMO_LIMITS.packPriceRub.max);
-      if (!packRes.ok) return { ok: false as const, error: `Стоимость пачки сигарет: ${packRes.error}` };
+      if (!packRes.ok) return invalidBase('pack', `Стоимость пачки сигарет: ${packRes.error}`);
       if ((cigsRes.value === null) !== (packRes.value === null)) {
         return {
           ok: false as const,
           error:
-            'Для расчёта экономии заполните оба поля базы (сигареты и цену пачки) или оставьте оба пустыми.',
+            'Для расчёта экономии заполните число сигарет и цену пачки или оставьте оба поля пустыми.',
+          fields: [cigsRes.value === null ? 'cigs' : 'pack'] satisfies CounterField[],
         };
       }
       return {
@@ -525,7 +613,7 @@ export function WorkspaceSection({
 
     const weeklyRes = parseOptionalRublesToKopecks(weeklyDraft, DEMO_LIMITS.weeklySpendRub.max);
     if (!weeklyRes.ok) {
-      return { ok: false as const, error: `Расход в неделю: ${weeklyRes.error}` };
+      return invalidBase('weekly', `Расход в неделю: ${weeklyRes.error}`);
     }
     return {
       ok: true as const,
@@ -533,27 +621,27 @@ export function WorkspaceSection({
     };
   };
 
-  const handleStartSubmit = async (e: React.FormEvent) => {
+  const handleStartSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setFormError(null);
 
     if (storageStatus === 'unavailable' || storageStatus === 'corrupt') {
-      setFormError(
-        storageError ??
-          'Локальное хранилище недоступно — сохранить личный счётчик сейчас нельзя.',
-      );
+      setFormError({
+        error: storageError ?? 'Локальное хранилище недоступно — сохранить личный счётчик сейчас нельзя.',
+        fields: [],
+      });
       return;
     }
 
     const parsedDt = parseLocalDateTimeToUtcIso(startDate, startTime, Date.now());
     if (!parsedDt.ok) {
-      setFormError(parsedDt.error);
+      setFormError(startDateError(startDate, startTime, parsedDt.error));
       return;
     }
 
-    const baseRes = parseBaseDraft();
+    const baseRes = parseBaseDraft(e.currentTarget);
     if (!baseRes.ok) {
-      setFormError(baseRes.error);
+      setFormError(baseRes);
       return;
     }
 
@@ -592,17 +680,18 @@ export function WorkspaceSection({
     setActionPanel((prev) => (prev === 'restart' ? 'none' : 'restart'));
   };
 
-  const handlePreviewCorrection = () => {
+  const handlePreviewCorrection = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
     setActionError(null);
     const parsedDt = parseLocalDateTimeToUtcIso(editDate, editTime, Date.now());
     if (!parsedDt.ok) {
       setCorrectionPreview(null);
-      setActionError(parsedDt.error);
+      setActionError(startDateError(editDate, editTime, parsedDt.error));
       return;
     }
     if (parsedDt.iso === progress.startedAt) {
       setCorrectionPreview(null);
-      setActionError('Выбранная дата совпадает с текущей датой старта.');
+      setActionError({ error: 'Выбранная дата совпадает с текущей датой старта.', fields: ['date', 'time'] });
       return;
     }
     setCorrectionPreview(previewStartCorrection(trackState, parsedDt.iso, Date.now()));
@@ -618,12 +707,12 @@ export function WorkspaceSection({
     }
   };
 
-  const handleSaveBase = async (e: React.FormEvent) => {
+  const handleSaveBase = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setActionError(null);
-    const baseRes = parseBaseDraft();
+    const baseRes = parseBaseDraft(e.currentTarget);
     if (!baseRes.ok) {
-      setActionError(baseRes.error);
+      setActionError(baseRes);
       return;
     }
     const ok = await onUpdateBase(track, baseRes.base);
@@ -637,11 +726,11 @@ export function WorkspaceSection({
     setActionError(null);
     const parsedDt = parseLocalDateTimeToUtcIso(editDate, editTime, Date.now());
     if (!parsedDt.ok) {
-      setActionError(parsedDt.error);
+      setActionError(startDateError(editDate, editTime, parsedDt.error));
       return;
     }
     if (progress.startedAt && Date.parse(parsedDt.iso) < Date.parse(progress.startedAt)) {
-      setActionError('Дата перезапуска не может быть раньше начала текущей попытки.');
+      setActionError({ error: 'Дата перезапуска не может быть раньше начала текущей попытки.', fields: ['date', 'time'] });
       return;
     }
     const ok = await onConfirmRestart(track, parsedDt.iso);
@@ -651,6 +740,16 @@ export function WorkspaceSection({
   };
 
   const writesDisabled = storageStatus !== 'ready';
+  const updateEditDate = (value: string) => {
+    setEditDate(value);
+    setActionError(null);
+    setCorrectionPreview(null);
+  };
+  const updateEditTime = (value: string) => {
+    setEditTime(value);
+    setActionError(null);
+    setCorrectionPreview(null);
+  };
 
   return (
     <section className="section" id="workspace">
@@ -729,30 +828,14 @@ export function WorkspaceSection({
                 </div>
               </div>
 
-              <form className="personal-form" onSubmit={handleStartSubmit} id="personalStartForm">
-                <div className="grid2">
-                  <label className="field">
-                    Дата старта
-                    <input
-                      id="personalStartDate"
-                      type="date"
-                      max={nowParts.dateYmd}
-                      value={startDate}
-                      onChange={(e) => setStartDate(e.target.value)}
-                      required
-                    />
-                  </label>
-                  <label className="field">
-                    Время старта
-                    <input
-                      id="personalStartTime"
-                      type="time"
-                      value={startTime}
-                      onChange={(e) => setStartTime(e.target.value)}
-                      required
-                    />
-                  </label>
-                </div>
+              <form className="personal-form" noValidate onSubmit={handleStartSubmit} id="personalStartForm">
+                {!isSmoke && <AlcoholSafety details />}
+                <StartDateFields
+                  prefix="personal" date={startDate} time={startTime} maxDate={nowParts.dateYmd}
+                  error={formError}
+                  onDate={(value) => { setStartDate(value); setFormError(null); }}
+                  onTime={(value) => { setStartTime(value); setFormError(null); }}
+                />
 
                 {isSmoke ? (
                   <div className="grid2">
@@ -760,20 +843,23 @@ export function WorkspaceSection({
                       Сигарет в день (необязательно)
                       <input
                         id="personalCigsInput"
+                        name="cigs"
+                        {...fieldFeedback(formError, 'cigs', 'personalStartError')}
                         type="number"
                         min={DEMO_LIMITS.cigsPerDay.min}
                         max={DEMO_LIMITS.cigsPerDay.max}
                         value={cigsDraft}
                         placeholder="Не задано"
                         inputMode="numeric"
-                        onChange={(e) => setCigsDraft(e.target.value)}
+                        onChange={(e) => { setCigsDraft(e.target.value); setFormError(null); }}
                       />
                     </label>
                     <label className="field">
                       Стоимость пачки сигарет, ₽
                       <input
                         id="personalPackInput"
-                        aria-describedby="personalPackSize"
+                        name="pack"
+                        {...fieldFeedback(formError, 'pack', 'personalStartError', 'personalPackSize')}
                         type="number"
                         min={0}
                         max={DEMO_LIMITS.packPriceRub.max}
@@ -781,40 +867,35 @@ export function WorkspaceSection({
                         value={packDraft}
                         placeholder="Не задано"
                         inputMode="decimal"
-                        onChange={(e) => setPackDraft(e.target.value)}
+                        onChange={(e) => { setPackDraft(e.target.value); setFormError(null); }}
                       />
                     </label>
                     <p className="note pack-size" id="personalPackSize">Расчёт на 20 сигарет в пачке. Поле необязательное.</p>
                   </div>
                 ) : (
-                  <>
-                    <div className="grid2">
-                      <label className="field">
-                        Расход в неделю, ₽ (необязательно)
-                        <input
-                          id="personalWeeklyInput"
-                          type="number"
-                          min={0}
-                          max={DEMO_LIMITS.weeklySpendRub.max}
-                          step="0.01"
-                          value={weeklyDraft}
-                          placeholder="Не задано"
-                          inputMode="decimal"
-                          onChange={(e) => setWeeklyDraft(e.target.value)}
-                        />
-                      </label>
-                    </div>
-                    <div className="warning">
-                      <strong>Важно для безопасности:</strong> при физической зависимости резкий
-                      самостоятельный отказ от алкоголя может быть опасен. Обсудите безопасный
-                      план с врачом.
-                    </div>
-                  </>
+                  <div className="grid2">
+                    <label className="field">
+                      Расход в неделю, ₽ (необязательно)
+                      <input
+                        id="personalWeeklyInput"
+                        name="weekly"
+                        {...fieldFeedback(formError, 'weekly', 'personalStartError')}
+                        type="number"
+                        min={0}
+                        max={DEMO_LIMITS.weeklySpendRub.max}
+                        step="0.01"
+                        value={weeklyDraft}
+                        placeholder="Не задано"
+                        inputMode="decimal"
+                        onChange={(e) => { setWeeklyDraft(e.target.value); setFormError(null); }}
+                      />
+                    </label>
+                  </div>
                 )}
 
                 {formError && (
-                  <p className="status-err" role="alert">
-                    {formError}
+                  <p className="status-err" id="personalStartError" role="alert">
+                    {formError.error}
                   </p>
                 )}
 
@@ -837,7 +918,7 @@ export function WorkspaceSection({
                   <div
                     className="personal-dot"
                     role="img"
-                    aria-label={`Личный счётчик: ${progress.elapsed.fullDays} ${progress.daysWord}`}
+                    aria-label={`Личный счётчик: ${progress.elapsed.fullDays} ${progress.daysWord} ${isSmoke ? 'без сигарет' : 'без алкоголя'}`}
                   >
                     <span className="personal-dot-num tabular" id="personalDaysValue">
                       {progress.elapsed.fullDays}
@@ -967,7 +1048,7 @@ export function WorkspaceSection({
                       type="button"
                       className="btn btn-ink btn-compact"
                       id="conflictSaveMineBtn"
-                      disabled={writesDisabled || isDiarySaving}
+                      disabled={writesDisabled || isDiarySaving || !currentMood}
                       onClick={(e) => handleDiarySubmit(e, true)}
                     >
                       Сохранить мою версию
@@ -990,22 +1071,36 @@ export function WorkspaceSection({
                 type="submit"
                 className="btn btn-ink"
                 id="saveDiaryBtn"
-                disabled={writesDisabled || isDiarySaving}
+                disabled={writesDisabled || isDiarySaving || !currentMood}
               >
                 {savedEntry ? 'Обновить запись' : 'Сохранить запись'}
               </button>
-              {savedEntry && (
+              {savedEntry && diaryDeleteTarget?.key !== draftKey && (
                 <button
                   type="button"
-                  className="btn"
+                  className="btn btn-delete"
                   id="deleteDiaryEntryBtn"
-                  disabled={writesDisabled}
-                  onClick={handleDiaryDelete}
+                  disabled={writesDisabled || isDiarySaving}
+                  onClick={() => setDiaryDeleteTarget({ key: draftKey, entry: savedEntry })}
                 >
                   Удалить запись
                 </button>
               )}
             </div>
+
+            {diaryDeleteTarget?.key === draftKey && (
+              <div className="delete-confirm" role="group" aria-label="Подтверждение удаления записи">
+                <p className="warning">Удалить запись за выбранный день?</p>
+                <div className="btns">
+                  <button type="button" className="btn btn-compact" autoFocus onClick={() => setDiaryDeleteTarget(null)}>
+                    Отмена
+                  </button>
+                  <button type="button" className="btn btn-delete btn-compact" disabled={writesDisabled || isDiarySaving} onClick={handleDiaryDelete}>
+                    Подтвердить удаление записи
+                  </button>
+                </div>
+              </div>
+            )}
 
             <p className="note" id="diaryStatus" role="status">
               {diaryMessage ??
@@ -1045,6 +1140,7 @@ export function WorkspaceSection({
                     disabled={cell.isFuture}
                     aria-label={`${dateHuman}, ${stateLabel}`}
                     onClick={() => {
+                      setDiaryDeleteTarget(null);
                       setSelectedDateKey(cell.key);
                       setDiaryError(null);
                       setDiaryMessage(null);
@@ -1201,42 +1297,19 @@ export function WorkspaceSection({
               </div>
 
               {actionPanel === 'correct' && (
-                <div className="personal-subpanel" id="correctStartPanel">
+                <form className="personal-subpanel" id="correctStartPanel" noValidate onSubmit={handlePreviewCorrection}>
                   <h3>Исправление даты старта</h3>
                   <p className="note">
                     Исправление пересчитает показатели и отметки только текущей попытки. История
                     предыдущих попыток не изменится.
                   </p>
-                  <div className="grid2">
-                    <label className="field">
-                      Новая дата старта
-                      <input
-                        id="correctStartDate"
-                        type="date"
-                        max={nowParts.dateYmd}
-                        value={editDate}
-                        onChange={(e) => {
-                          setEditDate(e.target.value);
-                          setCorrectionPreview(null);
-                        }}
-                      />
-                    </label>
-                    <label className="field">
-                      Новое время старта
-                      <input
-                        id="correctStartTime"
-                        type="time"
-                        value={editTime}
-                        onChange={(e) => {
-                          setEditTime(e.target.value);
-                          setCorrectionPreview(null);
-                        }}
-                      />
-                    </label>
-                  </div>
+                  <StartDateFields
+                    prefix="correct" date={editDate} time={editTime} maxDate={nowParts.dateYmd}
+                    error={actionError} onDate={updateEditDate} onTime={updateEditTime}
+                  />
                   {actionError && (
-                    <p className="status-err" role="alert">
-                      {actionError}
+                    <p className="status-err" id="correctStartError" role="alert">
+                      {actionError.error}
                     </p>
                   )}
                   {correctionPreview && (
@@ -1251,10 +1324,9 @@ export function WorkspaceSection({
                   )}
                   <div className="btns">
                     <button
-                      type="button"
+                      type="submit"
                       className="btn btn-compact"
                       id="previewCorrectionBtn"
-                      onClick={handlePreviewCorrection}
                     >
                       Показать пересчёт
                     </button>
@@ -1276,11 +1348,11 @@ export function WorkspaceSection({
                       Отмена
                     </button>
                   </div>
-                </div>
+                </form>
               )}
 
               {actionPanel === 'base' && (
-                <form className="personal-subpanel" id="editBasePanel" onSubmit={handleSaveBase}>
+                <form className="personal-subpanel" id="editBasePanel" noValidate onSubmit={handleSaveBase}>
                   <h3>Параметры расчёта экономии</h3>
                   {isSmoke ? (
                     <div className="grid2">
@@ -1288,20 +1360,23 @@ export function WorkspaceSection({
                         Сигарет в день
                         <input
                           id="editCigsInput"
+                          name="cigs"
+                          {...fieldFeedback(actionError, 'cigs', 'editBaseError')}
                           type="number"
                           min={DEMO_LIMITS.cigsPerDay.min}
                           max={DEMO_LIMITS.cigsPerDay.max}
                           value={cigsDraft}
                           placeholder="Не задано"
                           inputMode="numeric"
-                          onChange={(e) => setCigsDraft(e.target.value)}
+                          onChange={(e) => { setCigsDraft(e.target.value); setActionError(null); }}
                         />
                       </label>
                       <label className="field">
                         Стоимость пачки сигарет, ₽
                         <input
                           id="editPackInput"
-                          aria-describedby="editPackSize"
+                          name="pack"
+                          {...fieldFeedback(actionError, 'pack', 'editBaseError', 'editPackSize')}
                           type="number"
                           min={0}
                           max={DEMO_LIMITS.packPriceRub.max}
@@ -1309,7 +1384,7 @@ export function WorkspaceSection({
                           value={packDraft}
                           placeholder="Не задано"
                           inputMode="decimal"
-                          onChange={(e) => setPackDraft(e.target.value)}
+                          onChange={(e) => { setPackDraft(e.target.value); setActionError(null); }}
                         />
                       </label>
                       <p className="note pack-size" id="editPackSize">Расчёт на 20 сигарет в пачке.</p>
@@ -1320,6 +1395,8 @@ export function WorkspaceSection({
                         Расход в неделю, ₽
                         <input
                           id="editWeeklyInput"
+                          name="weekly"
+                          {...fieldFeedback(actionError, 'weekly', 'editBaseError')}
                           type="number"
                           min={0}
                           max={DEMO_LIMITS.weeklySpendRub.max}
@@ -1327,14 +1404,14 @@ export function WorkspaceSection({
                           value={weeklyDraft}
                           placeholder="Не задано"
                           inputMode="decimal"
-                          onChange={(e) => setWeeklyDraft(e.target.value)}
+                          onChange={(e) => { setWeeklyDraft(e.target.value); setActionError(null); }}
                         />
                       </label>
                     </div>
                   )}
                   {actionError && (
-                    <p className="status-err" role="alert">
-                      {actionError}
+                    <p className="status-err" id="editBaseError" role="alert">
+                      {actionError.error}
                     </p>
                   )}
                   <div className="btns">
@@ -1356,6 +1433,7 @@ export function WorkspaceSection({
                 <form
                   className="personal-subpanel"
                   id="restartCounterPanel"
+                  noValidate
                   onSubmit={handleConfirmRestartSubmit}
                 >
                   <h3>Начать новую попытку (подтверждение)</h3>
@@ -1365,35 +1443,15 @@ export function WorkspaceSection({
                     сохранена в истории этого направления, а новый отсчёт начнётся с выбранного
                     момента.
                   </p>
-                  <div className="grid2">
-                    <label className="field">
-                      Дата нового старта
-                      <input
-                        id="restartStartDate"
-                        type="date"
-                        min={
-                          progress.startedAt
-                            ? utcIsoToLocalParts(progress.startedAt).dateYmd
-                            : undefined
-                        }
-                        max={nowParts.dateYmd}
-                        value={editDate}
-                        onChange={(e) => setEditDate(e.target.value)}
-                      />
-                    </label>
-                    <label className="field">
-                      Время нового старта
-                      <input
-                        id="restartStartTime"
-                        type="time"
-                        value={editTime}
-                        onChange={(e) => setEditTime(e.target.value)}
-                      />
-                    </label>
-                  </div>
+                  {!isSmoke && <AlcoholSafety details />}
+                  <StartDateFields
+                    prefix="restart" date={editDate} time={editTime} maxDate={nowParts.dateYmd}
+                    minDate={progress.startedAt ? utcIsoToLocalParts(progress.startedAt).dateYmd : undefined}
+                    error={actionError} onDate={updateEditDate} onTime={updateEditTime}
+                  />
                   {actionError && (
-                    <p className="status-err" role="alert">
-                      {actionError}
+                    <p className="status-err" id="restartStartError" role="alert">
+                      {actionError.error}
                     </p>
                   )}
                   <div className="btns">
@@ -1492,8 +1550,7 @@ export function WorkspaceSection({
               <div className="data-action-card">
                 <h3>Экспортировать</h3>
                 <p className="note">
-                  Файл содержит сохранённые данные обоих направлений и настройки{' '}
-                  <strong>в открытом виде</strong> (без шифрования), без черновиков и демо.
+                  {WEB_EXPORT_NOTICE} В файл входят сохранённые данные обоих направлений и настройки.
                 </p>
                 {storageStatus === 'unavailable' && (
                   <p className="note">Экспорт недоступен в этом браузере.</p>

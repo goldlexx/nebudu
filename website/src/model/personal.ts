@@ -167,6 +167,8 @@ export function parseLocalDateTimeToUtcIso(
   timeHm: string,
   nowMs: number,
 ): { ok: true; iso: string } | { ok: false; error: string } {
+  if (!dateYmd.trim()) return { ok: false, error: 'Укажите дату старта.' };
+  if (!timeHm.trim()) return { ok: false, error: 'Укажите время старта.' };
   const dateMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateYmd.trim());
   const timeMatch = /^(\d{2}):(\d{2})$/.exec(timeHm.trim());
   if (!dateMatch || !timeMatch) {

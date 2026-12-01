@@ -42,10 +42,12 @@ export function PersonalReasons({
   const [editing, setEditing] = useState<ReasonTarget | null>(null);
   const [editingText, setEditingText] = useState('');
   const [reasonError, setReasonError] = useState<string | null>(null);
+  const [errorField, setErrorField] = useState<'add' | 'edit' | null>(null);
   const [reasonStatus, setReasonStatus] = useState<string | null>(null);
 
   const handleAddReasonSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (storageBlocked || !newReason.trim()) return;
     setReasonError(null);
     setReasonStatus(null);
     const res = await onAddReason(track, newReason);
@@ -53,6 +55,7 @@ export function PersonalReasons({
       setNewReason('');
       setReasonStatus('Причина сохранена для этого направления.');
     } else {
+      setErrorField('add');
       setReasonError(res.error ?? 'Не удалось сохранить причину.');
     }
   };
@@ -65,7 +68,7 @@ export function PersonalReasons({
 
   const handleSaveEditReason = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!editing || storageBlocked) return;
+    if (!editing || storageBlocked || !editingText.trim()) return;
     setReasonError(null);
     setReasonStatus(null);
     const res = await onUpdateReason(track, editing, editingText);
@@ -73,6 +76,7 @@ export function PersonalReasons({
       cancelEdit();
       setReasonStatus('Причина обновлена.');
     } else {
+      setErrorField('edit');
       setReasonError(
         res.conflict
           ? 'Данные изменились после начала редактирования. Черновик остался в поле. Скопируйте его и откройте нужную причину заново.'
@@ -82,6 +86,7 @@ export function PersonalReasons({
   };
 
   const handleDeleteReasonItem = async (index: number) => {
+    setErrorField(null);
     setReasonError(null);
     setReasonStatus(null);
     const res = await onDeleteReason(track, { index, reasons, meta: storageMeta });
@@ -102,7 +107,12 @@ export function PersonalReasons({
         type="text"
         maxLength={REASON_MAX_LENGTH}
         value={editingText}
-        onChange={(e) => setEditingText(e.target.value)}
+        aria-invalid={reasonError && errorField === 'edit' ? true : undefined}
+        aria-describedby={reasonError && errorField === 'edit' ? 'reasonError' : undefined}
+        onChange={(e) => {
+          setEditingText(e.target.value);
+          setReasonError(null);
+        }}
         onKeyDown={(e) => {
           if (e.key === 'Escape') {
             e.preventDefault();
@@ -111,7 +121,7 @@ export function PersonalReasons({
           }
         }}
       />
-      <button type="submit" className="btn btn-green btn-xs" disabled={storageBlocked}>
+      <button type="submit" className="btn btn-green btn-xs" disabled={storageBlocked || !editingText.trim()}>
         Сохранить
       </button>
       <button type="button" className="btn btn-xs" onClick={cancelEdit}>Отмена</button>
@@ -189,13 +199,18 @@ export function PersonalReasons({
           value={newReason}
           placeholder="Новая причина"
           disabled={storageBlocked}
-          onChange={(e) => setNewReason(e.target.value)}
+          aria-invalid={reasonError && errorField === 'add' ? true : undefined}
+          aria-describedby={reasonError && errorField === 'add' ? 'reasonError' : undefined}
+          onChange={(e) => {
+            setNewReason(e.target.value);
+            setReasonError(null);
+          }}
         />
         <button
           type="submit"
           className="btn btn-compact"
           id="addReasonBtn"
-          disabled={storageBlocked}
+          disabled={storageBlocked || !newReason.trim()}
         >
           Добавить
         </button>

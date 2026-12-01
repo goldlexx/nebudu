@@ -1,4 +1,6 @@
 import { TrackSwitch } from '../components/TrackSwitch';
+import { AlcoholSafety } from '../components/AlcoholSafety';
+import { ExternalLink } from '../components/ExternalLink';
 import { RECOVERY_DATA, RECOVERY_SOURCES, type TrackId } from '../content/siteContent';
 
 interface RecoverySectionProps {
@@ -18,10 +20,7 @@ export function RecoverySection({ track, onTrackChange, days }: RecoverySectionP
           <h2>
             Восстановление организма<i className="stop" aria-hidden="true" />
           </h2>
-          <p>
-            Общие ориентиры по времени без неподтверждённых процентов и обещаний. Темп у каждого
-            человека свой.
-          </p>
+          <p>Темп восстановления у каждого свой.</p>
         </div>
 
         <div className="recovery-controls">
@@ -54,32 +53,25 @@ export function RecoverySection({ track, onTrackChange, days }: RecoverySectionP
           })}
         </ol>
 
-        <p className="note recovery-note">
-          Сроки являются общими ориентирами, а не индивидуальными медицинскими показателями.
-          Материалы носят справочный характер и не заменяют консультацию врача.
-        </p>
-
-        <details className="tune recovery-sources">
+        <details key={track} className="tune recovery-sources">
           <summary>Источники</summary>
+          {track === 'drink' && (
+            <p className="note">
+              Через месяц в наблюдательном исследовании BMJ Open улучшились показатели давления и
+              чувствительности к инсулину. Исследование не включало людей с алкогольной зависимостью.
+              В исследовании Dry January участники сами оценивали изменения, в том числе сон.
+            </p>
+          )}
           <ul className="sources-list">
-            {RECOVERY_SOURCES.map((source) => (
+            {RECOVERY_SOURCES[track].map((source) => (
               <li key={source.label}>
-                <a href={source.url} target="_blank" rel="noopener noreferrer">
-                  {source.label}: {source.url}
-                </a>
+                <ExternalLink href={source.url}>{source.label}</ExternalLink>
               </li>
             ))}
           </ul>
         </details>
 
-        {track === 'drink' && (
-          <div className="warning recovery-warning" id="recoveryAlcoholWarning">
-            <strong>Предупреждение о безопасности:</strong> при физической зависимости резкий
-            самостоятельный отказ от алкоголя может вызвать тяжёлую абстиненцию. Обсудите безопасный
-            план с врачом. При судорогах, галлюцинациях или спутанности
-            сознания нужна экстренная помощь (112).
-          </div>
-        )}
+        {track === 'drink' && <AlcoholSafety details />}
       </div>
     </section>
   );

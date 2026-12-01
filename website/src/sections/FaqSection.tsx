@@ -1,4 +1,5 @@
-import { FAQ_ITEMS, TELEGRAM_DRINK_BOT, TELEGRAM_SMOKE_BOT } from '../content/siteContent';
+import { ExternalLink } from '../components/ExternalLink';
+import { FAQ_ITEMS, TELEGRAM_SMOKE_BOT } from '../content/siteContent';
 
 export function FaqSection() {
   return (
@@ -25,13 +26,10 @@ export function FaqSection() {
               {item.telegramLink ? (
                 <p>
                   {item.answer} «НЕ КУРЮ» —{' '}
-                  <a href={TELEGRAM_SMOKE_BOT.url} target="_blank" rel="noopener noreferrer">
+                  <ExternalLink href={TELEGRAM_SMOKE_BOT.url}>
                     {TELEGRAM_SMOKE_BOT.handle}
-                  </a>
-                  . «НЕ ПЬЮ» —{' '}
-                  <a href={TELEGRAM_DRINK_BOT.url} target="_blank" rel="noopener noreferrer">
-                    {TELEGRAM_DRINK_BOT.handle}
-                  </a>
+                  </ExternalLink>
+                  . <a href="#direction-drink">«НЕ ПЬЮ» в Telegram</a>
                   .
                 </p>
               ) : (
