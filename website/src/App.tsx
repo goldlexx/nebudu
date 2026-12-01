@@ -148,7 +148,7 @@ export function App() {
     return () => mq.removeEventListener('change', onChange);
   }, []);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     document.documentElement.dataset.theme = effectiveTheme;
   }, [effectiveTheme]);
 

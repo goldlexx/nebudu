@@ -8,7 +8,6 @@ body {
   font-size: 16px;
   line-height: 1.55;
   overflow-x: clip;
-  transition: background-color .25s, color .25s;
 }
 h1, h2, h3, p, ul, ol, dl, dd { margin: 0; }
 ul, ol { padding: 0; list-style: none; }
@@ -54,7 +53,7 @@ h3 { font-size: 1.15rem; font-weight: 700; line-height: 1.25; letter-spacing: -.
   font-size: 15px;
   line-height: 1.2;
   text-decoration: none;
-  transition: background-color .15s, transform .12s, border-color .15s;
+  transition: transform .12s;
 }
 .btn:not(:disabled):hover { background: var(--surface-sunken); }
 .btn:active { transform: scale(.98); }
@@ -73,7 +72,7 @@ h3 { font-size: 1.15rem; font-weight: 700; line-height: 1.25; letter-spacing: -.
 .btn-compact { min-height: 40px; padding: 0 16px; font-size: 14px; }
 
 .seg { display: inline-flex; padding: 4px; gap: 4px; border-radius: var(--r-pill); background: var(--surface-sunken); border: 1px solid var(--outline); max-width: 100%; }
-.seg button { min-height: 40px; padding: 0 20px; border: 0; border-radius: var(--r-pill); background: transparent; font-size: 14px; font-weight: 700; color: var(--on-surface-variant); transition: background-color .2s, color .2s; }
+.seg button { min-height: 40px; padding: 0 20px; border: 0; border-radius: var(--r-pill); background: transparent; font-size: 14px; font-weight: 700; color: var(--on-surface-variant); }
 .seg button[aria-pressed="true"] { background: var(--green); color: var(--graphite); box-shadow: inset 0 0 0 2px var(--primary-text); }
 
 /* ---------- Шапка ---------- */
@@ -195,6 +194,7 @@ input[type=range] { width: 100%; accent-color: var(--green); height: 28px; margi
 .btn-delete { color: var(--warn-ink); border-color: var(--warn-line); }
 .btn.btn-delete:not(:disabled):hover { background: var(--warn-bg); }
 .field-meta { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.field-meta .tabular { white-space: nowrap; flex-shrink: 0; }
 .personal-overview { display: grid; gap: 18px; }
 .personal-readout { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 20px; align-items: center; }
 .personal-dot { width: 112px; height: 112px; border-radius: 50%; background: var(--green); color: var(--graphite); display: grid; place-content: center; text-align: center; padding: 8px; flex-shrink: 0; }
@@ -260,7 +260,7 @@ input[type=range] { width: 100%; accent-color: var(--green); height: 28px; margi
 .recovery-note { margin-top: 22px; max-width: 48rem; }
 .recovery-sources { margin-top: 14px; max-width: 48rem; }
 .sources-list { display: grid; gap: 6px; margin-top: 10px; font-size: 13px; color: var(--on-surface-muted); }
-.sources-list a { text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; }
+.sources-list a { display: inline-block; min-height: 24px; text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; }
 .recovery-warning { margin-top: 14px; max-width: 48rem; }
 
 /* ---------- Помощь при тяге ---------- */
@@ -320,14 +320,17 @@ input[type=range] { width: 100%; accent-color: var(--green); height: 28px; margi
 .footer-inner { display: flex; justify-content: space-between; gap: 32px; flex-wrap: wrap; }
 .footer-inner > div { display: grid; gap: 14px; max-width: 34rem; }
 .footer-links { display: flex; flex-wrap: wrap; gap: 10px 24px; align-content: start; }
-.footer-links a { display: inline-flex; align-items: center; gap: 6px; text-decoration: underline; text-underline-offset: 4px; }
+.footer-links a { display: inline-flex; align-items: center; gap: 6px; min-height: 24px; text-decoration: underline; text-underline-offset: 4px; overflow-wrap: anywhere; }
 .footer-workspace { padding-block: 18px max(18px, env(safe-area-inset-bottom, 0px)); font-size: 12px; }
+.footer-workspace a { display: inline-flex; align-items: center; min-height: 24px; }
 
 /* ---------- Окно помощи ---------- */
 dialog { border: 1px solid var(--outline-strong); border-radius: var(--r-card); background: var(--surface); color: var(--on-surface); padding: 26px; width: min(480px, calc(100% - 24px)); max-height: 92dvh; overflow-y: auto; }
 dialog::backdrop { background: rgba(25, 25, 25, .74); backdrop-filter: blur(5px); }
 .d-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; }
-.d-head h3 { font-size: 1.5rem; font-weight: 800; letter-spacing: -.04em; display: flex; align-items: baseline; }
+.d-head h3 { font-size: 1.5rem; font-weight: 800; letter-spacing: -.04em; }
+.d-head .btn-round { flex-shrink: 0; }
+.d-head h3 span { white-space: nowrap; }
 .d-body { display: grid; gap: 16px; }
 .d-lead { color: var(--on-surface-variant); font-size: 15px; }
 .breath { display: grid; place-items: center; min-height: 190px; }
@@ -338,9 +341,9 @@ dialog::backdrop { background: rgba(25, 25, 25, .74); backdrop-filter: blur(5px)
 .d-subhead { font-size: 15px; }
 .btns { display: flex; gap: 8px; flex-wrap: wrap; }
 .reasons { display: grid; gap: 6px; }
-.reasons li { padding: 9px 14px; border-radius: var(--r-field); background: var(--background); border: 1px solid var(--outline); font-size: 14px; display: grid; gap: 8px; }
+.reasons li { padding: 9px 14px; border-radius: var(--r-field); background: var(--background); border: 1px solid var(--outline); font-size: 14px; overflow-wrap: anywhere; }
 .reason-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-.reason-text { overflow-wrap: anywhere; min-width: 0; flex: 1; }
+.reason-text { min-width: 0; flex: 1 1 12rem; }
 .reason-actions { display: inline-flex; gap: 6px; flex-shrink: 0; }
 .btn-xs { min-height: 32px; padding: 0 11px; font-size: 12px; }
 .reason-form { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -366,7 +369,7 @@ dialog::backdrop { background: rgba(25, 25, 25, .74); backdrop-filter: blur(5px)
 }
 
 @media (max-width: 920px) {
-  #root { height: 100vh; height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+  #root:has(> .site-scroll) { height: 100vh; height: 100dvh; display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); overflow: clip; }
   /* Панель занимает свою строку, а середина экрана прокручивается до её верхнего края. */
   .site-scroll { overflow-y: auto; overscroll-behavior-y: contain; scroll-padding-block: 12px; }
   .site-header { position: relative; }
@@ -404,11 +407,11 @@ dialog::backdrop { background: rgba(25, 25, 25, .74); backdrop-filter: blur(5px)
     -webkit-backdrop-filter: blur(14px);
     border-top: 1px solid var(--outline);
   }
-  .dock a.item { display: grid; justify-items: center; gap: 3px; min-height: 48px; align-content: center; font-size: 12px; font-weight: 700; text-decoration: none; color: var(--on-surface-variant); }
+  .dock a.item { display: grid; justify-items: center; gap: 3px; min-height: 48px; align-content: center; white-space: nowrap; font-size: 12px; font-weight: 700; text-decoration: none; color: var(--on-surface-variant); }
   .dock a.item .sd { width: 9px; height: 9px; border-width: 1.5px; transition: background-color .2s, border-color .2s; }
   .dock a.item[aria-current="page"] { color: var(--on-surface); }
   .dock a.item[aria-current="page"] .sd { background: var(--green); border-color: var(--green); }
-  .dock .go { min-height: 50px; border: 0; font-weight: 800; padding-inline: 12px; }
+  .dock .go { min-height: 50px; border: 0; font-weight: 800; padding-inline: 12px; white-space: nowrap; }
   .dock .go .stop { background: var(--graphite); }
 }
 
@@ -428,7 +431,7 @@ dialog::backdrop { background: rgba(25, 25, 25, .74); backdrop-filter: blur(5px)
   .personal-dot-num { font-size: 1.8rem; }
   .personal-dot-word { font-size: 11px; }
   .workspace-tabs-bar { margin-bottom: 8px; }
-  .tabs { grid-template-columns: .95fr .95fr 1.2fr 1fr; }
+  .tabs { grid-template-columns: .9fr .9fr 1.15fr 1.05fr; }
   .tabs button { padding-inline: 3px; font-size: clamp(.6875rem, 3.15vw, .8125rem); }
   .hero-ctas .btn { padding-inline: 8px; font-size: 14px; }
   .hero-ctas .hero-telegram { gap: 4px; text-align: start; }
@@ -439,7 +442,10 @@ dialog::backdrop { background: rgba(25, 25, 25, .74); backdrop-filter: blur(5px)
 @media (max-width: 360px) {
   .seg button { padding: 0 14px; font-size: 13px; }
   .w-row { grid-template-columns: minmax(0, 1fr); }
-  .dock .go { font-size: 14px; }
+  .dock { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); padding-inline: 8px; }
+  .dock .go, .workspace-header .btn-sos { font-size: 13px; padding-inline: 10px; white-space: nowrap; }
+  :is(.workspace-header, .privacy-header) .header-inner { gap: 8px; }
+  .privacy-header .btn-compact { padding-inline: 10px; white-space: nowrap; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -447,9 +453,9 @@ dialog::backdrop { background: rgba(25, 25, 25, .74); backdrop-filter: blur(5px)
 }
 
 .privacy-page { padding-block: clamp(28px, 5vw, 56px); }
-.privacy-doc { max-width: 780px; margin-inline: auto; display: grid; gap: 24px; background: var(--surface); border: 1px solid var(--outline); border-radius: var(--r-card); padding: clamp(22px, 4vw, 40px); box-shadow: var(--shadow); }
+.privacy-doc { max-width: 780px; margin-inline: auto; display: grid; gap: 24px; background: var(--surface); border: 1px solid var(--outline); border-radius: var(--r-card); padding: clamp(22px, 4vw, 40px); box-shadow: var(--shadow); overflow-wrap: anywhere; }
 .privacy-doc .badge { justify-self: start; }
-.privacy-title { font-size: clamp(1.9rem, 5vw, 3.1rem); line-height: 1.06; }
+.privacy-title { font-size: clamp(1.9rem, 5vw, 3.1rem); line-height: 1.06; hyphens: auto; }
 .privacy-section { display: grid; gap: 10px; padding-top: 16px; border-top: 1px solid var(--outline); }
 .privacy-section h2 { font-size: clamp(1.15rem, 2.2vw, 1.4rem); letter-spacing: -.01em; line-height: 1.3; }
 .privacy-section p, .privacy-list li { color: var(--on-surface-variant); line-height: 1.65; }

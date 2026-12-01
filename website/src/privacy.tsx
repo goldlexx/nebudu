@@ -1,4 +1,4 @@
-import { StrictMode, useEffect, useState } from 'react';
+import { StrictMode, useEffect, useLayoutEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrandMark } from './components/BrandMark';
 import {
@@ -6,6 +6,8 @@ import {
   TELEGRAM_SMOKE_BOT,
   type ThemeChoice,
 } from './content/siteContent';
+import type { ThemePreference } from './model/personal';
+import { loadPersonalSnapshot, mutatePersonalSnapshot } from './storage/personalDb';
 import './styles/tokens.css';
 import './styles/global.css';
 
@@ -14,18 +16,52 @@ function getSystemTheme(): ThemeChoice {
 }
 
 function PrivacyPage() {
-  const [theme, setTheme] = useState<ThemeChoice>(getSystemTheme);
+  const [systemTheme, setSystemTheme] = useState(getSystemTheme);
+  const [preference, setPreference] = useState<ThemePreference | null>(null);
+  const [savingTheme, setSavingTheme] = useState(false);
+  const theme = preference === null || preference === 'system' ? systemTheme : preference;
 
   useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-    return () => {
-      delete document.documentElement.dataset.theme;
+    let active = true;
+    const loadTheme = async () => {
+      const result = await loadPersonalSnapshot(undefined, { readOnly: true });
+      if (active) setPreference(result.status === 'ready' ? result.snapshot.settings.theme : 'system');
     };
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) void loadTheme();
+    };
+    const media = window.matchMedia('(prefers-color-scheme: dark)');
+    const onSystemChange = () => setSystemTheme(getSystemTheme());
+    void loadTheme();
+    window.addEventListener('pageshow', onPageShow);
+    media.addEventListener('change', onSystemChange);
+    return () => {
+      active = false;
+      window.removeEventListener('pageshow', onPageShow);
+      media.removeEventListener('change', onSystemChange);
+    };
+  }, []);
+
+  useLayoutEffect(() => {
+    document.documentElement.dataset.theme = theme;
   }, [theme]);
+
+  const toggleTheme = async () => {
+    const nextTheme = theme === 'dark' ? 'light' : 'dark';
+    setSavingTheme(true);
+    await mutatePersonalSnapshot((snapshot) => ({
+      ...snapshot,
+      settings: { ...snapshot.settings, theme: nextTheme },
+    }));
+    setPreference(nextTheme);
+    setSavingTheme(false);
+  };
+
+  if (preference === null) return null;
 
   return (
     <>
-      <header className="site-header">
+      <header className="site-header privacy-header">
         <div className="container header-inner">
           <a href="/" className="logo-link" aria-label="Не буду. — на главную">
             <BrandMark theme={theme} className="logo" />
@@ -36,7 +72,8 @@ function PrivacyPage() {
               className="btn btn-round"
               aria-label="Переключить тему"
               aria-pressed={theme === 'dark'}
-              onClick={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
+              disabled={savingTheme}
+              onClick={toggleTheme}
             >
               <span aria-hidden="true">{theme === 'dark' ? '☀' : '☾'}</span>
             </button>
@@ -55,7 +92,7 @@ function PrivacyPage() {
               <span>ru.nebudu.app · небуду.рф</span>
             </p>
             <h1 id="privacy-title" className="privacy-title">
-              Политика конфиденциальности<i className="stop" aria-hidden="true" />
+              Политика конфиден{'\u00ad'}циальности{'\u2060'}<i className="stop" aria-hidden="true" />
             </h1>
             <p className="lead">
               Редакция от 30 ноября 2026 года. Документ описывает обработку данных в Android-приложении
@@ -104,8 +141,8 @@ function PrivacyPage() {
                   идентификаторов, трекеров и систем аналитики.
                 </li>
                 <li>
-                  Сайт отдаётся как статические файлы, использует политику <code>Referrer-Policy: no-referrer</code>{' '}
-                  и строгий заголовок Content Security Policy без сторонних скриптов и внешних шрифтов.
+                  Сайт отдаётся как статические файлы, использует политику <code>no-referrer</code>{' '}
+                  и обходится без сторонних скриптов и внешних шрифтов.
                 </li>
               </ul>
             </section>
@@ -140,8 +177,8 @@ function PrivacyPage() {
             <section className="privacy-section">
               <h2>5. Резервные копии и удаление данных</h2>
               <p>
-                Вы можете вручную экспортировать личные данные в файл UTF-8 JSON и восстановить их из
-                такого файла в разделе «Настройки». Файл резервной копии не шифруется автоматически и
+                Вы можете вручную экспортировать личные данные в файл UTF-8 JSON. Восстановление из
+                файла доступно в Android-приложении. Файл резервной копии не шифруется автоматически и
                 сохраняется туда, куда вы укажете в системном проводнике — сохранность файла
                 контролируется пользователем самостоятельно.
               </p>

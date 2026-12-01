@@ -176,7 +176,7 @@ export function SosDialog({
     >
       <div className="d-head">
         <h3 id="sosTitle">
-          Один момент за раз<i className="stop" aria-hidden="true" />
+          Один момент за <span>раз<i className="stop" aria-hidden="true" /></span>
         </h3>
         <button
           type="button"

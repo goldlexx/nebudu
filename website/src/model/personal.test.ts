@@ -622,6 +622,24 @@ describe('IndexedDB persistence and recovery', () => {
     });
   });
 
+  it('reads the saved theme without writing achievement updates in read-only mode', async () => {
+    const snapshot = createEmptySnapshot();
+    snapshot.settings.theme = 'dark';
+    snapshot.tracks.smoke.counter.startedAt = '2026-11-18T12:00:00.000Z';
+
+    const fake = createFakeIndexedDb({ [SNAPSHOT_KEY]: snapshot });
+    (globalThis as unknown as Record<string, unknown>).window = { indexedDB: fake.indexedDB };
+
+    const result = await loadPersonalSnapshot(Date.parse('2026-11-28T12:00:00.000Z'), {
+      readOnly: true,
+    });
+    assert.equal(result.status, 'ready');
+    if (result.status !== 'ready') return;
+    assert.equal(result.snapshot.settings.theme, 'dark');
+    assert.deepEqual(fake.stores.get(STORE_NAME)?.get(SNAPSHOT_KEY), snapshot);
+    assert.equal(fake.stores.get(STORE_NAME)?.has(META_KEY), false);
+  });
+
   it('does not overwrite concurrent tab writes during loadPersonalSnapshot achievement sync', async () => {
     const nowMs = Date.parse('2026-11-28T12:00:00.000Z');
     const initial = createEmptySnapshot();

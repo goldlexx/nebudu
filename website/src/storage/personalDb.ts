@@ -95,7 +95,10 @@ function openDatabase(): Promise<IDBDatabase> {
   });
 }
 
-export async function loadPersonalSnapshot(nowMs: number = Date.now()): Promise<StorageLoadResult> {
+export async function loadPersonalSnapshot(
+  nowMs: number = Date.now(),
+  options?: { readOnly: boolean },
+): Promise<StorageLoadResult> {
   let db: IDBDatabase;
   try {
     db = await openDatabase();
@@ -155,6 +158,10 @@ export async function loadPersonalSnapshot(nowMs: number = Date.now()): Promise<
             ? 'Обнаружена неподдерживаемая версия сохранённых данных. Перезапись приостановлена, чтобы не потерять записи.'
             : 'Сохранённые данные повреждены. Перезапись приостановлена, чтобы не потерять записи.',
       };
+    }
+
+    if (options?.readOnly) {
+      return { status: 'ready', snapshot: migrated.snapshot, meta, isEmpty: false };
     }
 
     const synced = syncAllTrackAchievements(migrated.snapshot, nowMs);
