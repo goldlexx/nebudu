@@ -168,7 +168,7 @@ export function SosDialog({
       }}
       onClick={(e) => {
         const dialog = dialogRef.current;
-        if (!dialog) return;
+        if (!dialog || e.target !== dialog) return;
         const rect = dialog.getBoundingClientRect();
         const outside =
           e.clientX < rect.left ||
