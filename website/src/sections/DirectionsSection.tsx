@@ -1,9 +1,8 @@
 import { TelegramIcon } from '../components/TelegramIcon';
-import { AlcoholSafety } from '../components/AlcoholSafety';
 import { ExternalLink } from '../components/ExternalLink';
 import { TELEGRAM_DRINK_BOT, TELEGRAM_SMOKE_BOT } from '../content/siteContent';
 
-export function DirectionsSection() {
+export function DirectionsSection({ onOpenDrinkTelegram }: { onOpenDrinkTelegram: () => void }) {
   return (
     <section className="section" id="directions">
       <div className="container">
@@ -60,14 +59,10 @@ export function DirectionsSection() {
               <li>Ежедневные заметки без упрёков и оценок</li>
               <li>Поддержка в моменты тяги</li>
             </ul>
-            <AlcoholSafety />
             <div className="route-foot">
-              <ExternalLink
-                className="btn btn-green"
-                href={TELEGRAM_DRINK_BOT.url}
-              >
+              <button type="button" className="btn btn-green" aria-haspopup="dialog" onClick={onOpenDrinkTelegram}>
                 <TelegramIcon /> Открыть в Telegram
-              </ExternalLink>
+              </button>
               <span className="note">{TELEGRAM_DRINK_BOT.handle}</span>
             </div>
           </article>

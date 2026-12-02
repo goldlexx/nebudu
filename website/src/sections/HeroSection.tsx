@@ -1,7 +1,6 @@
 import { useState, type ChangeEvent } from 'react';
 import { TelegramIcon } from '../components/TelegramIcon';
 import { TrackSwitch } from '../components/TrackSwitch';
-import { AlcoholSafety } from '../components/AlcoholSafety';
 import { ExternalLink } from '../components/ExternalLink';
 import {
   DEMO_PRESETS,
@@ -21,6 +20,7 @@ interface HeroSectionProps {
   input: DemoInput;
   calc: DemoCalculation;
   onUpdateInput: (patch: Partial<DemoInput>) => void;
+  onOpenDrinkTelegram: () => void;
 }
 
 function DemoNumberField({
@@ -66,9 +66,10 @@ function DemoNumberField({
   );
 }
 
-export function HeroSection({ input, calc, onUpdateInput }: HeroSectionProps) {
+export function HeroSection({ input, calc, onUpdateInput, onOpenDrinkTelegram }: HeroSectionProps) {
   const isSmoke = input.track === 'smoke';
   const bot = isSmoke ? TELEGRAM_SMOKE_BOT : TELEGRAM_DRINK_BOT;
+  const telegramLabel = <><TelegramIcon /><span>{bot.label} в Telegram</span></>;
 
   const handleTrackChange = (track: TrackId) => {
     onUpdateInput({ track });
@@ -95,15 +96,16 @@ export function HeroSection({ input, calc, onUpdateInput }: HeroSectionProps) {
               Поддержка при отказе от сигарет и алкоголя. Следите за прогрессом, отмечайте
               каждый день и пользуйтесь инструментами помощи при тяге.
             </p>
-            {!isSmoke && <AlcoholSafety />}
             <div className="hero-ctas">
-              <ExternalLink
-                className="btn btn-ink hero-telegram"
-                href={bot.url}
-              >
-                <TelegramIcon />
-                <span>{bot.label} в Telegram</span>
-              </ExternalLink>
+              {isSmoke ? (
+                <ExternalLink className="btn btn-ink hero-telegram" href={bot.url}>
+                  {telegramLabel}
+                </ExternalLink>
+              ) : (
+                <button type="button" className="btn btn-ink hero-telegram" aria-haspopup="dialog" onClick={onOpenDrinkTelegram}>
+                  {telegramLabel}
+                </button>
+              )}
               <a className="btn btn-ink" href={WORKSPACE_HREF}>
                 Начать на сайте
               </a>

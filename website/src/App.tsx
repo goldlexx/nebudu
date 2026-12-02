@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import type { ThemeChoice, TrackId } from './content/siteContent';
+import { TELEGRAM_DRINK_BOT, type ThemeChoice, type TrackId } from './content/siteContent';
 import {
   DEFAULT_DEMO_INPUT,
   calculateDemoProgress,
@@ -34,6 +34,8 @@ import {
 } from './storage/personalDb';
 import { createSenderId, subscribeTabSync } from './storage/tabSync';
 import { AndroidSection } from './sections/AndroidSection';
+import { AlcoholSafety } from './components/AlcoholSafety';
+import { ExternalLink } from './components/ExternalLink';
 import { DirectionsSection } from './sections/DirectionsSection';
 import { FaqSection } from './sections/FaqSection';
 import { Footer } from './sections/Footer';
@@ -92,6 +94,8 @@ export function App() {
   const { hash, isWorkspace, tab } = useSiteRoute();
   const previousPageRef = useRef<boolean | null>(null);
   const lastTriggerRef = useRef<HTMLElement | null>(null);
+  const drinkTelegramRef = useRef<HTMLDialogElement>(null);
+  const openDrinkTelegram = () => drinkTelegramRef.current?.showModal();
 
   const senderIdRef = useRef<string>(createSenderId());
   const tabSyncRef = useRef<ReturnType<typeof subscribeTabSync> | null>(null);
@@ -828,9 +832,14 @@ export function App() {
             />
           ) : (
             <>
-              <HeroSection input={demoInput} calc={demoCalc} onUpdateInput={updateDemoInput} />
+              <HeroSection
+                input={demoInput}
+                calc={demoCalc}
+                onUpdateInput={updateDemoInput}
+                onOpenDrinkTelegram={openDrinkTelegram}
+              />
               <ManifestSection />
-              <DirectionsSection />
+              <DirectionsSection onOpenDrinkTelegram={openDrinkTelegram} />
               <SupportSection onOpenSos={handleOpenSos} />
               <RecoverySection
                 track={demoInput.track}
@@ -844,6 +853,31 @@ export function App() {
         <Footer theme={effectiveTheme} isWorkspace={isWorkspace} />
       </div>
       {!isWorkspace && <MobileDock onOpenSos={handleOpenSos} />}
+      {!isWorkspace && (
+        <dialog
+          ref={drinkTelegramRef}
+          className="telegram-dialog"
+          aria-labelledby="telegram-dialog-title"
+          aria-describedby="telegram-dialog-warning"
+        >
+          <div className="d-head">
+            <h3 id="telegram-dialog-title">«НЕ ПЬЮ» в Telegram</h3>
+          </div>
+          <div className="d-body">
+            <AlcoholSafety id="telegram-dialog-warning" />
+            <form method="dialog" className="btns">
+              <button type="submit" className="btn">Отмена</button>
+              <ExternalLink
+                className="btn btn-ink"
+                href={TELEGRAM_DRINK_BOT.url}
+                onClick={() => drinkTelegramRef.current?.close()}
+              >
+                Открыть в Telegram
+              </ExternalLink>
+            </form>
+          </div>
+        </dialog>
+      )}
       <SosDialog
         open={sosOpen}
         onClose={handleCloseSos}
