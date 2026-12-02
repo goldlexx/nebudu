@@ -329,18 +329,12 @@ input[type=range] { width: 100%; accent-color: var(--green); height: 28px; margi
 .faq p a { text-decoration: underline; text-underline-offset: 3px; }
 
 /* ---------- Подвал ---------- */
-.analytics-consent { margin-block: 24px; scroll-margin-top: calc(var(--header-h) + 12px); }
-.analytics-consent h2 { font-size: 1.25rem; }
-.analytics-consent p { max-width: 56ch; }
-.analytics-consent a { color: var(--primary-text); text-decoration: underline; }
-.analytics-consent-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-
 .footer { padding-block: 48px 56px; color: var(--on-surface-variant); font-size: 14px; }
 .footer-inner { display: flex; justify-content: space-between; gap: 32px; flex-wrap: wrap; }
 .footer-inner > div { display: grid; gap: 14px; max-width: 34rem; }
 .footer-links { display: flex; flex-wrap: wrap; gap: 10px 24px; align-content: start; }
 .footer-links a { display: inline-flex; align-items: center; gap: 6px; min-height: 24px; text-decoration: underline; text-underline-offset: 4px; overflow-wrap: anywhere; }
-.footer-workspace { padding-block: 18px max(18px, env(safe-area-inset-bottom, 0px)); font-size: 12px; }
+.footer-workspace { display: flex; flex-wrap: wrap; column-gap: 24px; padding-block: 18px max(18px, env(safe-area-inset-bottom, 0px)); font-size: 12px; }
 .footer-workspace a { display: inline-flex; align-items: center; min-height: 24px; }
 
 /* ---------- Окно помощи ---------- */
@@ -348,11 +342,12 @@ dialog { --dialog-pad: clamp(14px, 4vw, 22px); border: 1px solid var(--outline-s
 dialog[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
 dialog::backdrop { background: rgba(25, 25, 25, .74); }
 .d-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px var(--dialog-pad) 4px; }
-.d-head h3 { font-size: 1.5rem; font-weight: 800; letter-spacing: -.04em; }
+.d-head :is(h2, h3) { font-size: 1.5rem; font-weight: 800; letter-spacing: -.04em; }
 .d-head .btn-round { flex-shrink: 0; }
 .d-head h3 span { white-space: nowrap; }
 .d-body { display: grid; gap: 10px; overflow-y: auto; overscroll-behavior: contain; padding: 6px var(--dialog-pad); scroll-padding-block: 6px; }
-.telegram-dialog .d-body { padding-bottom: var(--dialog-pad); }
+:is(.telegram-dialog, .privacy-dialog) .d-body { padding-bottom: var(--dialog-pad); }
+.privacy-dialog .d-body a { color: var(--primary-text); text-decoration: underline; }
 .noscript-telegram[open] { display: grid; gap: 10px; }
 .noscript-telegram .btn { justify-self: start; }
 .d-body .btns .btn { padding-inline: 14px; }

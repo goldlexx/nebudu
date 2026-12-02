@@ -1,4 +1,5 @@
 import { BrandMark } from '../components/BrandMark';
+import { AnalyticsConsent } from '../components/AnalyticsConsent';
 import { TELEGRAM_SMOKE_BOT, type ThemeChoice } from '../content/siteContent';
 import { ExternalLink } from '../components/ExternalLink';
 
@@ -15,6 +16,7 @@ export function Footer({ theme, isWorkspace }: FooterProps) {
     return (
       <footer className="footer footer-workspace container">
         <a className="privacy-link" href="/privacy/">Политика конфиденциальности</a>
+        <AnalyticsConsent />
       </footer>
     );
   }
@@ -41,6 +43,7 @@ export function Footer({ theme, isWorkspace }: FooterProps) {
           <a href={WORKSPACE_HREF}>Личное пространство</a>
           <a href="#android">Android-приложение</a>
           <a className="privacy-link" href="/privacy/">Политика конфиденциальности</a>
+          <AnalyticsConsent />
         </nav>
       </div>
     </footer>
