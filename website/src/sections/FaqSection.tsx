@@ -1,4 +1,5 @@
 import { ExternalLink } from '../components/ExternalLink';
+import { metrica } from '../metrica';
 import { FAQ_ITEMS, TELEGRAM_SMOKE_BOT } from '../content/siteContent';
 
 export function FaqSection() {
@@ -21,7 +22,9 @@ export function FaqSection() {
 
         <div className="faq">
           {FAQ_ITEMS.map((item) => (
-            <details key={item.question}>
+            <details key={item.question} onToggle={(event) => {
+              if (event.currentTarget.open) metrica?.goal('faq_open');
+            }}>
               <summary>{item.question}</summary>
               {item.telegramLink ? (
                 <p>

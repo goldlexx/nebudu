@@ -1,0 +1,73 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { createMetrica, metricaConsentKey } from '../metrica.ts';
+
+function fixture() {
+  const location = new URL('https://xn--90agb5a6ab.xn--p1ai/');
+  const scripts: Array<{ onload?: () => void; remove(): void }> = [];
+  const commands: unknown[][] = [];
+  const values = new Map<string, string>();
+  const metrica = createMetrica(12345, {
+    location,
+    get localStorage() {
+      return {
+        getItem: (key: string) => values.get(key) ?? null,
+        setItem: (key: string, value: string) => { values.set(key, value); },
+      };
+    },
+    ym: (...args: unknown[]) => { commands.push(args); },
+  }, {
+    createElement: () => ({ remove() {} }) as HTMLScriptElement,
+    head: { append: (script) => { scripts.push(script as typeof scripts[number]); } },
+  });
+  return { metrica, location, scripts, commands, values };
+}
+
+test('requires permission and never inserts two copies of the SDK', () => {
+  const { metrica, scripts, commands } = fixture();
+  metrica.sync();
+  metrica.setConsent('denied');
+  assert.equal(scripts.length, 0);
+  metrica.setConsent('allowed');
+  metrica.sync();
+  assert.equal(scripts.length, 1);
+  assert.deepEqual(commands, []);
+  scripts[0].onload?.();
+  assert.deepEqual(commands[0], [12345, 'init', {
+    defer: true, trackHash: false, trackLinks: false, clickmap: false, webvisor: false,
+    ecommerce: false, accurateTrackBounce: false, sendTitle: false, disableYtm: true,
+  }]);
+  assert.deepEqual(commands[1], [12345, 'hit', 'https://xn--90agb5a6ab.xn--p1ai/', { referer: '' }]);
+  metrica.setConsent('denied');
+  metrica.goal('faq_open');
+  assert.deepEqual(commands.at(-1), [12345, 'destruct']);
+  metrica.setConsent('allowed');
+  assert.equal(scripts.length, 1);
+});
+
+test('keeps late SDK loads, private routes, query strings and arbitrary goals out of analytics', () => {
+  const { metrica, location, scripts, commands, values } = fixture();
+  values.set(metricaConsentKey, 'allowed');
+  location.hash = '#workspace/diary';
+  metrica.sync();
+  assert.equal(scripts.length, 0);
+  location.hash = '';
+  metrica.sync();
+  location.hash = '#workspace/settings';
+  scripts[0].onload?.();
+  assert.deepEqual(commands, []);
+  location.hash = '#direction-drink';
+  metrica.sync();
+  location.hash = '';
+  location.search = '?note=private&track=drink';
+  metrica.sync();
+  assert.deepEqual(commands, []);
+  location.search = '';
+  metrica.sync();
+  metrica.goal('faq_open');
+  metrica.goal('private note');
+  location.hash = '#workspace/diary';
+  metrica.goal('telegram_open');
+  metrica.sync();
+  assert.deepEqual(commands.slice(2), [[12345, 'reachGoal', 'faq_open'], [12345, 'destruct']]);
+});

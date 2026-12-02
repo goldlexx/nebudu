@@ -39,6 +39,7 @@ import { ExternalLink } from './components/ExternalLink';
 import { DirectionsSection } from './sections/DirectionsSection';
 import { FaqSection } from './sections/FaqSection';
 import { Footer } from './sections/Footer';
+import { AnalyticsConsent } from './components/AnalyticsConsent';
 import { Header } from './sections/Header';
 import { SkipLink } from './components/SkipLink';
 import { applyTheme, getSystemTheme } from './theme';
@@ -851,6 +852,7 @@ export function App() {
               />
               <AndroidSection track={demoInput.track} calc={demoCalc} onOpenSos={handleOpenSos} />
               <FaqSection />
+              <AnalyticsConsent />
             </>
           )}
         </main>

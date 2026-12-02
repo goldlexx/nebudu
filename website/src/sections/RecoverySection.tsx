@@ -1,3 +1,4 @@
+import { metrica } from '../metrica';
 import { useState } from 'react';
 import { TrackSwitch } from '../components/TrackSwitch';
 import { ExternalLink } from '../components/ExternalLink';
@@ -56,6 +57,7 @@ function RecoveryTimeline({ track }: { track: TrackId }) {
         aria-controls="recoveryGrid"
         onClick={(event) => {
           setExpanded(!expanded);
+          if (!expanded) metrica?.goal('recovery_expand');
           if (expanded) {
             const button = event.currentTarget;
             requestAnimationFrame(() => button.scrollIntoView({ block: 'nearest', behavior: 'instant' }));

@@ -2,6 +2,7 @@ import { useState, type ChangeEvent } from 'react';
 import { TelegramIcon } from '../components/TelegramIcon';
 import { TrackSwitch } from '../components/TrackSwitch';
 import { ExternalLink } from '../components/ExternalLink';
+import { metrica } from '../metrica';
 import {
   DEMO_PRESETS,
   TELEGRAM_DRINK_BOT,
@@ -106,7 +107,7 @@ export function HeroSection({ input, calc, onUpdateInput, onOpenDrinkTelegram }:
                   {telegramLabel}
                 </button>
               )}
-              <a className="btn btn-ink" href={WORKSPACE_HREF}>
+              <a className="btn btn-ink" href={WORKSPACE_HREF} onClick={() => metrica?.goal('start_on_site')}>
                 Начать на сайте
               </a>
             </div>

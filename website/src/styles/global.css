@@ -329,6 +329,12 @@ input[type=range] { width: 100%; accent-color: var(--green); height: 28px; margi
 .faq p a { text-decoration: underline; text-underline-offset: 3px; }
 
 /* ---------- Подвал ---------- */
+.analytics-consent { margin-block: 24px; scroll-margin-top: calc(var(--header-h) + 12px); }
+.analytics-consent h2 { font-size: 1.25rem; }
+.analytics-consent p { max-width: 56ch; }
+.analytics-consent a { color: var(--primary-text); text-decoration: underline; }
+.analytics-consent-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
 .footer { padding-block: 48px 56px; color: var(--on-surface-variant); font-size: 14px; }
 .footer-inner { display: flex; justify-content: space-between; gap: 32px; flex-wrap: wrap; }
 .footer-inner > div { display: grid; gap: 14px; max-width: 34rem; }
