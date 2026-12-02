@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useState } from 'react';
 import appIconRounded from '../assets/brand/icon-rounded.svg';
 import { type TrackId } from '../content/siteContent';
 import type { DemoCalculation } from '../model/demo';
@@ -14,18 +14,8 @@ const WEEKDAYS_SHORT = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'] 
 export function AndroidSection({ track, calc, onOpenSos }: AndroidSectionProps) {
   const isSmoke = track === 'smoke';
 
-  const weekDays = useMemo(() => {
-    const today = new Date();
-    return Array.from({ length: 7 }, (_, i) => {
-      const dt = new Date(today);
-      dt.setDate(today.getDate() - (6 - i));
-      return {
-        key: `${dt.getFullYear()}-${dt.getMonth()}-${dt.getDate()}`,
-        label: WEEKDAYS_SHORT[dt.getDay()],
-        daysAgo: 6 - i,
-      };
-    });
-  }, []);
+  const [weekday, setWeekday] = useState(0);
+  useEffect(() => setWeekday(new Date().getDay()), []);
 
   return (
     <section className="section" id="android">
@@ -110,10 +100,10 @@ export function AndroidSection({ track, calc, onOpenSos }: AndroidSectionProps) 
                 <span className="s">Не буду.</span>
               </div>
               <div className="w-week" id="widgetWeek" aria-hidden="true">
-                {weekDays.map((day) => (
-                  <div key={day.key} className="w-day">
-                    <div className={day.daysAgo < calc.days ? 'w-dot on' : 'w-dot'} />
-                    <span>{day.label}</span>
+                {WEEKDAYS_SHORT.map((_, index) => (
+                  <div key={index} className="w-day">
+                    <div className={6 - index < calc.days ? 'w-dot on' : 'w-dot'} />
+                    <span>{WEEKDAYS_SHORT[(weekday + index + 1) % 7]}</span>
                   </div>
                 ))}
               </div>

@@ -32,9 +32,7 @@ export function SosDialog({
   // Дыхание 4 с вдох / 6 с выдох
   const [breathPhase, setBreathPhase] = useState<BreathPhase>('idle');
   const breathTimerRef = useRef<number | null>(null);
-  const [reduceMotion, setReduceMotion] = useState<boolean>(() =>
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches,
-  );
+  const [reduceMotion, setReduceMotion] = useState(false);
 
   // 5-минутный таймер отсрочки по конечному timestamp
   const [remainingSec, setRemainingSec] = useState(INITIAL_TIMER_SECONDS);
@@ -84,6 +82,7 @@ export function SosDialog({
   useEffect(() => {
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
     const onChange = () => setReduceMotion(mq.matches);
+    onChange();
     mq.addEventListener('change', onChange);
     return () => mq.removeEventListener('change', onChange);
   }, []);

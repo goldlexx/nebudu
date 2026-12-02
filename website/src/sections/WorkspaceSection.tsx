@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type Dispatch, type KeyboardEvent, type SetStateAction } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type Dispatch, type KeyboardEvent, type SetStateAction } from 'react';
 import { HOME_HREF, WORKSPACE_TABS, workspaceTabHref, type WorkspaceTab } from '../navigation';
 import { PersonalReasons, type PersonalReasonActions } from './PersonalReasons';
 import type { StorageMeta } from '../storage/personalDb';
@@ -182,7 +182,7 @@ function StartDateFields({
   );
 }
 
-export function WorkspaceSection({
+export default function WorkspaceSection({
   activeTab,
   snapshot,
   storageMeta,
@@ -220,6 +220,11 @@ export function WorkspaceSection({
   const todayKey = useMemo(() => toLocalDateKey(new Date(nowMs)), [nowMs]);
   const [selectedDateKey, setSelectedDateKey] = useState<string>(todayKey);
   const tabsRef = useRef<HTMLDivElement>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
+
+  useLayoutEffect(() => {
+    titleRef.current?.focus({ preventScroll: true });
+  }, []);
 
   useEffect(() => {
     const viewport = window.visualViewport;
@@ -764,7 +769,7 @@ export function WorkspaceSection({
       <div className="container">
         <div className="ws-head">
           <a className="note workspace-home" href={HOME_HREF}>← На главную</a>
-          <h1 id="workspaceTitle" tabIndex={-1}>
+          <h1 id="workspaceTitle" tabIndex={-1} ref={titleRef}>
             Личное пространство<i className="stop" aria-hidden="true" />
           </h1>
           <p className="lead">Ваш прогресс и записи остаются в этом браузере.</p>

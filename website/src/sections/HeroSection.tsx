@@ -93,8 +93,8 @@ export function HeroSection({ input, calc, onUpdateInput, onOpenDrinkTelegram }:
 
           <div className="hero-tail">
             <p className="lead">
-              Поддержка при отказе от сигарет и алкоголя. Следите за прогрессом, отмечайте
-              каждый день и пользуйтесь инструментами помощи при тяге.
+              Поддержка при отказе от сигарет и алкоголя. Считайте дни, отмечайте прогресс
+              в дневнике и открывайте помощь при тяге.
             </p>
             <div className="hero-ctas">
               {isSmoke ? (

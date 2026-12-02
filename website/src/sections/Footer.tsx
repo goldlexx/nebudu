@@ -6,7 +6,7 @@ import { TelegramIcon } from '../components/TelegramIcon';
 import { WORKSPACE_HREF } from '../navigation';
 
 interface FooterProps {
-  theme: ThemeChoice;
+  theme?: ThemeChoice;
   isWorkspace: boolean;
 }
 

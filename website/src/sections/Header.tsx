@@ -4,7 +4,7 @@ import type { ThemeChoice } from '../content/siteContent';
 import { HOME_HREF, WORKSPACE_HREF } from '../navigation';
 
 interface HeaderProps {
-  theme: ThemeChoice;
+  theme?: ThemeChoice;
   isWorkspace: boolean;
   onToggleTheme: () => void;
   onOpenSos: (trigger: HTMLElement) => void;

@@ -3,10 +3,15 @@ import logoDark from '../assets/brand/logo-dark.svg';
 import type { ThemeChoice } from '../content/siteContent';
 
 interface BrandMarkProps {
-  theme: ThemeChoice;
+  theme?: ThemeChoice;
   className?: string;
 }
 
 export function BrandMark({ theme, className }: BrandMarkProps) {
-  return <img src={theme === 'dark' ? logoDark : logoLight} alt="Не буду." className={className} />;
+  return (
+    <picture>
+      <source srcSet={logoDark} media={theme === 'dark' ? 'all' : theme === 'light' ? 'not all' : '(prefers-color-scheme: dark)'} />
+      <img src={logoLight} alt="Не буду." className={className} width={300} height={83} />
+    </picture>
+  );
 }

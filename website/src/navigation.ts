@@ -26,7 +26,7 @@ function getHash() {
 }
 
 export function useSiteRoute() {
-  const hash = useSyncExternalStore(subscribe, getHash);
+  const hash = useSyncExternalStore(subscribe, getHash, () => '');
   const isWorkspace = hash === WORKSPACE_HREF || hash.startsWith(`${WORKSPACE_HREF}/`);
   const tab = WORKSPACE_TABS.find(({ id }) => workspaceTabHref(id) === hash)?.id ?? 'counter';
   return { hash, isWorkspace, tab };

@@ -38,7 +38,7 @@ export function DirectionsSection({ onOpenDrinkTelegram }: { onOpenDrinkTelegram
                 className="btn btn-green"
                 href={TELEGRAM_SMOKE_BOT.url}
               >
-                <TelegramIcon /> Открыть в Telegram
+                <TelegramIcon /> НЕ КУРЮ в Telegram
               </ExternalLink>
               <span className="note">{TELEGRAM_SMOKE_BOT.handle}</span>
             </div>
@@ -55,7 +55,7 @@ export function DirectionsSection({ onOpenDrinkTelegram }: { onOpenDrinkTelegram
               </span>
             </div>
             <ul className="lines">
-              <li>Трезвые дни и бережный календарь пути</li>
+              <li>Счётчик дней без алкоголя и календарь прогресса</li>
               <li>Ежедневные заметки без упрёков и оценок</li>
               <li>Поддержка в моменты тяги</li>
             </ul>

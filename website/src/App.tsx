@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { TELEGRAM_DRINK_BOT, type ThemeChoice, type TrackId } from './content/siteContent';
 import {
   DEFAULT_DEMO_INPUT,
@@ -50,19 +50,20 @@ import { SosDialog } from './sections/SosDialog';
 import type { ReasonActionResult, ReasonTarget } from './sections/PersonalReasons';
 import { useSiteRoute } from './navigation';
 import { SupportSection } from './sections/SupportSection';
-import {
-  WorkspaceSection,
-  type JournalDrafts,
-  type JournalMutationResponse,
-  type WorkspaceStorageStatus,
+import type {
+  JournalDrafts,
+  JournalMutationResponse,
+  WorkspaceStorageStatus,
 } from './sections/WorkspaceSection';
 
-function resolveTheme(pref: ThemePreference, systemTheme: ThemeChoice): ThemeChoice {
+const WorkspaceSection = lazy(() => import('./sections/WorkspaceSection'));
+
+function resolveTheme(pref: ThemePreference, systemTheme: ThemeChoice | undefined) {
   return pref === 'system' ? systemTheme : pref;
 }
 
 export function App() {
-  const [systemTheme, setSystemTheme] = useState<ThemeChoice>(getSystemTheme);
+  const [systemTheme, setSystemTheme] = useState<ThemeChoice>();
 
   // Демонстрационное состояние хранится только в памяти и сбрасывается при перезагрузке.
   const [demoInput, setDemoInput] = useState<DemoInput>(DEFAULT_DEMO_INPUT);
@@ -146,12 +147,13 @@ export function App() {
   useEffect(() => {
     const mq = window.matchMedia('(prefers-color-scheme: dark)');
     const onChange = () => setSystemTheme(mq.matches ? 'dark' : 'light');
+    onChange();
     mq.addEventListener('change', onChange);
     return () => mq.removeEventListener('change', onChange);
   }, []);
 
   useLayoutEffect(() => {
-    applyTheme(effectiveTheme);
+    if (effectiveTheme) applyTheme(effectiveTheme);
   }, [effectiveTheme]);
 
   const activeTrack = personalSnapshot.settings.activeTrack;
@@ -235,7 +237,7 @@ export function App() {
     previousPageRef.current = isWorkspace;
     const pageChanged = previousPage !== null && previousPage !== isWorkspace;
 
-    document.title = isWorkspace ? 'Личное пространство — Не буду.' : 'Не буду. — Моя жизнь. Мой выбор.';
+    document.title = isWorkspace ? 'Личное пространство — Не буду.' : 'Счётчик дней без сигарет и алкоголя — Не буду.';
     if (pageChanged) {
       // При навигации через историю кнопка, открывшая диалог, может исчезнуть.
       document.querySelector<HTMLDialogElement>('#sosDialog')?.close();
@@ -329,7 +331,7 @@ export function App() {
   );
 
   const handleToggleTheme = async () => {
-    const nextTheme: ThemeChoice = effectiveTheme === 'dark' ? 'light' : 'dark';
+    const nextTheme: ThemeChoice = (effectiveTheme ?? getSystemTheme()) === 'dark' ? 'light' : 'dark';
     if (storageStatus === 'ready') {
       await commitPersonalMutation((cur) => ({
         ...cur,
@@ -803,33 +805,35 @@ export function App() {
       <div className={isWorkspace ? 'site-scroll workspace-scroll' : 'site-scroll'} id="siteScroll">
         <main id="top" tabIndex={-1}>
           {isWorkspace ? (
-            <WorkspaceSection
-              activeTab={tab}
-              snapshot={personalSnapshot}
-              storageMeta={storageMeta}
-              nowMs={nowMs}
-              resetGeneration={resetGeneration}
-              drafts={journalDrafts}
-              setDrafts={setJournalDrafts}
-              storageStatus={storageStatus}
-              storageError={storageError}
-              saveStatusMessage={saveStatusMessage}
-              hasCorruptBackup={corruptRawData !== undefined}
-              onTrackChange={handlePersonalTrackChange}
-              onStartCounter={handleStartCounter}
-              onUpdateBase={handleUpdateBase}
-              onConfirmStartCorrection={handleConfirmStartCorrection}
-              onConfirmRestart={handleConfirmRestart}
-              onSaveJournalEntry={handleSaveJournalEntry}
-              onDeleteJournalEntry={handleDeleteJournalEntry}
-              onDeleteTrackData={handleDeleteTrackData}
-              onDeleteAllData={handleDeleteAllData}
-              onDownloadCorruptBackup={handleDownloadCorruptBackup}
-              onResetCorruptStorage={handleDeleteAllData}
-              onAddReason={handleAddReason}
-              onUpdateReason={handleUpdateReason}
-              onDeleteReason={handleDeleteReason}
-            />
+            <Suspense fallback={<p className="container" role="status">Загружается личное пространство…</p>}>
+              <WorkspaceSection
+                activeTab={tab}
+                snapshot={personalSnapshot}
+                storageMeta={storageMeta}
+                nowMs={nowMs}
+                resetGeneration={resetGeneration}
+                drafts={journalDrafts}
+                setDrafts={setJournalDrafts}
+                storageStatus={storageStatus}
+                storageError={storageError}
+                saveStatusMessage={saveStatusMessage}
+                hasCorruptBackup={corruptRawData !== undefined}
+                onTrackChange={handlePersonalTrackChange}
+                onStartCounter={handleStartCounter}
+                onUpdateBase={handleUpdateBase}
+                onConfirmStartCorrection={handleConfirmStartCorrection}
+                onConfirmRestart={handleConfirmRestart}
+                onSaveJournalEntry={handleSaveJournalEntry}
+                onDeleteJournalEntry={handleDeleteJournalEntry}
+                onDeleteTrackData={handleDeleteTrackData}
+                onDeleteAllData={handleDeleteAllData}
+                onDownloadCorruptBackup={handleDownloadCorruptBackup}
+                onResetCorruptStorage={handleDeleteAllData}
+                onAddReason={handleAddReason}
+                onUpdateReason={handleUpdateReason}
+                onDeleteReason={handleDeleteReason}
+              />
+            </Suspense>
           ) : (
             <>
               <HeroSection
