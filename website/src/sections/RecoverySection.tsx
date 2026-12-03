@@ -15,7 +15,7 @@ export function RecoverySection({ track, onTrackChange }: RecoverySectionProps) 
       <div className="container">
         <div className="section-head">
           <h2>
-            Восстановление организма<i className="stop" aria-hidden="true" />
+            Восстановление <span className="nowrap">организма<i className="stop" aria-hidden="true" /></span>
           </h2>
         </div>
 

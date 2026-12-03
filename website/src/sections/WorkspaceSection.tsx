@@ -770,7 +770,7 @@ export default function WorkspaceSection({
         <div className="ws-head">
           <a className="note workspace-home" href={HOME_HREF}>← На главную</a>
           <h1 id="workspaceTitle" tabIndex={-1} ref={titleRef}>
-            Личное пространство<i className="stop" aria-hidden="true" />
+            Личное <span className="nowrap">пространство<i className="stop" aria-hidden="true" /></span>
           </h1>
           <p className="lead">Ваш прогресс и записи остаются в этом браузере.</p>
           <TrackSwitch

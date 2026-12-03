@@ -32,7 +32,7 @@ export function AndroidSection({ track, calc, onOpenSos }: AndroidSectionProps) 
             <div>
               <span className="tag">На модерации RuStore</span>
               <h2 className="app-title">
-                Android-приложение и виджеты<i className="stop" aria-hidden="true" />
+                Android-приложение и <span className="nowrap">виджеты<i className="stop" aria-hidden="true" /></span>
               </h2>
             </div>
           </div>

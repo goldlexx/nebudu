@@ -8,7 +8,7 @@ export function FaqSection() {
       <div className="container about">
         <div>
           <h2>
-            О проекте и частые вопросы<i className="stop" aria-hidden="true" />
+            О проекте и частые <span className="nowrap">вопросы<i className="stop" aria-hidden="true" /></span>
           </h2>
           <p className="lead">
             «Не буду.» создан как бесплатный социальный инструмент. Мы не зарабатываем на тревоге,

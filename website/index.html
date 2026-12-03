@@ -42,13 +42,21 @@
     </script>
   </head>
   <body>
+    <svg hidden aria-hidden="true" width="0" height="0">
+      <defs>
+        <path id="telegram-plane" d="M21.8 3.5 2.9 10.8c-.8.3-.8 1.4.1 1.7l4.5 1.4 1.7 5.1c.2.6 1 .7 1.4.3l2.4-2.3 4.6 3.4c.6.4 1.4.1 1.5-.6l3.5-15.3c.2-.6-.3-1.2-.8-1Zm-3.6 4.1-8.1 7.2-.3 2.5-1-3.4 9.1-6.8c.3-.2.6.2.3.5Z" />
+      </defs>
+    </svg>
     <noscript>
       <aside class="container">
         <p>Включите JavaScript, чтобы пользоваться счётчиком и дневником на сайте.</p>
         <details class="tune noscript-telegram">
           <summary>НЕ ПЬЮ в Telegram</summary>
           <p class="note">При физической зависимости резкий отказ от алкоголя может быть опасен. Обсудите безопасный план отказа с врачом.</p>
-          <a class="btn btn-ink" href="https://t.me/happy_without_alcohol_bot" target="_blank" rel="noopener noreferrer">Открыть в Telegram<span class="sr-only"> (открывается в новой вкладке)</span></a>
+          <a class="btn btn-ink" href="https://t.me/happy_without_alcohol_bot" target="_blank" rel="noopener noreferrer">
+            <svg class="telegram-icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#telegram-plane" fill="currentColor" /></svg>
+            НЕ ПЬЮ в Telegram<span class="sr-only"> (открывается в новой вкладке)</span>
+          </a>
         </details>
         <details class="tune">
           <summary>Важная информация</summary>

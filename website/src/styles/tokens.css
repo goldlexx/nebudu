@@ -34,9 +34,9 @@
   --r-card: 28px;
   --r-field: 14px;
   --r-pill: 999px;
-  --gutter: clamp(18px, 4vw, 32px);
+  --gutter: max(clamp(18px, 4vw, 32px), env(safe-area-inset-left), env(safe-area-inset-right));
   --max: 1200px;
-  --header-h: 68px;
+  --header-h: calc(68px + env(safe-area-inset-top));
   --ease: cubic-bezier(.22, 1, .36, 1);
 }
 

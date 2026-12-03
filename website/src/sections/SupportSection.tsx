@@ -15,7 +15,7 @@ export function SupportSection({ onOpenSos }: SupportSectionProps) {
             <h2>
               Тяга сейчас?
               <br />
-              Переждите волну<i className="stop" aria-hidden="true" />
+              Переждите <span className="nowrap">волну<i className="stop" aria-hidden="true" /></span>
             </h2>
             <p>
               Желание часто ослабевает через несколько минут. Не нужно решать всё навсегда —

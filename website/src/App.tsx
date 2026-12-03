@@ -36,6 +36,7 @@ import { createSenderId, subscribeTabSync } from './storage/tabSync';
 import { AndroidSection } from './sections/AndroidSection';
 import { AlcoholSafety } from './components/AlcoholSafety';
 import { ExternalLink } from './components/ExternalLink';
+import { TelegramIcon } from './components/TelegramIcon';
 import { DirectionsSection } from './sections/DirectionsSection';
 import { FaqSection } from './sections/FaqSection';
 import { Footer } from './sections/Footer';
@@ -94,9 +95,11 @@ export function App() {
   const [sosOpen, setSosOpen] = useState(false);
   const { hash, isWorkspace, tab } = useSiteRoute();
   const previousPageRef = useRef<boolean | null>(null);
-  const lastTriggerRef = useRef<HTMLElement | null>(null);
   const drinkTelegramRef = useRef<HTMLDialogElement>(null);
-  const openDrinkTelegram = () => drinkTelegramRef.current?.showModal();
+  const openDrinkTelegram = (trigger: HTMLButtonElement) => {
+    trigger.focus({ preventScroll: true });
+    drinkTelegramRef.current?.showModal();
+  };
 
   const senderIdRef = useRef<string>(createSenderId());
   const tabSyncRef = useRef<ReturnType<typeof subscribeTabSync> | null>(null);
@@ -782,13 +785,12 @@ export function App() {
   };
 
   const handleOpenSos = (trigger: HTMLElement) => {
-    lastTriggerRef.current = trigger;
+    trigger.focus({ preventScroll: true });
     setSosOpen(true);
   };
 
   const handleCloseSos = () => {
     setSosOpen(false);
-    lastTriggerRef.current?.focus();
   };
 
   const sosReasons = personalSnapshot.tracks[activeTrack].reasons;
@@ -876,7 +878,7 @@ export function App() {
                 href={TELEGRAM_DRINK_BOT.url}
                 onClick={() => drinkTelegramRef.current?.close()}
               >
-                Открыть в Telegram
+                <TelegramIcon /> НЕ ПЬЮ в Telegram
               </ExternalLink>
             </form>
           </div>

@@ -21,7 +21,7 @@ interface HeroSectionProps {
   input: DemoInput;
   calc: DemoCalculation;
   onUpdateInput: (patch: Partial<DemoInput>) => void;
-  onOpenDrinkTelegram: () => void;
+  onOpenDrinkTelegram: (trigger: HTMLButtonElement) => void;
 }
 
 function DemoNumberField({
@@ -86,9 +86,9 @@ export function HeroSection({ input, calc, onUpdateInput, onOpenDrinkTelegram }:
               Бесплатный социальный проект
             </span>
             <h1 id="homeTitle" tabIndex={-1} aria-label="Моя жизнь. Мой выбор.">
-              Моя жизнь<i className="stop" aria-hidden="true" />
+              Моя <span className="nowrap">жизнь<i className="stop" aria-hidden="true" /></span>
               <br />
-              Мой выбор<i className="stop" aria-hidden="true" />
+              Мой <span className="nowrap">выбор<i className="stop" aria-hidden="true" /></span>
             </h1>
           </div>
 
@@ -103,7 +103,7 @@ export function HeroSection({ input, calc, onUpdateInput, onOpenDrinkTelegram }:
                   {telegramLabel}
                 </ExternalLink>
               ) : (
-                <button type="button" className="btn btn-ink hero-telegram" aria-haspopup="dialog" onClick={onOpenDrinkTelegram}>
+                <button type="button" className="btn btn-ink hero-telegram" aria-haspopup="dialog" onClick={(event) => onOpenDrinkTelegram(event.currentTarget)}>
                   {telegramLabel}
                 </button>
               )}
@@ -230,7 +230,7 @@ export function HeroSection({ input, calc, onUpdateInput, onOpenDrinkTelegram }:
                 />
               </div>
               {isSmoke ? (
-                <div className="grid2" id="smokeInputs">
+                <div className="grid2" id="smokeInputs" key="smoke">
                   <DemoNumberField
                     id="cigsInput" label="Сигарет в день (пример)"
                     {...DEMO_LIMITS.cigsPerDay} value={input.cigsPerDay}
@@ -247,7 +247,7 @@ export function HeroSection({ input, calc, onUpdateInput, onOpenDrinkTelegram }:
                   </p>
                 </div>
               ) : (
-                <div className="grid2" id="drinkInputs">
+                <div className="grid2" id="drinkInputs" key="drink">
                   <DemoNumberField
                     id="weeklyInput" label="Расход в неделю (пример), ₽"
                     {...DEMO_LIMITS.weeklySpendRub} value={input.weeklySpendRub}
