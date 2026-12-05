@@ -1,3 +1,4 @@
+import { t } from '../i18n/locale.ts';
 interface SupportSectionProps {
   onOpenSos: (trigger: HTMLElement) => void;
 }
@@ -10,34 +11,32 @@ export function SupportSection({ onOpenSos }: SupportSectionProps) {
           <div>
             <span className="badge sos-badge">
               <span className="stop sm" aria-hidden="true" />
-              Всегда под рукой
+              {t('SupportSection.eyebrow')}
             </span>
             <h2>
-              Тяга сейчас?
+              {t('SupportSection.question')}
               <br />
-              Переждите <span className="nowrap">волну<i className="stop" aria-hidden="true" /></span>
+              {t('SupportSection.title')}<span className="nowrap">{t('SupportSection.wave')}<i className="stop" aria-hidden="true" /></span>
             </h2>
             <p>
-              Желание часто ослабевает через несколько минут. Не нужно решать всё навсегда —
-              достаточно сделать спокойную паузу прямо сейчас: подышать, запустить таймер и
-              перечитать свои причины.
+              {t('SupportSection.advice')}
             </p>
             <button
               type="button"
               className="btn btn-green"
               onClick={(e) => onOpenSos(e.currentTarget)}
             >
-              Открыть помощь при тяге
+              {t('SupportSection.open')}
             </button>
           </div>
           <button
             type="button"
             className="sos-dot"
-            aria-label="Тяга сейчас. Пауза на 5 минут"
+            aria-label={t('SupportSection.buttonLabel')}
             onClick={(e) => onOpenSos(e.currentTarget)}
           >
-            <span>Тяга<br />{' '}сейчас</span>{' '}
-            <small>Пауза на 5 минут</small>
+            <span>{t('SupportSection.craving')}<br />{' '}{t('SupportSection.now')}</span>{' '}
+            <small>{t('SupportSection.pause')}</small>
           </button>
         </div>
       </div>

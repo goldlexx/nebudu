@@ -1,3 +1,4 @@
+import { t } from '../i18n/locale.ts';
 import { useState } from 'react';
 import { DEFAULT_REASONS, type TrackId } from '../content/siteContent';
 import { REASON_MAX_LENGTH } from '../model/personal';
@@ -53,10 +54,10 @@ export function PersonalReasons({
     const res = await onAddReason(track, newReason);
     if (res.ok) {
       setNewReason('');
-      setReasonStatus('Причина сохранена для этого направления.');
+      setReasonStatus(t('PersonalReasons.saved'));
     } else {
       setErrorField('add');
-      setReasonError(res.error ?? 'Не удалось сохранить причину.');
+      setReasonError(res.error ?? t('PersonalReasons.saveFailed'));
     }
   };
 
@@ -74,13 +75,13 @@ export function PersonalReasons({
     const res = await onUpdateReason(track, editing, editingText);
     if (res.ok) {
       cancelEdit();
-      setReasonStatus('Причина обновлена.');
+      setReasonStatus(t('PersonalReasons.updated'));
     } else {
       setErrorField('edit');
       setReasonError(
         res.conflict
-          ? 'Данные изменились после начала редактирования. Черновик остался в поле. Скопируйте его и откройте нужную причину заново.'
-          : res.error ?? 'Не удалось обновить причину.',
+          ? t('PersonalReasons.conflict')
+          : res.error ?? t('PersonalReasons.updateFailed'),
       );
     }
   };
@@ -91,9 +92,9 @@ export function PersonalReasons({
     setReasonStatus(null);
     const res = await onDeleteReason(track, { index, reasons, meta: storageMeta });
     if (res.ok) {
-      setReasonStatus('Причина удалена.');
+      setReasonStatus(t('PersonalReasons.deleted'));
     } else {
-      setReasonError(res.error ?? 'Не удалось удалить причину.');
+      setReasonError(res.error ?? t('PersonalReasons.deleteFailed'));
     }
   };
 
@@ -101,7 +102,7 @@ export function PersonalReasons({
     editing.meta.resetEpoch === storageMeta.resetEpoch;
   const editForm = editing && (
     <form className="reason-form" onSubmit={handleSaveEditReason}>
-      <label className="sr-only" htmlFor="editReasonInput">Изменить причину</label>
+      <label className="sr-only" htmlFor="editReasonInput">{t('PersonalReasons.editHeading')}</label>
       <input
         id="editReasonInput"
         type="text"
@@ -122,26 +123,25 @@ export function PersonalReasons({
         }}
       />
       <button type="submit" className="btn btn-green btn-xs" disabled={storageBlocked || !editingText.trim()}>
-        Сохранить
+        {t('PersonalReasons.save')}
       </button>
-      <button type="button" className="btn btn-xs" onClick={cancelEdit}>Отмена</button>
+      <button type="button" className="btn btn-xs" onClick={cancelEdit}>{t('PersonalReasons.cancel')}</button>
     </form>
   );
 
   return (
     <section className="panel">
-      <h2 className="panel-heading">Ваши причины</h2>
+      <h2 className="panel-heading">{t('PersonalReasons.title')}</h2>
 
       {reasons.length === 0 ? (
         <div className="note" id="reasonsEmptyHint">
           <p>
-            Для направления «{track === 'smoke' ? 'НЕ КУРЮ' : 'НЕ ПЬЮ'}» пока нет личных
-            причин. Добавьте свою опору ниже.
+            {t('PersonalReasons.empty', { track: t(track === 'smoke' ? 'siteContent.smoke' : 'siteContent.drink') })}
           </p>
-          <p style={{ marginTop: 4 }}>Примеры: {DEFAULT_REASONS.join(' · ')}</p>
+          <p style={{ marginTop: 4 }}>{t('PersonalReasons.examples')}{DEFAULT_REASONS.join(' · ')}</p>
         </div>
       ) : (
-        <ul className="reasons" id="reasonsList" aria-label="Список ваших причин">
+        <ul className="reasons" id="reasonsList" aria-label={t('PersonalReasons.list')}>
           {reasons.map((reason, index) => (
             <li key={`${index}-${reason}`}>
               {editInline && editing.index === index ? (
@@ -153,7 +153,7 @@ export function PersonalReasons({
                     <button
                       type="button"
                       className="btn btn-xs"
-                      aria-label={`Изменить причину: ${reason}`}
+                      aria-label={t('PersonalReasons.editLabel', { reason })}
                       disabled={storageBlocked}
                       onClick={() => {
                         setEditing({ index, reasons, meta: storageMeta });
@@ -162,16 +162,16 @@ export function PersonalReasons({
                         setReasonStatus(null);
                       }}
                     >
-                      Изменить
+                      {t('PersonalReasons.edit')}
                     </button>
                     <button
                       type="button"
                       className="btn btn-xs"
-                      aria-label={`Удалить причину: ${reason}`}
+                      aria-label={t('PersonalReasons.deleteLabel', { reason })}
                       disabled={storageBlocked}
                       onClick={() => void handleDeleteReasonItem(index)}
                     >
-                      Удалить
+                      {t('PersonalReasons.delete')}
                     </button>
                   </span>
                 </div>
@@ -183,21 +183,21 @@ export function PersonalReasons({
 
       {editing && !editInline && (
         <div>
-          <p className="note">Черновик для причины «{editing.reasons[editing.index]}»</p>
+          <p className="note">{t('PersonalReasons.draft', { reason: editing.reasons[editing.index] })}</p>
           {editForm}
         </div>
       )}
 
       <form className="reason-form" id="reasonForm" onSubmit={handleAddReasonSubmit}>
         <label className="sr-only" htmlFor="reasonInput">
-          Добавить свою причину
+          {t('PersonalReasons.addHeading')}
         </label>
         <input
           id="reasonInput"
           type="text"
           maxLength={REASON_MAX_LENGTH}
           value={newReason}
-          placeholder="Новая причина"
+          placeholder={t('PersonalReasons.newReason')}
           disabled={storageBlocked}
           aria-invalid={reasonError && errorField === 'add' ? true : undefined}
           aria-describedby={reasonError && errorField === 'add' ? 'reasonError' : undefined}
@@ -212,7 +212,7 @@ export function PersonalReasons({
           id="addReasonBtn"
           disabled={storageBlocked || !newReason.trim()}
         >
-          Добавить
+          {t('PersonalReasons.add')}
         </button>
       </form>
 

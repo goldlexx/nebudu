@@ -1,3 +1,4 @@
+import { t } from '../i18n/locale.ts';
 import { TelegramIcon } from '../components/TelegramIcon';
 import { ExternalLink } from '../components/ExternalLink';
 import { TELEGRAM_DRINK_BOT, TELEGRAM_SMOKE_BOT } from '../content/siteContent';
@@ -8,37 +9,36 @@ export function DirectionsSection({ onOpenDrinkTelegram }: { onOpenDrinkTelegram
       <div className="container">
         <div className="section-head">
           <h2>
-            Два <span className="nowrap">направления<i className="stop" aria-hidden="true" /></span>
+            {t('DirectionsSection.title')}<span className="nowrap">{t('DirectionsSection.directions')}<i className="stop" aria-hidden="true" /></span>
             <br />
-            Спокойный <span className="nowrap">ритм<i className="stop" aria-hidden="true" /></span>
+            {t('DirectionsSection.subtitle')}<span className="nowrap">{t('DirectionsSection.rhythm')}<i className="stop" aria-hidden="true" /></span>
           </h2>
           <p>
-            Выберите то, что актуально для вас сейчас. Каждый трекер устроен просто: время,
-            экономия, самочувствие и поддержка в трудную минуту.
+            {t('DirectionsSection.intro')}
           </p>
         </div>
         <div className="routes">
           <article className="route">
             <div className="route-top">
               <h3>
-                Не <span className="nowrap">курю<i className="stop" aria-hidden="true" /></span>
+                {t('DirectionsSection.not')}<span className="nowrap">{t('DirectionsSection.smoke')}<i className="stop" aria-hidden="true" /></span>
               </h3>
               <span className="status live">
                 <span className="sd good" aria-hidden="true" />
-                Работает сейчас
+                {t('DirectionsSection.available')}
               </span>
             </div>
             <ul className="lines">
-              <li>Счётчик дней, экономии и невыкуренных сигарет</li>
-              <li>Ориентиры восстановления организма</li>
-              <li>Быстрая поддержка, когда накрывает тяга</li>
+              <li>{t('DirectionsSection.smokeCounter')}</li>
+              <li>{t('DirectionsSection.smokeRecovery')}</li>
+              <li>{t('DirectionsSection.smokeSupport')}</li>
             </ul>
             <div className="route-foot">
               <ExternalLink
                 className="btn btn-green"
                 href={TELEGRAM_SMOKE_BOT.url}
               >
-                <TelegramIcon /> НЕ КУРЮ в Telegram
+                <TelegramIcon />{t('DirectionsSection.smokeTelegram')}
               </ExternalLink>
               <span className="note">{TELEGRAM_SMOKE_BOT.handle}</span>
             </div>
@@ -47,21 +47,21 @@ export function DirectionsSection({ onOpenDrinkTelegram }: { onOpenDrinkTelegram
           <article className="route" id="direction-drink">
             <div className="route-top">
               <h3>
-                Не <span className="nowrap">пью<i className="stop" aria-hidden="true" /></span>
+                {t('DirectionsSection.not')}<span className="nowrap">{t('DirectionsSection.drink')}<i className="stop" aria-hidden="true" /></span>
               </h3>
               <span className="status live">
                 <span className="sd good" aria-hidden="true" />
-                Работает сейчас
+                {t('DirectionsSection.available')}
               </span>
             </div>
             <ul className="lines">
-              <li>Счётчик дней без алкоголя и календарь прогресса</li>
-              <li>Ежедневные заметки без упрёков и оценок</li>
-              <li>Поддержка в моменты тяги</li>
+              <li>{t('DirectionsSection.drinkCounter')}</li>
+              <li>{t('DirectionsSection.drinkDiary')}</li>
+              <li>{t('DirectionsSection.drinkSupport')}</li>
             </ul>
             <div className="route-foot">
               <button type="button" className="btn btn-green" aria-haspopup="dialog" onClick={(event) => onOpenDrinkTelegram(event.currentTarget)}>
-                <TelegramIcon /> НЕ ПЬЮ в Telegram
+                <TelegramIcon />{t('DirectionsSection.drinkTelegram')}
               </button>
               <span className="note">{TELEGRAM_DRINK_BOT.handle}</span>
             </div>

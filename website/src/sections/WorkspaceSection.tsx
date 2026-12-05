@@ -1,3 +1,5 @@
+import { format } from '../i18n/format';
+import { messageParts, t } from '../i18n/locale.ts';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type Dispatch, type KeyboardEvent, type SetStateAction } from 'react';
 import { HOME_HREF, WORKSPACE_TABS, workspaceTabHref, type WorkspaceTab } from '../navigation';
 import { PersonalReasons, type PersonalReasonActions } from './PersonalReasons';
@@ -91,7 +93,7 @@ interface WorkspaceSectionProps extends PersonalReasonActions {
   onResetCorruptStorage: () => Promise<boolean>;
 }
 
-const WEEKDAYS = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'] as const;
+const WEEKDAYS = [t('WorkspaceSection.mon'), t('WorkspaceSection.tue'), t('WorkspaceSection.wed'), t('WorkspaceSection.thu'), t('WorkspaceSection.fri'), t('WorkspaceSection.sat'), t('WorkspaceSection.sun')] as const;
 
 type CounterActionPanel = 'none' | 'correct' | 'base' | 'restart';
 type DataConfirmPanel = 'none' | 'delete_track' | 'delete_all' | 'reset_corrupt';
@@ -111,13 +113,13 @@ function startDateError(date: string, time: string, error: string): CounterError
 }
 
 const MOOD_LABELS: Record<JournalMood, string> = {
-  good: 'Спокойно',
-  hard: 'Было трудно',
-  slip: 'Срыв — часть пути',
+  good: t('WorkspaceSection.calm'),
+  hard: t('WorkspaceSection.difficult'),
+  slip: t('WorkspaceSection.relapse'),
 };
 
 function formatLocalDateTime(iso: string): string {
-  return new Date(iso).toLocaleString('ru-RU', {
+  return format.date(iso, {
     day: 'numeric',
     month: 'long',
     year: 'numeric',
@@ -127,7 +129,7 @@ function formatLocalDateTime(iso: string): string {
 }
 
 function formatLocalDate(iso: string): string {
-  return new Date(iso).toLocaleDateString('ru-RU', {
+  return format.date(iso, {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
@@ -152,7 +154,7 @@ function StartDateFields({
   return (
     <div className="grid2">
       <label className="field">
-        Дата старта
+        {t('WorkspaceSection.date')}
         <input
           id={`${prefix}StartDate`}
           type="date"
@@ -165,7 +167,7 @@ function StartDateFields({
         />
       </label>
       <label className="field">
-        Время старта
+        {t('WorkspaceSection.time')}
         <input
           id={`${prefix}StartTime`}
           type="time"
@@ -176,7 +178,7 @@ function StartDateFields({
         />
       </label>
       <p className="note pack-size" id={formatId}>
-        {chosen.ok ? `Выбрано: ${formatLocalDateTime(chosen.iso)}` : 'Дата и время указываются по местному времени.'}
+        {chosen.ok ? t('WorkspaceSection.selectedDate', { date: formatLocalDateTime(chosen.iso) }) : t('WorkspaceSection.localTime')}
       </p>
     </div>
   );
@@ -211,6 +213,7 @@ export default function WorkspaceSection({
 }: WorkspaceSectionProps) {
   const track = snapshot.settings.activeTrack;
   const isSmoke = track === 'smoke';
+  const trackLabel = isSmoke ? t('siteContent.smoke') : t('siteContent.drink');
   const trackState = isSmoke ? snapshot.tracks.smoke : snapshot.tracks.drink;
   const progress = useMemo(
     () => computePersonalProgress(track, trackState, nowMs),
@@ -378,7 +381,7 @@ export default function WorkspaceSection({
   }, [cells, selectedDateKey, todayKey]);
 
   const selectedCell = cells.find((c) => c.key === selectedDateKey) ?? cells.find((c) => c.isToday) ?? cells[0];
-  const selectedLabel = selectedCell.date.toLocaleDateString('ru-RU', {
+  const selectedLabel = format.date(selectedCell.date, {
     day: 'numeric',
     month: 'long',
     weekday: 'short',
@@ -433,7 +436,7 @@ export default function WorkspaceSection({
 
     if (storageStatus === 'unavailable' || storageStatus === 'corrupt') {
       setDiaryError(
-        storageError ?? 'Локальное хранилище недоступно — сохранить запись сейчас нельзя.',
+        storageError ?? t('WorkspaceSection.journalUnavailable'),
       );
       return;
     }
@@ -450,7 +453,7 @@ export default function WorkspaceSection({
     try {
       res = await onSaveJournalEntry(track, selectedDateKey, currentMood, currentNote, baseEntry);
     } catch {
-      setDiaryError('Не удалось сохранить запись.');
+      setDiaryError(t('WorkspaceSection.journalSaveFailed'));
       return;
     } finally {
       diarySavePendingRef.current = false;
@@ -471,21 +474,21 @@ export default function WorkspaceSection({
       });
       setDiaryMessage(
         currentMood === 'slip'
-          ? 'Отмечено без осуждения. Счётчик не сброшен автоматически — весь ваш опыт остаётся с вами.'
-          : 'Запись сохранена на этом устройстве.',
+          ? t('WorkspaceSection.relapseSaved')
+          : t('WorkspaceSection.journalSaved'),
       );
     } else if (res.status === 'conflict') {
       setDiaryConflictKey(draftKey);
       setDiaryError(
-        'Эта запись изменилась в другой вкладке. Ваш черновик сохранён — выберите, какую версию оставить.',
+        t('WorkspaceSection.diaryConflict'),
       );
     } else if (res.status === 'reset_conflict') {
       setDiaryConflictKey(null);
       setDiaryError(
-        'Данные были удалены в другой вкладке. Сохранение отклонено, чтобы не восстановить удалённое состояние.',
+        t('WorkspaceSection.diaryStaleSave'),
       );
     } else {
-      setDiaryError(res.error ?? 'Не удалось сохранить запись.');
+      setDiaryError(res.error ?? t('WorkspaceSection.journalSaveFailed'));
     }
   };
 
@@ -500,7 +503,7 @@ export default function WorkspaceSection({
     try {
       res = await onDeleteJournalEntry(track, selectedDateKey, diaryDeleteTarget.entry);
     } catch {
-      setDiaryError('Не удалось удалить запись.');
+      setDiaryError(t('WorkspaceSection.diaryDeleteFailed'));
       return;
     } finally {
       diarySavePendingRef.current = false;
@@ -514,17 +517,17 @@ export default function WorkspaceSection({
         delete next[draftKey];
         return next;
       });
-      setDiaryMessage('Запись за выбранный день удалена.');
+      setDiaryMessage(t('WorkspaceSection.diaryDeleted'));
     } else if (res.status === 'conflict') {
       setDiaryConflictKey(draftKey);
       setDiaryError(
-        'Эта запись уже изменилась в другой вкладке. Проверьте обновлённый вариант и выберите действие.',
+        t('WorkspaceSection.diaryDeleteConflict'),
       );
     } else if (res.status === 'reset_conflict') {
       setDiaryConflictKey(null);
-      setDiaryError('Данные были удалены в другой вкладке.');
+      setDiaryError(t('WorkspaceSection.removedInOtherTab'));
     } else {
-      setDiaryError(res.error ?? 'Не удалось удалить запись.');
+      setDiaryError(res.error ?? t('WorkspaceSection.diaryDeleteFailed'));
     }
   };
 
@@ -536,7 +539,7 @@ export default function WorkspaceSection({
     });
     setDiaryConflictKey(null);
     setDiaryError(null);
-    setDiaryMessage('Принята актуальная версия из другой вкладки.');
+    setDiaryMessage(t('WorkspaceSection.useOtherVersion'));
   };
 
   const handleExportJson = () => {
@@ -556,7 +559,7 @@ export default function WorkspaceSection({
     link.click();
     link.remove();
     URL.revokeObjectURL(url);
-    setDataStatus('Файл экспорта сформирован из сохранённых данных (без черновиков и демо).');
+    setDataStatus(t('WorkspaceSection.exportReady'));
   };
 
   const handleConfirmDeleteTrack = async () => {
@@ -576,7 +579,7 @@ export default function WorkspaceSection({
       setActionPanel('none');
       setDataPanel('none');
       setReasonFormGeneration((generation) => generation + 1);
-      setDataStatus(`Данные направления «${isSmoke ? 'НЕ КУРЮ' : 'НЕ ПЬЮ'}» удалены.`);
+      setDataStatus(t('WorkspaceSection.trackDeleted', { value: isSmoke ? t('siteContent.smoke') : t('siteContent.drink') }));
     }
   };
 
@@ -585,7 +588,7 @@ export default function WorkspaceSection({
     const ok = await onDeleteAllData();
     if (ok) {
       setDataPanel('none');
-      setDataStatus('Все локальные данные и настройки на этом устройстве удалены.');
+      setDataStatus(t('WorkspaceSection.allDeleted'));
     }
   };
 
@@ -595,7 +598,7 @@ export default function WorkspaceSection({
     for (const field of ['cigs', 'pack', 'weekly'] as const) {
       const input = form.elements.namedItem(field);
       if (input instanceof HTMLInputElement && input.validity.badInput) {
-        return invalidBase(field, field === 'cigs' ? 'Введите целое число.' : 'Введите сумму в рублях.');
+        return invalidBase(field, field === 'cigs' ? t('WorkspaceSection.integerRequired') : t('WorkspaceSection.moneyRequired'));
       }
     }
     if (isSmoke) {
@@ -604,14 +607,14 @@ export default function WorkspaceSection({
         DEMO_LIMITS.cigsPerDay.min,
         DEMO_LIMITS.cigsPerDay.max,
       );
-      if (!cigsRes.ok) return invalidBase('cigs', `Сигареты в день: ${cigsRes.error}`);
+      if (!cigsRes.ok) return invalidBase('cigs', t('WorkspaceSection.cigarettesError', { error: cigsRes.error }));
       const packRes = parseOptionalRublesToKopecks(packDraft, DEMO_LIMITS.packPriceRub.max);
-      if (!packRes.ok) return invalidBase('pack', `Стоимость пачки сигарет: ${packRes.error}`);
+      if (!packRes.ok) return invalidBase('pack', t('WorkspaceSection.packError', { error: packRes.error }));
       if ((cigsRes.value === null) !== (packRes.value === null)) {
         return {
           ok: false as const,
           error:
-            'Для расчёта экономии заполните число сигарет и цену пачки или оставьте оба поля пустыми.',
+            t('WorkspaceSection.incompleteExpenses'),
           fields: [cigsRes.value === null ? 'cigs' : 'pack'] satisfies CounterField[],
         };
       }
@@ -626,7 +629,7 @@ export default function WorkspaceSection({
 
     const weeklyRes = parseOptionalRublesToKopecks(weeklyDraft, DEMO_LIMITS.weeklySpendRub.max);
     if (!weeklyRes.ok) {
-      return invalidBase('weekly', `Расход в неделю: ${weeklyRes.error}`);
+      return invalidBase('weekly', t('WorkspaceSection.weeklyError', { error: weeklyRes.error }));
     }
     return {
       ok: true as const,
@@ -640,7 +643,7 @@ export default function WorkspaceSection({
 
     if (storageStatus === 'unavailable' || storageStatus === 'corrupt') {
       setFormError({
-        error: storageError ?? 'Локальное хранилище недоступно — сохранить личный счётчик сейчас нельзя.',
+        error: storageError ?? t('WorkspaceSection.counterUnavailable'),
         fields: [],
       });
       return;
@@ -704,7 +707,7 @@ export default function WorkspaceSection({
     }
     if (parsedDt.iso === progress.startedAt) {
       setCorrectionPreview(null);
-      setActionError({ error: 'Выбранная дата совпадает с текущей датой старта.', fields: ['date', 'time'] });
+      setActionError({ error: t('WorkspaceSection.sameStart'), fields: ['date', 'time'] });
       return;
     }
     setCorrectionPreview(previewStartCorrection(trackState, parsedDt.iso, Date.now()));
@@ -743,7 +746,7 @@ export default function WorkspaceSection({
       return;
     }
     if (progress.startedAt && Date.parse(parsedDt.iso) < Date.parse(progress.startedAt)) {
-      setActionError({ error: 'Дата перезапуска не может быть раньше начала текущей попытки.', fields: ['date', 'time'] });
+      setActionError({ error: t('WorkspaceSection.restartBeforeStart'), fields: ['date', 'time'] });
       return;
     }
     const ok = await onConfirmRestart(track, parsedDt.iso);
@@ -768,20 +771,20 @@ export default function WorkspaceSection({
     <section className="section" id="workspace">
       <div className="container">
         <div className="ws-head">
-          <a className="note workspace-home" href={HOME_HREF}>← На главную</a>
+          <a className="note workspace-home" href={HOME_HREF}>{t('WorkspaceSection.back')}</a>
           <h1 id="workspaceTitle" tabIndex={-1} ref={titleRef}>
-            Личное <span className="nowrap">пространство<i className="stop" aria-hidden="true" /></span>
+            {t('WorkspaceSection.workspaceTitle')}<span className="nowrap">{t('WorkspaceSection.workspaceTitleEnd')}<i className="stop" aria-hidden="true" /></span>
           </h1>
-          <p className="lead">Ваш прогресс и записи остаются в этом браузере.</p>
+          <p className="lead">{t('WorkspaceSection.lead')}</p>
           <TrackSwitch
             track={track}
             onChange={onTrackChange}
-            ariaLabel="Направление личного пространства"
+            ariaLabel={t('WorkspaceSection.direction')}
           />
         </div>
 
         <div className="workspace-tabs-bar" id="workspaceTabs">
-          <div className="tabs" role="tablist" aria-label="Разделы личного пространства" ref={tabsRef}>
+          <div className="tabs" role="tablist" aria-label={t('WorkspaceSection.tabList')} ref={tabsRef}>
             {WORKSPACE_TABS.map(({ id, label }, index) => (
               <button
                 key={id}
@@ -804,7 +807,7 @@ export default function WorkspaceSection({
           <p className="status-err workspace-status" role="alert">
             {storageError}
             {storageStatus === 'corrupt' && activeTab !== 'settings' && (
-              <> <a href={workspaceTabHref('settings')}>Открыть настройки</a></>
+              <> <a href={workspaceTabHref('settings')}>{t('WorkspaceSection.openSettings')}</a></>
             )}
           </p>
         )}
@@ -822,21 +825,21 @@ export default function WorkspaceSection({
           tabIndex={0}
           hidden={activeTab !== 'counter'}
         >
-          <h2 className="panel-heading">Личный счётчик</h2>
+          <h2 className="panel-heading">{t('WorkspaceSection.counterTitle')}</h2>
 
           {storageStatus === 'loading' ? (
-            <p className="note">Загрузка локальных данных…</p>
+            <p className="note">{t('WorkspaceSection.loading')}</p>
           ) : !progress.hasStarted ? (
             <div className="personal-form" id="personalEmptyState">
               <div className="personal-readout">
                 <div className="personal-dot is-empty" aria-hidden="true">
                   <span className="personal-dot-num">0</span>
-                  <span className="personal-dot-word">не начат</span>
+                  <span className="personal-dot-word">{t('WorkspaceSection.notStarted')}</span>
                 </div>
                 <div className="personal-meta">
-                  <p className="personal-elapsed">Отсчёт ещё не начат</p>
+                  <p className="personal-elapsed">{t('WorkspaceSection.badgeNotStarted')}</p>
                   <p className="note">
-                    Укажите дату и время начала отказа. Расходы можно добавить позже.
+                    {t('WorkspaceSection.startInstructions')}
                   </p>
                 </div>
               </div>
@@ -852,7 +855,7 @@ export default function WorkspaceSection({
                 {isSmoke ? (
                   <div className="grid2">
                     <label className="field">
-                      Сигарет в день (необязательно)
+                      {t('WorkspaceSection.optionalCigarettes')}
                       <input
                         id="personalCigsInput"
                         name="cigs"
@@ -861,13 +864,13 @@ export default function WorkspaceSection({
                         min={DEMO_LIMITS.cigsPerDay.min}
                         max={DEMO_LIMITS.cigsPerDay.max}
                         value={cigsDraft}
-                        placeholder="Не задано"
+                        placeholder={t('WorkspaceSection.notSet')}
                         inputMode="numeric"
                         onChange={(e) => { setCigsDraft(e.target.value); setFormError(null); }}
                       />
                     </label>
                     <label className="field">
-                      Стоимость пачки сигарет, ₽
+                      {t('WorkspaceSection.packPrice')}
                       <input
                         id="personalPackInput"
                         name="pack"
@@ -877,17 +880,17 @@ export default function WorkspaceSection({
                         max={DEMO_LIMITS.packPriceRub.max}
                         step="0.01"
                         value={packDraft}
-                        placeholder="Не задано"
+                        placeholder={t('WorkspaceSection.notSet')}
                         inputMode="decimal"
                         onChange={(e) => { setPackDraft(e.target.value); setFormError(null); }}
                       />
                     </label>
-                    <p className="note pack-size" id="personalPackSize">Расчёт на 20 сигарет в пачке. Поле необязательное.</p>
+                    <p className="note pack-size" id="personalPackSize">{t('WorkspaceSection.optionalPackSize')}</p>
                   </div>
                 ) : (
                   <div className="grid2">
                     <label className="field">
-                      Расход в неделю, ₽ (необязательно)
+                      {t('WorkspaceSection.optionalWeekly')}
                       <input
                         id="personalWeeklyInput"
                         name="weekly"
@@ -897,7 +900,7 @@ export default function WorkspaceSection({
                         max={DEMO_LIMITS.weeklySpendRub.max}
                         step="0.01"
                         value={weeklyDraft}
-                        placeholder="Не задано"
+                        placeholder={t('WorkspaceSection.notSet')}
                         inputMode="decimal"
                         onChange={(e) => { setWeeklyDraft(e.target.value); setFormError(null); }}
                       />
@@ -920,7 +923,7 @@ export default function WorkspaceSection({
                     aria-describedby={isSmoke ? undefined : 'personalStartWarning'}
                     disabled={writesDisabled}
                   >
-                    Запустить счётчик
+                    {t('WorkspaceSection.startCounter')}
                   </button>
                 </div>
               </form>
@@ -932,43 +935,42 @@ export default function WorkspaceSection({
                   <div
                     className="personal-dot"
                     role="img"
-                    aria-label={`Личный счётчик: ${progress.elapsed.fullDays} ${progress.daysWord} ${isSmoke ? 'без сигарет' : 'без алкоголя'}`}
+                    aria-label={t('WorkspaceSection.counterLabel', { fullDays: progress.elapsed.fullDays, daysWord: progress.daysWord, value: isSmoke ? t('WorkspaceSection.smokeSubtitle') : t('WorkspaceSection.drinkSubtitle') })}
                   >
                     <span className="personal-dot-num tabular" id="personalDaysValue">
-                      {progress.elapsed.fullDays}
+                      {format.count(progress.elapsed.fullDays)}
                     </span>
                     <span className="personal-dot-word">{progress.daysWord}</span>
                   </div>
 
                   <div className="personal-meta">
                     <p className="personal-elapsed tabular" id="personalElapsedText">
-                      {progress.elapsed.fullDays} {progress.daysWord} · {progress.elapsed.hours} ч{' '}
-                      {progress.elapsed.minutes} мин
+                      {format.elapsed(progress.elapsed.fullDays, progress.daysWord, progress.elapsed.hours, progress.elapsed.minutes)}
                     </p>
                     <p className="note" id="personalStartedAtText">
-                      Старт: {formatLocalDateTime(progress.startedAt!)}
+                      {t('WorkspaceSection.startLabel', { date: formatLocalDateTime(progress.startedAt!) })}
                     </p>
                     <p className="note" id="personalNextMilestoneText">
                       {progress.nextMilestone
-                        ? `До отметки «${progress.nextMilestone.label}» — ${progress.remainingToNextDays} ${pluralizeDays(progress.remainingToNextDays)}`
-                        : 'Год и дальше. Это ваш путь.'}
+                        ? t('WorkspaceSection.nextMilestone', { label: progress.nextMilestone.label, remainingToNextDays: progress.remainingToNextDays, daysWord: pluralizeDays(progress.remainingToNextDays) })
+                        : t('WorkspaceSection.afterYear')}
                     </p>
                   </div>
                 </div>
 
                 <dl className="personal-stats">
                   <div>
-                    <dt>Примерная экономия</dt>
+                    <dt>{t('WorkspaceSection.savings')}</dt>
                     <dd className="tabular" id="personalSavedValue">
                       {progress.savedFormatted ?? '—'}
                     </dd>
                   </div>
                   <div>
-                    <dt>{isSmoke ? 'Не выкурено' : 'Открыто отметок'}</dt>
+                    <dt>{isSmoke ? t('WorkspaceSection.avoided') : t('WorkspaceSection.unlockedMilestones')}</dt>
                     <dd className="tabular" id="personalSecondValue">
                       {isSmoke
                         ? (progress.avoidedFormatted ?? '—')
-                        : `${progress.unlockedCount} из ${MILESTONES.length}`}
+                        : t('WorkspaceSection.countOf', { count: progress.unlockedCount, total: MILESTONES.length })}
                     </dd>
                   </div>
                 </dl>
@@ -976,12 +978,14 @@ export default function WorkspaceSection({
 
               {!progress.hasBase && (
                 <p className="note">
-                  <a href={workspaceTabHref('settings')}>Добавьте расходы в настройках</a>, чтобы увидеть экономию.
+                  {messageParts('WorkspaceSection.addExpensesText', {
+                    link: <a key="settings" href={workspaceTabHref('settings')}>{t('WorkspaceSection.addExpenses')}</a>,
+                  })}
                 </p>
               )}
 
               <a className="btn btn-compact" href={workspaceTabHref('settings')}>
-                Настроить счётчик
+                {t('WorkspaceSection.configureCounter')}
               </a>
             </>
           )}
@@ -1000,11 +1004,11 @@ export default function WorkspaceSection({
               <h2 className="panel-heading" id="selectedDayTitle">{selectedLabel}</h2>
               <p className="note">
                 {savedEntry
-                  ? 'Выберите состояние и при необходимости обновите или удалите запись за этот день.'
-                  : 'Выберите день в календаре, состояние и при желании добавьте короткую заметку.'}
+                  ? t('WorkspaceSection.editDiary')
+                  : t('WorkspaceSection.newDiary')}
               </p>
             </div>
-            <div className="moods" role="group" aria-label="Как прошёл день">
+            <div className="moods" role="group" aria-label={t('WorkspaceSection.moodLabel')}>
               <button
                 type="button"
                 className="mood"
@@ -1013,7 +1017,7 @@ export default function WorkspaceSection({
                 onClick={() => updateDraft('good', currentNote)}
               >
                 <span className="sd good" aria-hidden="true" />
-                Всё спокойно
+                {t('WorkspaceSection.calmChoice')}
               </button>
               <button
                 type="button"
@@ -1023,7 +1027,7 @@ export default function WorkspaceSection({
                 onClick={() => updateDraft('hard', currentNote)}
               >
                 <span className="sd hard" aria-hidden="true" />
-                Было тяжело, но вы справились
+                {t('WorkspaceSection.difficultChoice')}
               </button>
               <button
                 type="button"
@@ -1033,13 +1037,13 @@ export default function WorkspaceSection({
                 onClick={() => updateDraft('slip', currentNote)}
               >
                 <span className="sd slip" aria-hidden="true" />
-                Был срыв
+                {t('WorkspaceSection.relapseChoice')}
               </button>
             </div>
 
             <label className="field">
               <span className="field-meta">
-                <span>Что помогло или что вы заметили</span>
+                <span>{t('WorkspaceSection.noteLabel')}</span>
                 <span className="tabular">
                   {currentNote.length} / {JOURNAL_NOTE_MAX_LENGTH}
                 </span>
@@ -1048,7 +1052,7 @@ export default function WorkspaceSection({
                 id="diaryNote"
                 maxLength={JOURNAL_NOTE_MAX_LENGTH}
                 value={currentNote}
-                placeholder="Например: прогулялись после ужина, выпили воды"
+                placeholder={t('WorkspaceSection.notePlaceholder')}
                 onChange={(e) => updateDraft(currentMood, e.target.value)}
               />
             </label>
@@ -1065,7 +1069,7 @@ export default function WorkspaceSection({
                       disabled={writesDisabled || isDiarySaving || !currentMood}
                       onClick={(e) => handleDiarySubmit(e, true)}
                     >
-                      Сохранить мою версию
+                      {t('WorkspaceSection.keepMine')}
                     </button>
                     <button
                       type="button"
@@ -1073,7 +1077,7 @@ export default function WorkspaceSection({
                       id="conflictUseRemoteBtn"
                       onClick={handleDiscardConflictDraft}
                     >
-                      Оставить версию из другой вкладки
+                      {t('WorkspaceSection.keepOther')}
                     </button>
                   </div>
                 )}
@@ -1087,7 +1091,7 @@ export default function WorkspaceSection({
                 id="saveDiaryBtn"
                 disabled={writesDisabled || isDiarySaving || !currentMood}
               >
-                {savedEntry ? 'Обновить запись' : 'Сохранить запись'}
+                {savedEntry ? t('WorkspaceSection.updateEntry') : t('WorkspaceSection.saveEntry')}
               </button>
               {savedEntry && diaryDeleteTarget?.key !== draftKey && (
                 <button
@@ -1097,20 +1101,20 @@ export default function WorkspaceSection({
                   disabled={writesDisabled || isDiarySaving}
                   onClick={() => setDiaryDeleteTarget({ key: draftKey, entry: savedEntry })}
                 >
-                  Удалить запись
+                  {t('WorkspaceSection.deleteEntry')}
                 </button>
               )}
             </div>
 
             {diaryDeleteTarget?.key === draftKey && (
-              <div className="delete-confirm" role="group" aria-label="Подтверждение удаления записи">
-                <p className="warning">Удалить запись за выбранный день?</p>
+              <div className="delete-confirm" role="group" aria-label={t('WorkspaceSection.confirmDeleteEntryGroup')}>
+                <p className="warning">{t('WorkspaceSection.deleteEntryQuestion')}</p>
                 <div className="btns">
                   <button type="button" className="btn btn-compact" autoFocus onClick={() => setDiaryDeleteTarget(null)}>
-                    Отмена
+                    {t('WorkspaceSection.cancel')}
                   </button>
                   <button type="button" className="btn btn-delete btn-compact" disabled={writesDisabled || isDiarySaving} onClick={handleDiaryDelete}>
-                    Подтвердить удаление записи
+                    {t('WorkspaceSection.confirmDeleteEntry')}
                   </button>
                 </div>
               </div>
@@ -1118,18 +1122,18 @@ export default function WorkspaceSection({
 
             <p className="note" id="diaryStatus" role="status">
               {diaryMessage ??
-                'Если случился срыв — это не обнуляет счётчик автоматически. Перезапуск возможен только по вашему явному подтверждению.'}
+                t('WorkspaceSection.relapseNote')}
             </p>
           </form>
 
           <div className="panel">
             <div className="panel-top">
-              <h2 className="panel-heading">Календарь за 5 недель</h2>
+              <h2 className="panel-heading">{t('WorkspaceSection.calendar')}</h2>
               <span className="tag" id="workspaceTrackTag">
-                {isSmoke ? 'НЕ КУРЮ' : 'НЕ ПЬЮ'}
+                {isSmoke ? t('siteContent.smoke') : t('siteContent.drink')}
               </span>
             </div>
-            <div className="cal" id="calendarGrid" role="group" aria-label="Календарь отметок">
+            <div className="cal" id="calendarGrid" role="group" aria-label={t('WorkspaceSection.calendarGroup')}>
               {WEEKDAYS.map((wd) => (
                 <div key={wd} className="cal-wd">
                   {wd}
@@ -1137,11 +1141,11 @@ export default function WorkspaceSection({
               ))}
               {cells.map((cell) => {
                 const entry = trackState.journal[cell.key];
-                const dateHuman = cell.date.toLocaleDateString('ru-RU', {
+                const dateHuman = format.date(cell.date, {
                   day: 'numeric',
                   month: 'long',
                 });
-                const stateLabel = entry ? MOOD_LABELS[entry.mood] : 'Без записи';
+                const stateLabel = entry ? MOOD_LABELS[entry.mood] : t('WorkspaceSection.noEntry');
                 return (
                   <button
                     key={cell.key}
@@ -1152,7 +1156,7 @@ export default function WorkspaceSection({
                     aria-pressed={selectedDateKey === cell.key}
                     aria-current={cell.isToday ? 'date' : undefined}
                     disabled={cell.isFuture}
-                    aria-label={`${dateHuman}, ${stateLabel}`}
+                    aria-label={t('WorkspaceSection.calendarDateLabel', { date: dateHuman, state: stateLabel })}
                     onClick={() => {
                       setDiaryDeleteTarget(null);
                       setSelectedDateKey(cell.key);
@@ -1160,27 +1164,27 @@ export default function WorkspaceSection({
                       setDiaryMessage(null);
                     }}
                   >
-                    {cell.date.getDate()}
+                    {format.count(cell.date.getDate())}
                   </button>
                 );
               })}
             </div>
-            <div className="legend" aria-label="Обозначения календаря">
+            <div className="legend" aria-label={t('WorkspaceSection.calendarLegend')}>
               <span>
                 <i className="sd good" aria-hidden="true" />
-                Спокойно
+                {t('WorkspaceSection.calm')}
               </span>
               <span>
                 <i className="sd hard" aria-hidden="true" />
-                Было трудно
+                {t('WorkspaceSection.difficult')}
               </span>
               <span>
                 <i className="sd slip" aria-hidden="true" />
-                Срыв — часть пути
+                {t('WorkspaceSection.relapse')}
               </span>
               <span>
                 <i className="sd" aria-hidden="true" />
-                Без записи
+                {t('WorkspaceSection.noEntry')}
               </span>
             </div>
           </div>
@@ -1196,26 +1200,29 @@ export default function WorkspaceSection({
           <div className="panel">
             <div className="panel-top">
               <div>
-                <h2 className="panel-heading">Отметки пути ({isSmoke ? 'НЕ КУРЮ' : 'НЕ ПЬЮ'})</h2>
+                <h2 className="panel-heading">{t('WorkspaceSection.achievementsTitle', { track: trackLabel })}</h2>
                 <p className="note">
                   {progress.hasStarted
-                    ? 'Личные отметки текущей попытки по времени с даты старта.'
-                    : 'Запустите отсчёт во вкладке «Счётчик», чтобы видеть свой прогресс.'}
+                    ? t('WorkspaceSection.achievementsLead')
+                    : t('WorkspaceSection.achievementsEmpty')}
                 </p>
               </div>
               <span className="tag tabular" id="unlockedSummary">
-                Открыто: {progress.unlockedCount} из {progress.milestones.length}
+                {t('WorkspaceSection.unlocked', { count: t('WorkspaceSection.countOf', { count: progress.unlockedCount, total: progress.milestones.length }) })}
               </span>
             </div>
 
             {progress.hasStarted && progress.nextMilestone && (
               <p className="note next-achievement">
-                Следующая цель — <strong>{progress.nextMilestone.label}</strong>
-                {' · ещё '}{progress.remainingToNextDays} {pluralizeDays(progress.remainingToNextDays)}
+                {messageParts('WorkspaceSection.nextGoal', {
+                  milestone: <strong key="milestone">{progress.nextMilestone.label}</strong>,
+                  days: progress.remainingToNextDays,
+                  daysWord: pluralizeDays(progress.remainingToNextDays),
+                })}
               </p>
             )}
 
-            <ol className="path path--achievements" id="achievementsPath" aria-label="Личные отметки пути">
+            <ol className="path path--achievements" id="achievementsPath" aria-label={t('WorkspaceSection.path')}>
               {progress.milestones.map((milestone) => {
                 const itemClass = milestone.reached
                   ? 'reached'
@@ -1228,10 +1235,12 @@ export default function WorkspaceSection({
                     <strong>{milestone.label}</strong>
                     <span className="meta">
                       {milestone.reachedAt ? (
-                        <>Достигнуто <time dateTime={milestone.reachedAt}>{formatLocalDate(milestone.reachedAt)}</time></>
+                        messageParts('WorkspaceSection.achieved', {
+                          date: <time key="date" dateTime={milestone.reachedAt}>{formatLocalDate(milestone.reachedAt)}</time>,
+                        })
                       ) : progress.hasStarted
-                        ? `Ещё ${milestone.remainingDays} ${pluralizeDays(milestone.remainingDays)}`
-                        : `Порог: ${milestone.days} сут.`}
+                        ? t('WorkspaceSection.remainingDays', { remainingDays: milestone.remainingDays, daysWord: pluralizeDays(milestone.remainingDays) })
+                        : t('WorkspaceSection.threshold', { days: milestone.days })}
                     </span>
                   </li>
                 );
@@ -1240,9 +1249,9 @@ export default function WorkspaceSection({
 
             {trackState.previousAttempts.length > 0 && (
               <div className="d-sec" id="previousAttemptsSection">
-                <h3>Предыдущие попытки</h3>
+                <h3>{t('WorkspaceSection.history')}</h3>
                 <p className="note">
-                  Достижения прошлых попыток сохраняются в истории этого направления.
+                  {t('WorkspaceSection.historyDescription')}
                 </p>
                 <ul className="attempts-list">
                   {trackState.previousAttempts.map((attempt) => {
@@ -1251,14 +1260,16 @@ export default function WorkspaceSection({
                       <li key={attempt.id} className="attempt-item">
                         <div className="attempt-head">
                           <span>
-                            {formatLocalDate(attempt.startedAt)} — {formatLocalDate(attempt.endedAt)}
+                            {t('WorkspaceSection.attemptRange', {
+                              started: formatLocalDate(attempt.startedAt), ended: formatLocalDate(attempt.endedAt),
+                            })}
                           </span>
                           <span className="tabular">
-                            {attempt.daysCompleted} {pluralizeDays(attempt.daysCompleted)}
+                            {t('format.days', { days: attempt.daysCompleted, daysWord: pluralizeDays(attempt.daysCompleted) })}
                           </span>
                         </div>
                         <span className="note">
-                          Сохранено отметок: {count} из {MILESTONES.length}
+                          {t('WorkspaceSection.savedMilestones', { count: t('WorkspaceSection.countOf', { count, total: MILESTONES.length }) })}
                         </span>
                       </li>
                     );
@@ -1279,7 +1290,7 @@ export default function WorkspaceSection({
         >
           {progress.hasStarted && (
             <section className="panel">
-              <h2 className="panel-heading">Настройки счётчика</h2>
+              <h2 className="panel-heading">{t('WorkspaceSection.settings')}</h2>
               <div className="btns">
                 <button
                   type="button"
@@ -1288,7 +1299,7 @@ export default function WorkspaceSection({
                   onClick={openCorrectionPanel}
                   disabled={writesDisabled}
                 >
-                  Исправить дату старта
+                  {t('WorkspaceSection.correctDate')}
                 </button>
                 <button
                   type="button"
@@ -1297,7 +1308,7 @@ export default function WorkspaceSection({
                   onClick={openBasePanel}
                   disabled={writesDisabled}
                 >
-                  Параметры расчёта
+                  {t('WorkspaceSection.budget')}
                 </button>
                 <button
                   type="button"
@@ -1306,16 +1317,15 @@ export default function WorkspaceSection({
                   onClick={openRestartPanel}
                   disabled={writesDisabled}
                 >
-                  Начать новую попытку
+                  {t('WorkspaceSection.restart')}
                 </button>
               </div>
 
               {actionPanel === 'correct' && (
                 <form className="personal-subpanel" id="correctStartPanel" noValidate onSubmit={handlePreviewCorrection}>
-                  <h3>Исправление даты старта</h3>
+                  <h3>{t('WorkspaceSection.correctionTitle')}</h3>
                   <p className="note">
-                    Исправление пересчитает показатели и отметки только текущей попытки. История
-                    предыдущих попыток не изменится.
+                    {t('WorkspaceSection.correctionDescription')}
                   </p>
                   <StartDateFields
                     prefix="correct" date={editDate} time={editTime} maxDate={nowParts.dateYmd}
@@ -1328,12 +1338,15 @@ export default function WorkspaceSection({
                   )}
                   {correctionPreview && (
                     <div className="warning" id="correctionPreviewBox">
-                      <strong>Предварительный расчёт:</strong> было {correctionPreview.previousDays}{' '}
-                      {pluralizeDays(correctionPreview.previousDays)} (отметок:{' '}
-                      {correctionPreview.previousUnlockedCount}) → станет{' '}
-                      {correctionPreview.newDays} {pluralizeDays(correctionPreview.newDays)}{' '}
-                      (отметок: {correctionPreview.newUnlockedCount}). История прошлых попыток
-                      сохранится без изменений.
+                      {messageParts('WorkspaceSection.estimateText', {
+                        heading: <strong key="heading">{t('WorkspaceSection.estimate')}</strong>,
+                        previousDays: correctionPreview.previousDays,
+                        previousDaysWord: pluralizeDays(correctionPreview.previousDays),
+                        previousCount: correctionPreview.previousUnlockedCount,
+                        newDays: correctionPreview.newDays,
+                        newDaysWord: pluralizeDays(correctionPreview.newDays),
+                        newCount: correctionPreview.newUnlockedCount,
+                      })}
                     </div>
                   )}
                   <div className="btns">
@@ -1342,7 +1355,7 @@ export default function WorkspaceSection({
                       className="btn btn-compact"
                       id="previewCorrectionBtn"
                     >
-                      Показать пересчёт
+                      {t('WorkspaceSection.calculateCorrection')}
                     </button>
                     {correctionPreview && (
                       <button
@@ -1351,7 +1364,7 @@ export default function WorkspaceSection({
                         id="confirmCorrectionBtn"
                         onClick={handleConfirmCorrection}
                       >
-                        Подтвердить пересчёт
+                        {t('WorkspaceSection.confirmCorrection')}
                       </button>
                     )}
                     <button
@@ -1359,7 +1372,7 @@ export default function WorkspaceSection({
                       className="btn btn-compact"
                       onClick={() => setActionPanel('none')}
                     >
-                      Отмена
+                      {t('WorkspaceSection.cancel')}
                     </button>
                   </div>
                 </form>
@@ -1367,11 +1380,11 @@ export default function WorkspaceSection({
 
               {actionPanel === 'base' && (
                 <form className="personal-subpanel" id="editBasePanel" noValidate onSubmit={handleSaveBase}>
-                  <h3>Параметры расчёта экономии</h3>
+                  <h3>{t('WorkspaceSection.budgetTitle')}</h3>
                   {isSmoke ? (
                     <div className="grid2">
                       <label className="field">
-                        Сигарет в день
+                        {t('WorkspaceSection.cigarettes')}
                         <input
                           id="editCigsInput"
                           name="cigs"
@@ -1380,13 +1393,13 @@ export default function WorkspaceSection({
                           min={DEMO_LIMITS.cigsPerDay.min}
                           max={DEMO_LIMITS.cigsPerDay.max}
                           value={cigsDraft}
-                          placeholder="Не задано"
+                          placeholder={t('WorkspaceSection.notSet')}
                           inputMode="numeric"
                           onChange={(e) => { setCigsDraft(e.target.value); setActionError(null); }}
                         />
                       </label>
                       <label className="field">
-                        Стоимость пачки сигарет, ₽
+                        {t('WorkspaceSection.packPrice')}
                         <input
                           id="editPackInput"
                           name="pack"
@@ -1396,17 +1409,17 @@ export default function WorkspaceSection({
                           max={DEMO_LIMITS.packPriceRub.max}
                           step="0.01"
                           value={packDraft}
-                          placeholder="Не задано"
+                          placeholder={t('WorkspaceSection.notSet')}
                           inputMode="decimal"
                           onChange={(e) => { setPackDraft(e.target.value); setActionError(null); }}
                         />
                       </label>
-                      <p className="note pack-size" id="editPackSize">Расчёт на 20 сигарет в пачке.</p>
+                      <p className="note pack-size" id="editPackSize">{t('WorkspaceSection.packSize')}</p>
                     </div>
                   ) : (
                     <div className="grid2">
                       <label className="field">
-                        Расход в неделю, ₽
+                        {t('WorkspaceSection.weekly')}
                         <input
                           id="editWeeklyInput"
                           name="weekly"
@@ -1416,7 +1429,7 @@ export default function WorkspaceSection({
                           max={DEMO_LIMITS.weeklySpendRub.max}
                           step="0.01"
                           value={weeklyDraft}
-                          placeholder="Не задано"
+                          placeholder={t('WorkspaceSection.notSet')}
                           inputMode="decimal"
                           onChange={(e) => { setWeeklyDraft(e.target.value); setActionError(null); }}
                         />
@@ -1430,14 +1443,14 @@ export default function WorkspaceSection({
                   )}
                   <div className="btns">
                     <button type="submit" className="btn btn-green btn-compact" id="saveBaseBtn">
-                      Сохранить параметры
+                      {t('WorkspaceSection.saveBudget')}
                     </button>
                     <button
                       type="button"
                       className="btn btn-compact"
                       onClick={() => setActionPanel('none')}
                     >
-                      Отмена
+                      {t('WorkspaceSection.cancel')}
                     </button>
                   </div>
                 </form>
@@ -1450,12 +1463,13 @@ export default function WorkspaceSection({
                   noValidate
                   onSubmit={handleConfirmRestartSubmit}
                 >
-                  <h3>Начать новую попытку (подтверждение)</h3>
+                  <h3>{t('WorkspaceSection.confirmRestartTitle')}</h3>
                   <p className="note">
-                    Срыв не обнуляет ваш опыт: текущая попытка ({progress.elapsed.fullDays}{' '}
-                    {progress.daysWord} и {progress.unlockedCount} открытых отметок) будет
-                    сохранена в истории этого направления, а новый отсчёт начнётся с выбранного
-                    момента.
+                    {t('WorkspaceSection.restartDescription', {
+                      days: progress.elapsed.fullDays,
+                      daysWord: progress.daysWord,
+                      count: progress.unlockedCount,
+                    })}
                   </p>
                   <StartDateFields
                     prefix="restart" date={editDate} time={editTime} maxDate={nowParts.dateYmd}
@@ -1475,14 +1489,14 @@ export default function WorkspaceSection({
                       id="confirmRestartBtn"
                       aria-describedby={isSmoke ? undefined : 'restartStartWarning'}
                     >
-                      Подтвердить перезапуск
+                      {t('WorkspaceSection.confirmRestart')}
                     </button>
                     <button
                       type="button"
                       className="btn btn-compact"
                       onClick={() => setActionPanel('none')}
                     >
-                      Отмена
+                      {t('WorkspaceSection.cancel')}
                     </button>
                   </div>
                 </form>
@@ -1502,10 +1516,9 @@ export default function WorkspaceSection({
           <div className="panel" id="dataManagementCard">
             <div className="panel-top">
               <div>
-                <h2 className="panel-heading">Управление локальными данными</h2>
+                <h2 className="panel-heading">{t('WorkspaceSection.localData')}</h2>
                 <p className="note">
-                  Скачивание резервной копии и удаление записей выполняются только по вашему явному
-                  действию. Скачанными файлами и записями в Telegram-ботах вы управляете отдельно.
+                  {t('WorkspaceSection.localDataDescription')}
                 </p>
               </div>
             </div>
@@ -1519,7 +1532,7 @@ export default function WorkspaceSection({
                     id="downloadCorruptBackupBtn"
                     onClick={onDownloadCorruptBackup}
                   >
-                    Скачать исходник JSON
+                    {t('WorkspaceSection.downloadRaw')}
                   </button>
                 )}
                 <button
@@ -1528,15 +1541,14 @@ export default function WorkspaceSection({
                   id="openCorruptResetBtn"
                   onClick={() => setDataPanel('reset_corrupt')}
                 >
-                  Сбросить хранилище
+                  {t('WorkspaceSection.resetStorage')}
                 </button>
               </div>
             )}
             {dataPanel === 'reset_corrupt' && (
               <div style={{ marginTop: 10 }}>
                 <p className="note" style={{ marginBottom: 8 }}>
-                  Сброс удалит нечитаемую запись в этом браузере. Убедитесь, что при необходимости
-                  скачали резервную копию.
+                  {t('WorkspaceSection.resetStorageDescription')}
                 </p>
                 <div className="btns">
                   <button
@@ -1548,14 +1560,14 @@ export default function WorkspaceSection({
                       if (ok) setDataPanel('none');
                     }}
                   >
-                    Подтвердить сброс
+                    {t('WorkspaceSection.confirmReset')}
                   </button>
                   <button
                     type="button"
                     className="btn btn-compact"
                     onClick={() => setDataPanel('none')}
                   >
-                    Отмена
+                    {t('WorkspaceSection.cancel')}
                   </button>
                 </div>
               </div>
@@ -1563,12 +1575,12 @@ export default function WorkspaceSection({
 
             <div className="data-actions-grid">
               <div className="data-action-card">
-                <h3>Экспортировать</h3>
+                <h3>{t('WorkspaceSection.export')}</h3>
                 <p className="note">
-                  {WEB_EXPORT_NOTICE} В файл входят сохранённые данные обоих направлений и настройки.
+                  {t('WorkspaceSection.exportDescription', { notice: WEB_EXPORT_NOTICE })}
                 </p>
                 {storageStatus === 'unavailable' && (
-                  <p className="note">Экспорт недоступен в этом браузере.</p>
+                  <p className="note">{t('WorkspaceSection.exportUnavailable')}</p>
                 )}
                 <button
                   type="button"
@@ -1577,19 +1589,18 @@ export default function WorkspaceSection({
                   onClick={handleExportJson}
                   disabled={writesDisabled}
                 >
-                  Скачать JSON
+                  {t('WorkspaceSection.downloadJson')}
                 </button>
               </div>
 
               <div className="data-action-card">
-                <h3>Удалить данные направления</h3>
+                <h3>{t('WorkspaceSection.deleteTrack')}</h3>
                 <p className="note">
-                  Очистит счётчик, записи дневника, достижения, историю и причины только для «
-                  {isSmoke ? 'НЕ КУРЮ' : 'НЕ ПЬЮ'}».
+                  {t('WorkspaceSection.deleteTrackDescription', { track: trackLabel })}
                 </p>
                 {dataPanel === 'delete_track' ? (
-                  <div className="delete-confirm" id="deleteTrackConfirmPanel" role="group" aria-label="Удаление данных направления">
-                    <p className="warning">Данные выбранного направления будут удалены из этого браузера без возможности восстановления.</p>
+                  <div className="delete-confirm" id="deleteTrackConfirmPanel" role="group" aria-label={t('WorkspaceSection.deleteTrackGroup')}>
+                    <p className="warning">{t('WorkspaceSection.deleteTrackWarning')}</p>
                     <div className="btns">
                       <button
                         type="button"
@@ -1597,7 +1608,7 @@ export default function WorkspaceSection({
                         autoFocus
                         onClick={() => setDataPanel('none')}
                       >
-                        Отмена
+                        {t('WorkspaceSection.cancel')}
                       </button>
                       <button
                         type="button"
@@ -1606,7 +1617,7 @@ export default function WorkspaceSection({
                         onClick={handleConfirmDeleteTrack}
                         disabled={writesDisabled}
                       >
-                        Подтвердить удаление «{isSmoke ? 'НЕ КУРЮ' : 'НЕ ПЬЮ'}»
+                        {t('WorkspaceSection.confirmDeleteTrack', { track: trackLabel })}
                       </button>
                     </div>
                   </div>
@@ -1618,20 +1629,19 @@ export default function WorkspaceSection({
                     onClick={() => setDataPanel('delete_track')}
                     disabled={writesDisabled}
                   >
-                    Удалить «{isSmoke ? 'НЕ КУРЮ' : 'НЕ ПЬЮ'}»
+                    {t('WorkspaceSection.deleteTrackButton', { track: trackLabel })}
                   </button>
                 )}
               </div>
 
               <div className="data-action-card">
-                <h3>Удалить все данные</h3>
+                <h3>{t('WorkspaceSection.deleteAll')}</h3>
                 <p className="note">
-                  Полностью очистит оба направления, настройки и несохранённые черновики на этом
-                  устройстве во всех открытых вкладках.
+                  {t('WorkspaceSection.deleteAllDescription')}
                 </p>
                 {dataPanel === 'delete_all' ? (
-                  <div className="delete-confirm" id="deleteAllConfirmPanel" role="group" aria-label="Удаление всех локальных данных">
-                    <p className="warning">Данные обоих направлений и настройки будут удалены из этого браузера без возможности восстановления.</p>
+                  <div className="delete-confirm" id="deleteAllConfirmPanel" role="group" aria-label={t('WorkspaceSection.deleteAllGroup')}>
+                    <p className="warning">{t('WorkspaceSection.deleteAllWarning')}</p>
                     <div className="btns">
                       <button
                         type="button"
@@ -1639,7 +1649,7 @@ export default function WorkspaceSection({
                         autoFocus
                         onClick={() => setDataPanel('none')}
                       >
-                        Отмена
+                        {t('WorkspaceSection.cancel')}
                       </button>
                       <button
                         type="button"
@@ -1648,7 +1658,7 @@ export default function WorkspaceSection({
                         onClick={handleConfirmDeleteAll}
                         disabled={storageStatus === 'unavailable'}
                       >
-                        Подтвердить полное удаление
+                        {t('WorkspaceSection.confirmDeleteAll')}
                       </button>
                     </div>
                   </div>
@@ -1660,7 +1670,7 @@ export default function WorkspaceSection({
                     onClick={() => setDataPanel('delete_all')}
                     disabled={storageStatus === 'unavailable'}
                   >
-                    Удалить все данные
+                    {t('WorkspaceSection.deleteAll')}
                   </button>
                 )}
               </div>

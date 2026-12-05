@@ -1,3 +1,4 @@
+import { messageParts, t } from '../i18n/locale.ts';
 import { useEffect, useRef, useState } from 'react';
 import { metrica, metricaConsentKey } from '../metrica';
 
@@ -46,26 +47,27 @@ export function AnalyticsConsent() {
           dialogRef.current?.showModal();
         }}
       >
-        Настройки конфиденциальности
+        {t('AnalyticsConsent.title')}
       </a>
       <dialog ref={dialogRef} className="privacy-dialog" aria-labelledby="analytics-title">
         <div className="d-head">
-          <h2 id="analytics-title">Настройки конфиденциальности</h2>
+          <h2 id="analytics-title">{t('AnalyticsConsent.title')}</h2>
         </div>
         <div className="d-body">
           <p className="d-lead">
-            С вашего разрешения Яндекс Метрика помогает нам понять, чем пользуются на публичной части сайта.
-            Вы можете изменить выбор в любое время. <a href="/privacy/#analytics">Условия согласия</a>
+            {messageParts('AnalyticsConsent.description', {
+              terms: <a key="terms" href="/privacy/#analytics">{t('AnalyticsConsent.terms')}</a>,
+            })}
           </p>
-          <p role="status">{consent === 'allowed' ? 'Вы разрешили аналитику.' : 'Аналитика выключена.'}</p>
+          <p role="status">{consent === 'allowed' ? t('AnalyticsConsent.enabled') : t('AnalyticsConsent.disabled')}</p>
           <div className="btns">
-            <button type="button" className="btn" onClick={() => counter && setConsent(counter.setConsent('allowed'))}>Разрешить аналитику</button>
+            <button type="button" className="btn" onClick={() => counter && setConsent(counter.setConsent('allowed'))}>{t('AnalyticsConsent.allow')}</button>
             <button type="button" className="btn" onClick={() => counter && setConsent(counter.setConsent('denied'))}>
-              {consent === 'allowed' ? 'Отозвать согласие' : 'Только необходимые'}
+              {consent === 'allowed' ? t('AnalyticsConsent.withdraw') : t('AnalyticsConsent.necessary')}
             </button>
           </div>
           <form method="dialog">
-            <button type="submit" className="btn" autoFocus>Закрыть</button>
+            <button type="submit" className="btn" autoFocus>{t('AnalyticsConsent.close')}</button>
           </form>
         </div>
       </dialog>

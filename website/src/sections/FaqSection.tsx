@@ -1,3 +1,4 @@
+import { messageParts, t } from '../i18n/locale.ts';
 import { ExternalLink } from '../components/ExternalLink';
 import { metrica } from '../metrica';
 import { FAQ_ITEMS, TELEGRAM_SMOKE_BOT } from '../content/siteContent';
@@ -8,15 +9,13 @@ export function FaqSection() {
       <div className="container about">
         <div>
           <h2>
-            О проекте и частые <span className="nowrap">вопросы<i className="stop" aria-hidden="true" /></span>
+            {t('FaqSection.title')}<span className="nowrap">{t('FaqSection.questions')}<i className="stop" aria-hidden="true" /></span>
           </h2>
           <p className="lead">
-            «Не буду.» создан как бесплатный социальный инструмент. Мы не зарабатываем на тревоге,
-            не показываем рекламу и не продаём данные.
+            {t('FaqSection.intro')}
           </p>
           <p className="note about-note">
-            На сайте нет выдуманных отзывов или искусственной статистики пользователей. Личные
-            данные остаются на вашем устройстве.
+            {t('FaqSection.trust')}
           </p>
         </div>
 
@@ -28,12 +27,11 @@ export function FaqSection() {
               <summary>{item.question}</summary>
               {item.telegramLink ? (
                 <p>
-                  {item.answer} «НЕ КУРЮ» —{' '}
-                  <ExternalLink href={TELEGRAM_SMOKE_BOT.url}>
-                    {TELEGRAM_SMOKE_BOT.handle}
-                  </ExternalLink>
-                  . <a href="#direction-drink">«НЕ ПЬЮ» в Telegram</a>
-                  .
+                  {messageParts('FaqSection.telegramAnswer', {
+                    answer: item.answer,
+                    smoke: <ExternalLink key="smoke" href={TELEGRAM_SMOKE_BOT.url}>{TELEGRAM_SMOKE_BOT.handle}</ExternalLink>,
+                    drink: <a key="drink" href="#direction-drink">{t('FaqSection.drinkTelegram')}</a>,
+                  })}
                 </p>
               ) : (
                 <p>{item.answer}</p>

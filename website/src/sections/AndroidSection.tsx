@@ -1,3 +1,4 @@
+import { t } from '../i18n/locale.ts';
 import { useEffect, useState } from 'react';
 import appIconRounded from '../assets/brand/icon-rounded.svg';
 import { type TrackId } from '../content/siteContent';
@@ -9,7 +10,7 @@ interface AndroidSectionProps {
   onOpenSos: (trigger: HTMLElement) => void;
 }
 
-const WEEKDAYS_SHORT = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'] as const;
+const WEEKDAYS_SHORT = [t('AndroidSection.sun'), t('AndroidSection.mon'), t('AndroidSection.tue'), t('AndroidSection.wed'), t('AndroidSection.thu'), t('AndroidSection.fri'), t('AndroidSection.sat')] as const;
 
 export function AndroidSection({ track, calc, onOpenSos }: AndroidSectionProps) {
   const isSmoke = track === 'smoke';
@@ -24,80 +25,79 @@ export function AndroidSection({ track, calc, onOpenSos }: AndroidSectionProps) 
           <div className="app-head">
             <img
               src={appIconRounded}
-              alt="Иконка приложения Не буду."
+              alt={t('AndroidSection.appIcon')}
               className="app-icon-svg"
               width={64}
               height={64}
             />
             <div>
-              <span className="tag">На модерации RuStore</span>
+              <span className="tag">{t('AndroidSection.moderation')}</span>
               <h2 className="app-title">
-                Android-приложение и <span className="nowrap">виджеты<i className="stop" aria-hidden="true" /></span>
+                {t('AndroidSection.title')}<span className="nowrap">{t('AndroidSection.widgets')}<i className="stop" aria-hidden="true" /></span>
               </h2>
             </div>
           </div>
 
           <p className="lead">
-            Виджеты покажут дни без сигарет или алкоголя, примерную экономию и отметки за неделю.
-            С главного экрана можно будет открыть дыхательное упражнение или запустить пятиминутную паузу.
+            {t('AndroidSection.description')}
           </p>
-          <p className="note android-note">Отправлено на модерацию 1 декабря 2026 года. Дата публикации пока не объявлена.</p>
+          <p className="note android-note">{t('AndroidSection.launchStatus')}</p>
         </div>
 
         <div className="mockup-wrap">
-          <p className="demo-caption">Демонстрация · макет Android-виджетов</p>
+          <p className="demo-caption">{t('AndroidSection.demoLabel')}</p>
           <div
             className="phone"
             id="phoneMockup"
             role="group"
-            aria-label="Демонстрационный макет виджетов на экране Android"
+            aria-label={t('AndroidSection.demoAlt')}
           >
             <div className="phone-status">
-              <span className="tabular">09:41</span>
-              <span id="widgetTrackLabel">{isSmoke ? 'НЕ КУРЮ' : 'НЕ ПЬЮ'}</span>
-              <span>Android</span>
+              <span className="tabular">{t('AndroidSection.clock')}</span>
+              <span id="widgetTrackLabel">{t(isSmoke ? 'siteContent.smoke' : 'siteContent.drink')}</span>
+              <span>{t('Header.android')}</span>
             </div>
 
             <div className="w-row">
               <div className="w w-green">
                 <span className="s" id="wTrackSub">
-                  {isSmoke ? 'Без сигарет' : 'Без алкоголя'}
+                  {isSmoke ? t('AndroidSection.smokeWidget') : t('AndroidSection.drinkWidget')}
                 </span>
                 <span className="v tabular" id="wDays">
-                  {calc.days} дн.
+                  {t('AndroidSection.shortDays', { days: calc.days })}
                 </span>
-                <span className="s">Моя жизнь. Мой выбор.</span>
+                <span className="s">{t('AndroidSection.motto')}</span>
               </div>
               <div className="w">
-                <span className="s">Экономия</span>
+                <span className="s">{t('AndroidSection.savings')}</span>
                 <span className="v tabular" id="wSaved">
                   {calc.savedFormatted}
                 </span>
                 <span className="s" id="wSecond">
-                  {isSmoke ? calc.avoidedFormatted : 'Трезвый ритм'}
+                  {isSmoke ? calc.avoidedFormatted : t('AndroidSection.soberRhythm')}
                 </span>
               </div>
             </div>
 
             <div className="w w-action">
               <div>
-                <div className="w-action-title">Тяга сейчас</div>
-                <div className="s">Пауза и дыхание</div>
+                <div className="w-action-title">{t('AndroidSection.sos')}</div>
+                <div className="s">{t('AndroidSection.breath')}</div>
               </div>
               <button
                 type="button"
                 className="w-btn"
-                aria-label="Пауза"
+                aria-label={t('AndroidSection.pause')}
                 onClick={(e) => onOpenSos(e.currentTarget)}
               >
-                Пауза
+                {t('AndroidSection.pause')}
               </button>
             </div>
 
             <div className="w">
               <div className="w-week-head">
-                <span className="s">Последние 7 дней</span>
-                <span className="s">Не буду.</span>
+                <span className="s">{t('AndroidSection.lastWeek')}</span>
+                <span className="s">{t('AndroidSection.brand')}</span>
               </div>
               <div className="w-week" id="widgetWeek" aria-hidden="true">
                 {WEEKDAYS_SHORT.map((_, index) => (

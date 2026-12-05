@@ -1,3 +1,5 @@
+import { format } from '../i18n/format';
+import { t } from '../i18n/locale.ts';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { workspaceTabHref } from '../navigation';
 import { EMERGENCY_DETAILS, EMERGENCY_HELP } from '../content/siteContent';
@@ -13,13 +15,6 @@ const INHALE_MS = 4000;
 const EXHALE_MS = 6000;
 
 type BreathPhase = 'idle' | 'inhale' | 'exhale' | 'paused';
-
-function formatCountdown(totalSeconds: number): string {
-  const safe = Math.max(0, Math.floor(totalSeconds));
-  const mins = String(Math.floor(safe / 60)).padStart(2, '0');
-  const secs = String(safe % 60).padStart(2, '0');
-  return `${mins}:${secs}`;
-}
 
 export function SosDialog({
   open,
@@ -75,7 +70,7 @@ export function SosDialog({
     if (nextRemaining === 0) {
       timerEndMsRef.current = null;
       setTimerRunning(false);
-      setTimerNote('Пять минут прошли. Как вы себя чувствуете?');
+      setTimerNote(t('SosDialog.timerDone'));
     }
   }, []);
 
@@ -147,7 +142,7 @@ export function SosDialog({
   };
 
   const isBreathing = breathPhase === 'inhale' || breathPhase === 'exhale';
-  const breathLabel = { idle: 'Готовы?', inhale: 'Вдох', exhale: 'Выдох', paused: 'Пауза' }[breathPhase];
+  const breathLabel = { idle: t('SosDialog.ready'), inhale: t('SosDialog.inhale'), exhale: t('SosDialog.exhale'), paused: t('SosDialog.pause') }[breathPhase];
   const breathTransition = reduceMotion
     ? '0s'
     : breathPhase === 'inhale'
@@ -179,13 +174,13 @@ export function SosDialog({
     >
       <div className="d-head">
         <h3 id="sosTitle">
-          Один момент за <span>раз<i className="stop" aria-hidden="true" /></span>
+          {t('SosDialog.title')}<span>{t('SosDialog.titleEnd')}<i className="stop" aria-hidden="true" /></span>
         </h3>
         <button
           type="button"
           className="btn btn-round"
           id="closeSos"
-          aria-label="Закрыть окно"
+          aria-label={t('SosDialog.close')}
           onClick={onClose}
         >
           ×
@@ -193,8 +188,7 @@ export function SosDialog({
       </div>
       <div className="d-body" ref={bodyRef}>
         <p className="d-lead">
-          Мягкий вдох на 4 секунды, спокойный выдох на 6. Дышите без задержек.
-          Если закружится голова, остановитесь.
+          {t('SosDialog.breathing')}
         </p>
 
         <p className="sr-only" id="breathStatus" role="status">
@@ -218,7 +212,7 @@ export function SosDialog({
             onClick={() => scheduleBreathStep('inhale')}
             disabled={isBreathing}
           >
-            Начать дыхание
+            {t('SosDialog.startBreathing')}
           </button>
           <button
             type="button"
@@ -227,14 +221,14 @@ export function SosDialog({
             onClick={() => stopBreath('paused')}
             disabled={!isBreathing}
           >
-            Пауза
+            {t('SosDialog.pause')}
           </button>
         </div>
 
         <div className="d-sec">
-          <div className="note">Таймер отсрочки, 5 минут</div>
-          <div className="timer tabular" role="timer" aria-label="Оставшееся время" id="sosTimer">
-            {formatCountdown(remainingSec)}
+          <div className="note">{t('SosDialog.timer')}</div>
+          <div className="timer tabular" role="timer" aria-label={t('SosDialog.timeLeft')} id="sosTimer">
+            {format.timer(remainingSec)}
           </div>
           <p className={timerNote ? 'status-ok' : 'sr-only'} id="timerNote" role="status">
             {timerNote}
@@ -247,10 +241,10 @@ export function SosDialog({
               onClick={timerRunning ? handlePauseTimer : handleStartTimer}
             >
               {timerRunning
-                ? 'Пауза'
+                ? t('SosDialog.pause')
                 : remainingSec > 0 && remainingSec < INITIAL_TIMER_SECONDS
-                  ? 'Продолжить'
-                  : 'Запустить 5 минут'}
+                  ? t('SosDialog.resume')
+                  : t('SosDialog.startTimer')}
             </button>
             <button
               type="button"
@@ -259,29 +253,29 @@ export function SosDialog({
               onClick={handleResetTimer}
               disabled={!timerRunning && remainingSec === INITIAL_TIMER_SECONDS}
             >
-              Сбросить
+              {t('SosDialog.reset')}
             </button>
           </div>
         </div>
 
         {personalReasons && (
           <div className="d-sec">
-            <h3 className="d-subhead">Ваши причины</h3>
+            <h3 className="d-subhead">{t('SosDialog.reasons')}</h3>
             {personalReasons.length > 0 && (
-              <ul className="reasons" aria-label="Список ваших причин">
+              <ul className="reasons" aria-label={t('SosDialog.reasonList')}>
                 {personalReasons.map((reason, index) => (
                   <li key={`${index}-${reason}`}>{reason}</li>
                 ))}
               </ul>
             )}
             <a className="btn btn-compact" href={workspaceTabHref('settings')} onClick={onClose}>
-              {personalReasons.length ? 'Изменить причины в настройках' : 'Добавить причину в настройках'}
+              {personalReasons.length ? t('SosDialog.editReasons') : t('SosDialog.addReason')}
             </a>
           </div>
         )}
 
         <details className="tune">
-          <summary>Важная информация</summary>
+          <summary>{t('SosDialog.emergency')}</summary>
           <p className="note">{EMERGENCY_DETAILS}</p>
         </details>
       </div>

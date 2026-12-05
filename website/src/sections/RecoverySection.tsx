@@ -1,3 +1,4 @@
+import { t } from '../i18n/locale.ts';
 import { metrica } from '../metrica';
 import { useState } from 'react';
 import { TrackSwitch } from '../components/TrackSwitch';
@@ -15,7 +16,7 @@ export function RecoverySection({ track, onTrackChange }: RecoverySectionProps) 
       <div className="container">
         <div className="section-head">
           <h2>
-            Восстановление <span className="nowrap">организма<i className="stop" aria-hidden="true" /></span>
+            {t('RecoverySection.title')}<span className="nowrap">{t('RecoverySection.body')}<i className="stop" aria-hidden="true" /></span>
           </h2>
         </div>
 
@@ -23,7 +24,7 @@ export function RecoverySection({ track, onTrackChange }: RecoverySectionProps) 
           <TrackSwitch
             track={track}
             onChange={onTrackChange}
-            ariaLabel="Направление восстановления"
+            ariaLabel={t('RecoverySection.direction')}
           />
         </div>
 
@@ -49,7 +50,7 @@ function RecoveryTimeline({ track }: { track: TrackId }) {
         ))}
       </ol>
 
-      <p className="note recovery-note">Ориентиры восстановления. Сроки индивидуальны.</p>
+      <p className="note recovery-note">{t('RecoverySection.caveat')}</p>
       <button
         type="button"
         className="btn btn-compact recovery-toggle"
@@ -64,16 +65,14 @@ function RecoveryTimeline({ track }: { track: TrackId }) {
           }
         }}
       >
-        {expanded ? 'Свернуть' : 'Все этапы восстановления'}
+        {expanded ? t('RecoverySection.collapse') : t('RecoverySection.allStages')}
       </button>
 
       <details className="tune recovery-sources">
-        <summary>Источники</summary>
+        <summary>{t('RecoverySection.sources')}</summary>
         {track === 'drink' && (
           <p className="note">
-            В месячном наблюдательном исследовании не участвовали люди с алкогольной
-            зависимостью или диагностированной болезнью печени. Состояние печени влияет
-            на сроки и степень восстановления.
+            {t('RecoverySection.alcoholStudy')}
           </p>
         )}
         <ul className="sources-list">

@@ -1,3 +1,5 @@
+import { format } from '../i18n/format.ts';
+import { t } from '../i18n/locale.ts';
 import {
   MILESTONES,
   type MilestoneId,
@@ -75,7 +77,7 @@ export interface PersonalProgressView {
   hasStarted: boolean;
   startedAt: string | null;
   elapsed: ElapsedBreakdown;
-  daysWord: 'день' | 'дня' | 'дней';
+  daysWord: string;
   hasBase: boolean;
   savedRub: number | null;
   savedFormatted: string | null;
@@ -167,12 +169,12 @@ export function parseLocalDateTimeToUtcIso(
   timeHm: string,
   nowMs: number,
 ): { ok: true; iso: string } | { ok: false; error: string } {
-  if (!dateYmd.trim()) return { ok: false, error: 'Укажите дату старта.' };
-  if (!timeHm.trim()) return { ok: false, error: 'Укажите время старта.' };
+  if (!dateYmd.trim()) return { ok: false, error: t('personal.dateRequired') };
+  if (!timeHm.trim()) return { ok: false, error: t('personal.timeRequired') };
   const dateMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateYmd.trim());
   const timeMatch = /^(\d{2}):(\d{2})$/.exec(timeHm.trim());
   if (!dateMatch || !timeMatch) {
-    return { ok: false, error: 'Укажите корректные дату и время старта.' };
+    return { ok: false, error: t('personal.invalidStart') };
   }
 
   const year = Number(dateMatch[1]);
@@ -182,10 +184,10 @@ export function parseLocalDateTimeToUtcIso(
   const minute = Number(timeMatch[2]);
 
   if (year < MIN_VALID_YEAR) {
-    return { ok: false, error: 'Проверьте год начала — дата слишком ранняя.' };
+    return { ok: false, error: t('personal.yearTooEarly') };
   }
   if (month < 1 || month > 12 || day < 1 || day > 31 || hour > 23 || minute > 59) {
-    return { ok: false, error: 'Укажите существующую дату и время.' };
+    return { ok: false, error: t('personal.invalidDate') };
   }
 
   const localDate = new Date(year, month - 1, day, hour, minute, 0, 0);
@@ -196,12 +198,12 @@ export function parseLocalDateTimeToUtcIso(
     localDate.getHours() !== hour ||
     localDate.getMinutes() !== minute
   ) {
-    return { ok: false, error: 'Такой даты или времени не существует в календаре.' };
+    return { ok: false, error: t('personal.nonexistentDate') };
   }
 
   const ts = localDate.getTime();
   if (!Number.isFinite(ts) || ts > nowMs) {
-    return { ok: false, error: 'Дата и время старта не могут быть в будущем.' };
+    return { ok: false, error: t('personal.futureStart') };
   }
 
   return { ok: true, iso: localDate.toISOString() };
@@ -245,11 +247,11 @@ export function parseOptionalInt(
   const trimmed = raw.trim();
   if (trimmed === '') return { ok: true, value: null };
   if (!/^\d+$/.test(trimmed)) {
-    return { ok: false, error: `Введите целое число от ${min} до ${max}.` };
+    return { ok: false, error: t('personal.integerInput', { min, max }) };
   }
   const num = Number(trimmed);
   if (!Number.isSafeInteger(num) || num < min || num > max) {
-    return { ok: false, error: `Допустимый диапазон: от ${min} до ${max}.` };
+    return { ok: false, error: t('personal.range', { min, max }) };
   }
   return { ok: true, value: num };
 }
@@ -261,11 +263,11 @@ export function parseOptionalRublesToKopecks(
   const trimmed = raw.trim().replace(',', '.');
   if (trimmed === '') return { ok: true, value: null };
   if (!/^\d+(\.\d{1,2})?$/.test(trimmed)) {
-    return { ok: false, error: `Введите сумму в рублях (от 0 до ${maxRubles}).` };
+    return { ok: false, error: t('personal.moneyInput', { maxRubles }) };
   }
   const rubles = Number(trimmed);
   if (!Number.isFinite(rubles) || rubles < 0 || rubles > maxRubles) {
-    return { ok: false, error: `Сумма должна быть от 0 до ${maxRubles} ₽.` };
+    return { ok: false, error: t('personal.moneyRange', { maxRubles }) };
   }
   return { ok: true, value: Math.round(rubles * 100) };
 }
@@ -276,15 +278,7 @@ export function kopecksToInputRubles(kopecks: number | null): string {
   return Number.isInteger(rubles) ? String(rubles) : rubles.toFixed(2);
 }
 
-export function formatPersonalRubles(rubles: number): string {
-  const safe = Number.isFinite(rubles) ? Math.max(0, Math.round(rubles)) : 0;
-  return `${safe.toLocaleString('ru-RU')} ₽`;
-}
 
-export function formatPersonalPieces(count: number): string {
-  const safe = Number.isFinite(count) ? Math.max(0, Math.round(count)) : 0;
-  return `${safe.toLocaleString('ru-RU')} шт.`;
-}
 
 function buildRecalculatedAchievements(
   existing: AchievementsMap,
@@ -413,9 +407,9 @@ export function computePersonalProgress(
     daysWord: pluralizeDays(fullDays),
     hasBase,
     savedRub,
-    savedFormatted: savedRub !== null ? formatPersonalRubles(savedRub) : null,
+    savedFormatted: savedRub !== null ? format.money(savedRub) : null,
     avoidedCount,
-    avoidedFormatted: avoidedCount !== null ? formatPersonalPieces(avoidedCount) : null,
+    avoidedFormatted: avoidedCount !== null ? format.pieces(avoidedCount) : null,
     nextMilestone,
     remainingToNextDays,
     ringRatio,
@@ -455,7 +449,7 @@ export function applyStartCorrection<T extends SmokeTrackStateV1 | DrinkTrackSta
 ): T {
   const startMs = Date.parse(newStartedAtIso);
   if (!Number.isFinite(startMs) || startMs > nowMs) {
-    throw new Error('Дата старта не может быть в будущем.');
+    throw new Error(t('personal.futureCorrection'));
   }
   const preview = previewStartCorrection(trackState, newStartedAtIso, nowMs);
   return {
@@ -495,7 +489,7 @@ export function restartTrackCounter<T extends SmokeTrackStateV1 | DrinkTrackStat
 ): T {
   const restartMs = Date.parse(restartAtIso);
   if (!Number.isFinite(restartMs) || restartMs > nowMs) {
-    throw new Error('Дата перезапуска не может быть в будущем.');
+    throw new Error(t('personal.futureRestart'));
   }
 
   const prevStartedAt = trackState.counter.startedAt;
@@ -504,7 +498,7 @@ export function restartTrackCounter<T extends SmokeTrackStateV1 | DrinkTrackStat
   if (prevStartedAt !== null) {
     const prevStartMs = Date.parse(prevStartedAt);
     if (Number.isFinite(prevStartMs) && restartMs < prevStartMs) {
-      throw new Error('Дата перезапуска не может быть раньше начала текущей попытки.');
+      throw new Error(t('personal.restartBeforeStart'));
     }
     const completed = computeElapsed(prevStartedAt, restartMs).fullDays;
     const archived: AttemptRecord = {
@@ -775,17 +769,17 @@ export function upsertJournalEntry<T extends SmokeTrackStateV1 | DrinkTrackState
   nowMs: number,
 ): T {
   if (!isValidLocalDateKey(dateKey)) {
-    throw new Error('Некорректный формат даты записи.');
+    throw new Error(t('personal.invalidJournalDate'));
   }
   if (isFutureLocalDateKey(dateKey, nowMs)) {
-    throw new Error('Нельзя добавить или изменить запись на будущую дату.');
+    throw new Error(t('personal.futureJournalDate'));
   }
   if (mood !== 'good' && mood !== 'hard' && mood !== 'slip') {
-    throw new Error('Выберите корректное состояние дня.');
+    throw new Error(t('personal.invalidMood'));
   }
   const normalizedNote = rawNote.trim();
   if (normalizedNote.length > JOURNAL_NOTE_MAX_LENGTH) {
-    throw new Error(`Заметка не должна превышать ${JOURNAL_NOTE_MAX_LENGTH} символов.`);
+    throw new Error(t('personal.noteTooLong', { JOURNAL_NOTE_MAX_LENGTH }));
   }
 
   // Запись срыва меняет только дневник и не сбрасывает счётчик автоматически.
@@ -840,10 +834,10 @@ export function areReasonsEqual(a: readonly string[], b: readonly string[]): boo
 export function normalizeReasonText(rawText: string): string {
   const trimmed = rawText.trim();
   if (!trimmed) {
-    throw new Error('Введите текст причины.');
+    throw new Error(t('personal.emptyReason'));
   }
   if (trimmed.length > REASON_MAX_LENGTH) {
-    throw new Error(`Причина не должна превышать ${REASON_MAX_LENGTH} символов.`);
+    throw new Error(t('personal.reasonTooLong', { REASON_MAX_LENGTH }));
   }
   return trimmed;
 }
@@ -854,7 +848,7 @@ export function addPersonalReason<T extends SmokeTrackStateV1 | DrinkTrackStateV
 ): T {
   const normalized = normalizeReasonText(rawText);
   if (trackState.reasons.includes(normalized)) {
-    throw new Error('Такая причина уже есть в списке этого направления.');
+    throw new Error(t('personal.duplicateReason'));
   }
   return {
     ...trackState,
@@ -868,12 +862,12 @@ export function updatePersonalReason<T extends SmokeTrackStateV1 | DrinkTrackSta
   rawText: string,
 ): T {
   if (!Number.isInteger(index) || index < 0 || index >= trackState.reasons.length) {
-    throw new Error('Выбранная причина не найдена.');
+    throw new Error(t('personal.reasonNotFound'));
   }
   const normalized = normalizeReasonText(rawText);
   const duplicateIndex = trackState.reasons.indexOf(normalized);
   if (duplicateIndex !== -1 && duplicateIndex !== index) {
-    throw new Error('Такая причина уже есть в списке этого направления.');
+    throw new Error(t('personal.duplicateReason'));
   }
   const nextReasons = [...trackState.reasons];
   nextReasons[index] = normalized;
@@ -888,7 +882,7 @@ export function deletePersonalReason<T extends SmokeTrackStateV1 | DrinkTrackSta
   index: number,
 ): T {
   if (!Number.isInteger(index) || index < 0 || index >= trackState.reasons.length) {
-    throw new Error('Выбранная причина не найдена.');
+    throw new Error(t('personal.reasonNotFound'));
   }
   return {
     ...trackState,

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru">
+<html lang="{{language}}">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -8,7 +8,7 @@
     <meta name="theme-color" content="#191919" media="(prefers-color-scheme: dark)" />
     <meta name="referrer" content="no-referrer" />
     <meta name="robots" content="noindex" />
-    <title>Страница не найдена — Не буду.</title>
+    <title>{{static.notFoundTitle}}</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="stylesheet" href="/src/styles/tokens.css" />
     <link rel="stylesheet" href="/src/styles/global.css" />
@@ -17,10 +17,10 @@
     <main class="container fallback-content">
       <picture class="static-brand">
         <source srcset="/src/assets/brand/logo-dark.svg" media="(prefers-color-scheme: dark)" />
-        <img src="/src/assets/brand/logo-light.svg" alt="Не буду." />
+        <img src="/src/assets/brand/logo-light.svg" alt="{{BrandMark.name}}" />
       </picture>
-      <h1>Страница не <span class="nowrap">найдена<i class="stop" aria-hidden="true"></i></span></h1>
-      <a class="btn btn-ink" href="/">На главную</a>
+      <h1>{{static.notFoundHeading}}<span class="nowrap">{{static.notFoundHeadingEnd}}<i class="stop" aria-hidden="true"></i></span></h1>
+      <a class="btn btn-ink" href="/">{{static.home}}</a>
     </main>
   </body>
 </html>

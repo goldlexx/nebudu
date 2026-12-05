@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru">
+<html lang="{{language}}">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -7,214 +7,53 @@
     <meta name="theme-color" content="#F7F5F4" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#191919" media="(prefers-color-scheme: dark)" />
     <meta name="referrer" content="no-referrer" />
-    <title>Политика конфиденциальности — Не буду.</title>
-    <meta name="description" content="Как сайт и Android-приложение «Не буду.» хранят данные на устройстве. Узнайте, что сохраняется, какие разрешения нужны и как выгрузить или удалить записи." />
+    <title>{{static.privacyTitle}}</title>
+    <meta name="description" content="{{static.privacyDescription}}" />
     <link rel="canonical" href="https://xn--90agb5a6ab.xn--p1ai/privacy/" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="icon" type="image/png" href="/favicon.png" />
     <link rel="stylesheet" href="/src/styles/tokens.css" />
     <link rel="stylesheet" href="/src/styles/global.css" />
     <meta property="og:type" content="website" />
-    <meta property="og:locale" content="ru_RU" />
-    <meta property="og:site_name" content="Не буду." />
-    <meta property="og:title" content="Политика конфиденциальности — Не буду." />
-    <meta property="og:description" content="Как сайт и Android-приложение «Не буду.» хранят данные на устройстве. Узнайте, что сохраняется, какие разрешения нужны и как выгрузить или удалить записи." />
+    <meta property="og:locale" content="{{socialLocale}}" />
+    <meta property="og:site_name" content="{{BrandMark.name}}" />
+    <meta property="og:title" content="{{static.privacyTitle}}" />
+    <meta property="og:description" content="{{static.privacyDescription}}" />
     <meta property="og:url" content="https://xn--90agb5a6ab.xn--p1ai/privacy/" />
     <meta property="og:image" content="https://xn--90agb5a6ab.xn--p1ai/og-card.png" />
     <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Не буду. Счётчик дней без сигарет и алкоголя" />
+    <meta property="og:image:alt" content="{{static.socialImageAlt}}" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Политика конфиденциальности — Не буду." />
-    <meta name="twitter:description" content="Как сайт и Android-приложение «Не буду.» хранят данные на устройстве. Узнайте, что сохраняется, какие разрешения нужны и как выгрузить или удалить записи." />
+    <meta name="twitter:title" content="{{static.privacyTitle}}" />
+    <meta name="twitter:description" content="{{static.privacyDescription}}" />
     <meta name="twitter:image" content="https://xn--90agb5a6ab.xn--p1ai/og-card.png" />
-    <meta name="twitter:image:alt" content="Не буду. Счётчик дней без сигарет и алкоголя" />
+    <meta name="twitter:image:alt" content="{{static.socialImageAlt}}" />
   </head>
   <body>
-    <a class="skip-link btn btn-ink" href="#privacy-main">К содержанию</a>
+    <a class="skip-link btn btn-ink" href="#privacy-main">{{SkipLink.skip}}</a>
     <header class="site-header privacy-header">
       <div class="container header-inner">
-        <a href="/" class="logo-link" aria-label="Не буду. — на главную">
+        <a href="/" class="logo-link" aria-label="{{Header.home}}">
           <picture>
             <source srcset="/src/assets/brand/logo-dark.svg" media="(prefers-color-scheme: dark)" />
-            <img src="/src/assets/brand/logo-light.svg" alt="Не буду." class="logo" width="300" height="83" />
+            <img src="/src/assets/brand/logo-light.svg" alt="{{BrandMark.name}}" class="logo" width="300" height="83" />
           </picture>
         </a>
         <div class="header-actions">
-          <button type="button" class="btn btn-round" id="themeToggle" aria-label="Переключить тему" aria-pressed="false" disabled>
+          <button type="button" class="btn btn-round" id="themeToggle" aria-label="{{Header.theme}}" aria-pressed="false" disabled>
             <span aria-hidden="true">☾</span>
           </button>
-          <a href="/" class="btn btn-compact">На главную</a>
+          <a href="/" class="btn btn-compact">{{static.home}}</a>
         </div>
       </div>
     </header>
     <main class="section privacy-page" id="privacy-main" tabindex="-1">
       <div class="container">
         <article class="privacy-doc" aria-labelledby="privacy-title">
-          <p class="badge">
-            <span class="stop sm" aria-hidden="true"></span>
-            <span>ru.nebudu.app · небуду.рф</span>
-          </p>
-          <h1 id="privacy-title" class="privacy-title">
-            Политика конфиден&shy;циальности&#8288;<i class="stop" aria-hidden="true"></i>
-          </h1>
-          <p class="lead">
-            Редакция от 3 декабря 2026 года. Документ описывает обработку данных в Android-приложении
-            «Не буду.» (<code>ru.nebudu.app</code>) и на сайте проекта <code>небуду.рф</code>.
-          </p>
-
-          <section class="privacy-section">
-            <h2>1. Общие положения</h2>
-            <p>
-              «Не буду.» — бесплатный социальный проект помощи в преодолении никотиновой и
-              алкогольной зависимостей. У проекта нет собственного backend-сервера, регистрации и
-              базы пользователей.
-            </p>
-            <p>
-              Дневник, заметки, причины, даты и прогресс сайта хранятся локально в вашем браузере
-              (<code>IndexedDB</code>), а Android-приложение хранит пользовательские данные на
-              устройстве. Разработчик не получает доступ к этим записям, не продаёт и никому не
-              передаёт их.
-            </p>
-            <p>
-              На публичной части сайта может подключаться Яндекс Метрика — только после вашего
-              согласия и без передачи личных записей. Взаимодействие с Telegram происходит
-              непосредственно на стороне Telegram и соответствующих ботов.
-            </p>
-          </section>
-
-          <section class="privacy-section">
-            <h2>2. Какие данные сохраняются локально</h2>
-            <p>Все сведения, которые вы вводите, остаются исключительно на вашем устройстве:</p>
-            <ul class="privacy-list">
-              <li>
-                <strong>Android-приложение («Не буду.»):</strong> в локальной базе SQLite (Room) и
-                локальном хранилище настроек (DataStore) сохраняются выбранные направления («НЕ КУРЮ»,
-                «НЕ ПЬЮ»), даты старта и история завершённых попыток, параметры ориентировочного
-                расчёта, отметки состояния и заметки дневника, личные причины, параметры локальных
-                напоминаний и конфигурации виджетов рабочего стола. Системное облачное резервное
-                копирование Android отключено (<code>android:allowBackup=&quot;false&quot;</code>).
-              </li>
-              <li>
-                <strong>Сайт (небуду.рф):</strong> демонстрационный счётчик работает только в
-                оперативной памяти до перезагрузки страницы; дневник, заметки, причины, даты и
-                прогресс личного пространства сохраняются локально в <code>IndexedDB</code> вашего
-                браузера. Выбор настроек аналитики сохраняется отдельно в <code>localStorage</code>.
-              </li>
-            </ul>
-          </section>
-
-          <section class="privacy-section">
-            <h2>3. Подключение к сети и необязательная аналитика</h2>
-            <ul class="privacy-list">
-              <li>
-                Android-приложение <strong>не запрашивает разрешение на доступ к интернету (<code>INTERNET</code>)</strong>
-                и работает полностью автономно.
-              </li>
-              <li>
-                В приложении и на сайте нет регистрации, учётных записей и рекламы. В Android-приложении нет аналитики.
-              </li>
-              <li>
-                Сайт отдаётся как статические файлы, использует политику <code>no-referrer</code>
-                и обходится без внешних шрифтов.
-              </li>
-            </ul>
-            <h3 id="analytics">Согласие на аналитику сайта</h3>
-            <p>
-              Если вы выберете «Разрешить аналитику», сайт подключит Яндекс Метрику, чтобы понимать,
-              какими разделами пользуются посетители на публичной части сайта. Метрика получает
-              сведения о посещении публичной страницы, технические данные о подключении, браузере и
-              устройстве, а также отметки о некоторых нажатиях на публичной странице — например, об
-              открытии ответа в FAQ. Для учёта посещений Метрика может использовать cookie. Эти
-              данные обрабатываются сервисом Яндекс Метрика (ООО «Яндекс»).
-            </p>
-            <p>
-              Личные записи из личного пространства в Метрику не передаются: дневник, заметки,
-              причины, выбранное направление, даты и прогресс остаются только у вас в браузере, а
-              счётчик не работает в личном пространстве. Вебвизор, карта скроллинга, карты кликов и
-              аналитика форм отключены.
-            </p>
-            <p>
-              При выборе «Только необходимые» сайт работает полностью, без подключения Метрики.
-              Изменить выбор или отозвать согласие можно в любое время через ссылку «Настройки
-              конфиденциальности» внизу страницы — отзыв прекращает дальнейший сбор.
-            </p>
-            <p>
-              По вопросам обработки данных пишите на <a href="mailto:me@juldashev.ru">me@juldashev.ru</a>
-              или в Telegram
-              <a href="https://t.me/goldlexx" target="_blank" rel="noopener noreferrer">@goldlexx<span class="sr-only"> (открывается в новой вкладке)</span></a>.
-            </p>
-            <p>
-              Подробнее о данных Яндекса — в <a href="https://yandex.ru/legal/confidential/ru/" target="_blank" rel="noopener noreferrer">политике конфиденциальности Яндекса<span class="sr-only"> (открывается в новой вкладке)</span></a>.
-              Яндекс также предлагает <a href="https://yandex.ru/support/metrica/ru/general/opt-out" target="_blank" rel="noopener noreferrer">блокировщик Метрики<span class="sr-only"> (открывается в новой вкладке)</span></a>.
-            </p>
-          </section>
-
-          <section class="privacy-section">
-            <h2>4. Разрешения Android-приложения</h2>
-            <ul class="privacy-list">
-              <li>
-                <strong><code>POST_NOTIFICATIONS</code></strong> (Android 13 и выше) — запрашивается только
-                после явного включения пользователем ежедневного напоминания в разделе «Настройки». По
-                умолчанию напоминания выключены; при отказе или отзыве разрешения уведомления не
-                отправляются.
-              </li>
-              <li>
-                <strong><code>RECEIVE_BOOT_COMPLETED</code></strong> — используется только для
-                локального восстановления расписания уже включённых напоминаний после перезагрузки
-                устройства.
-              </li>
-              <li>
-                Служебные разрешения библиотек AndroidX Glance и WorkManager для обновления
-                виджетов (<code>WAKE_LOCK</code>, <code>ACCESS_NETWORK_STATE</code>,
-                <code>FOREGROUND_SERVICE</code>) не передают данные на внешние серверы из-за
-                отсутствия сетевого доступа у приложения.
-              </li>
-              <li>
-                Открытие настоящей страницы из карточки «Данные и конфиденциальность» выполняется
-                внешним браузером только по нажатию пользователя.
-              </li>
-            </ul>
-          </section>
-
-          <section class="privacy-section">
-            <h2>5. Резервные копии и удаление данных</h2>
-            <p>
-              На сайте вы можете вручную экспортировать сохранённые данные. JSON-файл содержит личные данные и автоматически не шифруется. Загрузить его обратно на сайт пока нельзя.
-               В Android-приложении предусмотрены экспорт и восстановление из его собственной
-              резервной копии. За сохранность скачанного файла отвечает пользователь.
-            </p>
-            <p>
-              В любой момент вы можете удалить записи отдельного направления («НЕ КУРЮ» или «НЕ ПЬЮ»),
-              удалить все личные данные целиком в настройках, а также удалить само приложение или
-              очистить данные сайта в браузере.
-            </p>
-          </section>
-
-          <section class="privacy-section">
-            <h2>6. Медицинская оговорка</h2>
-            <p>
-              Проект «Не буду.» носит информационный и поддерживающий характер, не является
-              медицинским изделием, не ставит диагнозы и не заменяет консультацию врача. При судорогах,
-              галлюцинациях, сильной спутанности сознания или угрозе жизни немедленно обратитесь за
-              экстренной медицинской помощью по номеру <strong>112</strong>.
-            </p>
-          </section>
-
-          <section class="privacy-section">
-            <h2>7. Ресурсы проекта</h2>
-            <p>
-              Официальный сайт: <a href="/">небуду.рф</a>. Переходы в Telegram-боты проекта
-              <a href="https://t.me/ne_kuryu_progress_bot" target="_blank" rel="noopener noreferrer">@ne_kuryu_progress_bot<span class="sr-only"> (открывается в новой вкладке)</span></a>
-              («НЕ КУРЮ») и
-              <a href="/#direction-drink">«НЕ ПЬЮ»</a> выполняются только по вашему
-              явному действию и не передают записи или данные из приложения и сайта.
-              Взаимодействие с Telegram происходит непосредственно на стороне Telegram и
-              соответствующих ботов.
-            </p>
-          </section>
-        </article>
+{{privacyBody}}
+       </article>
       </div>
     </main>
     <footer class="footer container privacy-footer">
@@ -222,18 +61,17 @@
         <div>
           <picture>
             <source srcset="/src/assets/brand/logo-dark.svg" media="(prefers-color-scheme: dark)" />
-            <img src="/src/assets/brand/logo-light.svg" alt="Не буду." class="logo" width="300" height="83" />
+            <img src="/src/assets/brand/logo-light.svg" alt="{{BrandMark.name}}" class="logo" width="300" height="83" />
           </picture>
           <p>
-            <strong>Моя жизнь. Мой выбор.</strong> Бесплатный социальный проект помощи в
-            преодолении зависимостей, небуду.рф.
+            <strong>{{siteContent.motto}}</strong>{{static.privacyFooter}}
           </p>
         </div>
-        <nav class="footer-links" aria-label="Ссылки проекта">
-          <a href="/">На главную</a>
-          <a href="/#workspace">Личное пространство</a>
-          <a href="/#android">Android-приложение</a>
-          <a class="privacy-link" href="/#analytics-settings">Настройки конфиденциальности</a>
+        <nav class="footer-links" aria-label="{{Footer.links}}">
+          <a href="/">{{static.home}}</a>
+          <a href="/#workspace">{{Header.workspace}}</a>
+          <a href="/#android">{{Footer.android}}</a>
+          <a class="privacy-link" href="/#analytics-settings">{{AnalyticsConsent.title}}</a>
         </nav>
       </div>
     </footer>

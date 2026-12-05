@@ -1,3 +1,4 @@
+import { t } from '../i18n/locale.ts';
 import { BrandMark } from '../components/BrandMark';
 import { AnalyticsConsent } from '../components/AnalyticsConsent';
 import { TELEGRAM_SMOKE_BOT, type ThemeChoice } from '../content/siteContent';
@@ -15,7 +16,7 @@ export function Footer({ theme, isWorkspace }: FooterProps) {
   if (isWorkspace) {
     return (
       <footer className="footer footer-workspace container">
-        <a className="privacy-link" href="/privacy/">Политика конфиденциальности</a>
+        <a className="privacy-link" href="/privacy/">{t('Footer.privacy')}</a>
         <AnalyticsConsent />
       </footer>
     );
@@ -27,22 +28,21 @@ export function Footer({ theme, isWorkspace }: FooterProps) {
         <div>
           <BrandMark theme={theme} className="logo" />
           <p>
-            <strong>Моя жизнь. Мой выбор.</strong> Бесплатный социальный проект помощи в
-            преодолении зависимостей, небуду.рф.
+            <strong>{t('Footer.motto')}</strong>{t('Footer.about')}
           </p>
         </div>
-        <nav className="footer-links" aria-label="Ссылки проекта">
+        <nav className="footer-links" aria-label={t('Footer.links')}>
           <ExternalLink href={TELEGRAM_SMOKE_BOT.url}>
             <TelegramIcon />
-            <span>НЕ КУРЮ в Telegram</span>
+            <span>{t('Footer.smokeTelegram')}</span>
           </ExternalLink>
           <a href="#direction-drink">
             <TelegramIcon />
-            <span>НЕ ПЬЮ в Telegram</span>
+            <span>{t('Footer.drinkTelegram')}</span>
           </a>
-          <a href={WORKSPACE_HREF}>Личное пространство</a>
-          <a href="#android">Android-приложение</a>
-          <a className="privacy-link" href="/privacy/">Политика конфиденциальности</a>
+          <a href={WORKSPACE_HREF}>{t('Footer.workspace')}</a>
+          <a href="#android">{t('Footer.android')}</a>
+          <a className="privacy-link" href="/privacy/">{t('Footer.privacy')}</a>
           <AnalyticsConsent />
         </nav>
       </div>

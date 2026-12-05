@@ -1,3 +1,5 @@
+import { format } from '../i18n/format';
+import { t } from '../i18n/locale.ts';
 import { useState, type ChangeEvent } from 'react';
 import { TelegramIcon } from '../components/TelegramIcon';
 import { TrackSwitch } from '../components/TrackSwitch';
@@ -41,7 +43,7 @@ function DemoNumberField({
   const update = ({ target }: ChangeEvent<HTMLInputElement>) => {
     const { badInput, rangeOverflow, rangeUnderflow, stepMismatch } = target.validity;
     if (badInput || rangeOverflow || rangeUnderflow || stepMismatch) {
-      setError(amount ? `Введите сумму от ${min} до ${max} ₽.` : `Введите целое число от ${min} до ${max}.`);
+      setError(amount ? t('HeroSection.invalidMoney', { min, max }) : t('HeroSection.invalidInteger', { min, max }));
       return;
     }
     setError(null);
@@ -70,7 +72,7 @@ function DemoNumberField({
 export function HeroSection({ input, calc, onUpdateInput, onOpenDrinkTelegram }: HeroSectionProps) {
   const isSmoke = input.track === 'smoke';
   const bot = isSmoke ? TELEGRAM_SMOKE_BOT : TELEGRAM_DRINK_BOT;
-  const telegramLabel = <><TelegramIcon /><span>{bot.label} в Telegram</span></>;
+  const telegramLabel = <><TelegramIcon /><span>{t('HeroSection.telegram', { track: bot.label })}</span></>;
 
   const handleTrackChange = (track: TrackId) => {
     onUpdateInput({ track });
@@ -83,19 +85,18 @@ export function HeroSection({ input, calc, onUpdateInput, onOpenDrinkTelegram }:
           <div className="hero-head">
             <span className="badge">
               <span className="stop sm" aria-hidden="true" />
-              Бесплатный социальный проект
+              {t('HeroSection.project')}
             </span>
-            <h1 id="homeTitle" tabIndex={-1} aria-label="Моя жизнь. Мой выбор.">
-              Моя <span className="nowrap">жизнь<i className="stop" aria-hidden="true" /></span>
+            <h1 id="homeTitle" tabIndex={-1} aria-label={t('HeroSection.motto')}>
+              {t('HeroSection.my')}<span className="nowrap">{t('HeroSection.life')}<i className="stop" aria-hidden="true" /></span>
               <br />
-              Мой <span className="nowrap">выбор<i className="stop" aria-hidden="true" /></span>
+              {t('HeroSection.myChoice')}<span className="nowrap">{t('HeroSection.choice')}<i className="stop" aria-hidden="true" /></span>
             </h1>
           </div>
 
           <div className="hero-tail">
             <p className="lead">
-              Поддержка при отказе от сигарет и алкоголя. Считайте дни, отмечайте прогресс
-              в дневнике и открывайте помощь при тяге.
+              {t('HeroSection.lead')}
             </p>
             <div className="hero-ctas">
               {isSmoke ? (
@@ -108,7 +109,7 @@ export function HeroSection({ input, calc, onUpdateInput, onOpenDrinkTelegram }:
                 </button>
               )}
               <a className="btn btn-ink" href={WORKSPACE_HREF} onClick={() => metrica?.goal('start_on_site')}>
-                Начать на сайте
+                {t('HeroSection.start')}
               </a>
             </div>
           </div>
@@ -117,15 +118,15 @@ export function HeroSection({ input, calc, onUpdateInput, onOpenDrinkTelegram }:
         <div
           className="stage"
           role="group"
-          aria-label="Демонстрационный счётчик прогресса: пример данных без сохранения"
+          aria-label={t('HeroSection.demoHeading')}
         >
           <TrackSwitch
             track={input.track}
             onChange={handleTrackChange}
-            ariaLabel="Выбор направления для демонстрации"
+            ariaLabel={t('HeroSection.direction')}
           />
 
-          <p className="demo-caption">Демонстрация</p>
+          <p className="demo-caption">{t('HeroSection.demo')}</p>
 
           <div className="dot-wrap is-ready">
             <svg className="orbit" viewBox="0 0 200 200" aria-hidden="true">
@@ -156,14 +157,14 @@ export function HeroSection({ input, calc, onUpdateInput, onOpenDrinkTelegram }:
               className="disc"
               id="discLabel"
               role="img"
-              aria-label={`Демонстрация: ${calc.days} ${calc.daysWord} ${calc.trackSub}`}
+              aria-label={t('HeroSection.demoCounter', { days: calc.days, daysWord: calc.daysWord, trackSub: calc.trackSub })}
             >
               <span
                 className="num"
                 id="daysValue"
                 data-len={String(calc.days).length >= 3 ? '3' : '2'}
               >
-                {calc.days}
+                {format.count(calc.days)}
               </span>
               <span className="word" id="daysWord">
                 {calc.daysWord}
@@ -180,23 +181,23 @@ export function HeroSection({ input, calc, onUpdateInput, onOpenDrinkTelegram }:
 
           <dl
             className="dot-stats"
-            aria-label={isSmoke ? 'Экономия и невыкуренные сигареты' : 'Экономия'}
+            aria-label={isSmoke ? t('HeroSection.smokeStats') : t('HeroSection.drinkStats')}
           >
             <div>
-              <dt>Примерная экономия</dt>
+              <dt>{t('HeroSection.savings')}</dt>
               <dd className="tabular" id="savedValue">
                 {calc.savedFormatted}
               </dd>
             </div>
             {isSmoke && (
               <div>
-                <dt>Не выкурено</dt>
+                <dt>{t('HeroSection.avoided')}</dt>
                 <dd className="tabular">{calc.avoidedFormatted}</dd>
               </div>
             )}
           </dl>
 
-          <div className="presets" role="group" aria-label="Быстрый выбор срока в примере">
+          <div className="presets" role="group" aria-label={t('HeroSection.presets')}>
             {DEMO_PRESETS.map((preset) => (
               <button
                 key={preset.days}
@@ -211,13 +212,13 @@ export function HeroSection({ input, calc, onUpdateInput, onOpenDrinkTelegram }:
           </div>
 
           <details className="tune">
-            <summary>Настроить пример</summary>
+            <summary>{t('HeroSection.customize')}</summary>
             <div className="tune-body">
               <div>
                 <label className="slider-label" htmlFor="daysRange">
-                  <span>Срок в примере</span>
+                  <span>{t('HeroSection.period')}</span>
                   <span className="tabular" id="rangeLabel">
-                    {calc.days} {calc.daysWord}
+                    {t('format.days', { days: calc.days, daysWord: calc.daysWord })}
                   </span>
                 </label>
                 <input
@@ -232,24 +233,24 @@ export function HeroSection({ input, calc, onUpdateInput, onOpenDrinkTelegram }:
               {isSmoke ? (
                 <div className="grid2" id="smokeInputs" key="smoke">
                   <DemoNumberField
-                    id="cigsInput" label="Сигарет в день (пример)"
+                    id="cigsInput" label={t('HeroSection.cigarettes')}
                     {...DEMO_LIMITS.cigsPerDay} value={input.cigsPerDay}
                     onChange={(cigsPerDay) => onUpdateInput({ cigsPerDay })}
                   />
                   <DemoNumberField
-                    id="packInput" label="Стоимость пачки сигарет, ₽"
+                    id="packInput" label={t('HeroSection.packPrice')}
                     {...DEMO_LIMITS.packPriceRub} value={input.packPriceRub}
                     onChange={(packPriceRub) => onUpdateInput({ packPriceRub })}
                     hintId="demoPackSize" amount
                   />
                   <p className="note pack-size" id="demoPackSize">
-                    Цена указана за пачку из 20 сигарет.
+                    {t('HeroSection.packSize')}
                   </p>
                 </div>
               ) : (
                 <div className="grid2" id="drinkInputs" key="drink">
                   <DemoNumberField
-                    id="weeklyInput" label="Расход в неделю (пример), ₽"
+                    id="weeklyInput" label={t('HeroSection.weeklySpend')}
                     {...DEMO_LIMITS.weeklySpendRub} value={input.weeklySpendRub}
                     onChange={(weeklySpendRub) => onUpdateInput({ weeklySpendRub })}
                     amount

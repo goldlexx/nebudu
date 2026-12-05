@@ -1,3 +1,4 @@
+import { t } from '../i18n/locale.ts';
 import type { MouseEvent } from 'react';
 
 export function SkipLink({ target }: { target: string }) {
@@ -9,5 +10,5 @@ export function SkipLink({ target }: { target: string }) {
     main.scrollIntoView({ block: 'start', behavior: 'instant' });
   };
 
-  return <a className="skip-link btn btn-ink" href={`#${target}`} onClick={skip}>К содержанию</a>;
+  return <a className="skip-link btn btn-ink" href={`#${target}`} onClick={skip}>{t('SkipLink.skip')}</a>;
 }

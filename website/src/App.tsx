@@ -1,3 +1,4 @@
+import { t } from './i18n/locale.ts';
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { TELEGRAM_DRINK_BOT, type ThemeChoice, type TrackId } from './content/siteContent';
 import {
@@ -108,8 +109,8 @@ export function App() {
 
   const reloadFromStorage = useCallback(async () => {
     const seq = ++loadSeqRef.current;
-    const t = Date.now();
-    const result = await loadPersonalSnapshot(t);
+    const now = Date.now();
+    const result = await loadPersonalSnapshot(now);
 
     // Отбрасываем устаревший ответ, если за время ожидания началась более новая загрузка или мутация.
     if (seq !== loadSeqRef.current) return;
@@ -129,7 +130,7 @@ export function App() {
         setResetGeneration((g) => g + 1);
         setSaveStatusMessage(null);
         setStorageError(
-          'Локальные данные были удалены в другой вкладке. Несохранённые изменения сброшены.',
+          t('App.resetInOtherTab'),
         );
       } else {
         setStorageError(null);
@@ -137,7 +138,7 @@ export function App() {
     } else if (result.status === 'unavailable') {
       setStorageStatus('unavailable');
       setStorageError(
-        `${result.reason} Личные данные не сохраняются в этом режиме браузера — демонстрация продолжает работать.`,
+        t('App.storageLimited', { reason: result.reason }),
       );
     } else {
       setCorruptRawData(result.rawData);
@@ -240,7 +241,7 @@ export function App() {
     previousPageRef.current = isWorkspace;
     const pageChanged = previousPage !== null && previousPage !== isWorkspace;
 
-    document.title = isWorkspace ? 'Личное пространство — Не буду.' : 'Счётчик дней без сигарет и алкоголя — Не буду.';
+    document.title = isWorkspace ? t('App.workspaceTitle') : t('App.homeTitle');
     if (pageChanged) {
       // При навигации через историю кнопка, открывшая диалог, может исчезнуть.
       document.querySelector<HTMLDialogElement>('#sosDialog')?.close();
@@ -311,7 +312,7 @@ export function App() {
       if (res.status === 'conflict') {
         acceptStoredSnapshot(res.latestSnapshot, res.latestMeta);
         setStorageError(
-          'Состояние этого направления уже изменилось в другой вкладке. Экран обновлён — проверьте данные и при необходимости повторите действие.',
+          t('App.trackChanged'),
         );
         return false;
       }
@@ -320,7 +321,7 @@ export function App() {
         acceptStoredSnapshot(res.latestSnapshot, res.latestMeta);
         setResetGeneration((g) => g + 1);
         setStorageError(
-          'Данные были удалены в другой вкладке. Изменения из старого состояния отклонены.',
+          t('App.staleWrite'),
         );
         return false;
       }
@@ -410,7 +411,7 @@ export function App() {
           },
         };
       },
-      'Счётчик запущен и сохранён на этом устройстве.',
+      t('App.counterStarted'),
       (cur) => cur.tracks[track].counter.startedAt === null,
     );
   };
@@ -458,7 +459,7 @@ export function App() {
           },
         };
       },
-      'Параметры расчёта сохранены на этом устройстве.',
+      t('App.expensesSaved'),
       (cur) => {
         if (track === 'smoke') {
           return (
@@ -484,7 +485,7 @@ export function App() {
           },
         };
       },
-      'Дата старта обновлена, показатели и отметки текущей попытки пересчитаны.',
+      t('App.startCorrected'),
       (cur) => cur.tracks[track].counter.startedAt === expectedStartedAt,
     );
   };
@@ -502,7 +503,7 @@ export function App() {
           },
         };
       },
-      'Новая попытка начата. Предыдущая попытка и её отметки сохранены в истории.',
+      t('App.attemptRestarted'),
       (cur) => cur.tracks[track].counter.startedAt === expectedStartedAt,
     );
   };
@@ -518,7 +519,7 @@ export function App() {
     loadSeqRef.current += 1;
 
     if (storageStatus === 'unavailable' || storageStatus === 'corrupt') {
-      return { ok: false, error: storageError ?? 'Локальное хранилище недоступно.' };
+      return { ok: false, error: storageError ?? t('App.storageUnavailable') };
     }
 
     const res = await mutatePersonalSnapshot(transform, currentNow, {
@@ -541,15 +542,15 @@ export function App() {
       return {
         ok: false,
         conflict: true,
-        error: 'Локальные данные изменились. Проверьте список причин и повторите действие.',
+        error: t('App.reasonsChanged'),
       };
     }
 
     if (res.status === 'reset_conflict') {
       acceptStoredSnapshot(res.latestSnapshot, res.latestMeta);
       setResetGeneration((g) => g + 1);
-      setStorageError('Данные были удалены в другой вкладке.');
-      return { ok: false, error: 'Данные были удалены в другой вкладке.' };
+      setStorageError(t('App.removedInOtherTab'));
+      return { ok: false, error: t('App.removedInOtherTab') };
     }
 
     return { ok: false, error: res.reason };
@@ -616,7 +617,7 @@ export function App() {
     loadSeqRef.current += 1;
 
     if (storageStatus === 'unavailable' || storageStatus === 'corrupt') {
-      return { status: 'error', error: storageError ?? 'Хранилище недоступно.' };
+      return { status: 'error', error: storageError ?? t('App.exportUnavailable') };
     }
 
     const res = await mutatePersonalSnapshot(
@@ -650,7 +651,7 @@ export function App() {
     if (res.status === 'reset_conflict') {
       acceptStoredSnapshot(res.latestSnapshot, res.latestMeta);
       setResetGeneration((g) => g + 1);
-      setStorageError('Данные были удалены в другой вкладке.');
+      setStorageError(t('App.removedInOtherTab'));
       return { status: 'reset_conflict', latestSnapshot: res.latestSnapshot };
     }
 
@@ -668,7 +669,7 @@ export function App() {
     loadSeqRef.current += 1;
 
     if (storageStatus === 'unavailable' || storageStatus === 'corrupt') {
-      return { status: 'error', error: storageError ?? 'Хранилище недоступно.' };
+      return { status: 'error', error: storageError ?? t('App.exportUnavailable') };
     }
 
     const res = await mutatePersonalSnapshot(
@@ -702,7 +703,7 @@ export function App() {
     if (res.status === 'reset_conflict') {
       acceptStoredSnapshot(res.latestSnapshot, res.latestMeta);
       setResetGeneration((g) => g + 1);
-      setStorageError('Данные были удалены в другой вкладке.');
+      setStorageError(t('App.removedInOtherTab'));
       return { status: 'reset_conflict', latestSnapshot: res.latestSnapshot };
     }
 
@@ -731,7 +732,7 @@ export function App() {
     if (res.status === 'reset_conflict') {
       acceptStoredSnapshot(res.latestSnapshot, res.latestMeta);
       setResetGeneration((g) => g + 1);
-      setStorageError('Данные уже были удалены в другой вкладке.');
+      setStorageError(t('App.alreadyRemoved'));
       return false;
     }
     if (res.status === 'error') {
@@ -807,7 +808,7 @@ export function App() {
       <div className={isWorkspace ? 'site-scroll workspace-scroll' : 'site-scroll'} id="siteScroll">
         <main id="top" tabIndex={-1}>
           {isWorkspace ? (
-            <Suspense fallback={<p className="container" role="status">Загружается личное пространство…</p>}>
+            <Suspense fallback={<p className="container" role="status">{t('App.workspaceLoading')}</p>}>
               <WorkspaceSection
                 activeTab={tab}
                 snapshot={personalSnapshot}
@@ -867,18 +868,18 @@ export function App() {
           aria-describedby="telegram-dialog-warning"
         >
           <div className="d-head">
-            <h3 id="telegram-dialog-title">«НЕ ПЬЮ» в Telegram</h3>
+            <h3 id="telegram-dialog-title">{t('App.alcoholTelegramTitle')}</h3>
           </div>
           <div className="d-body">
             <AlcoholSafety id="telegram-dialog-warning" />
             <form method="dialog" className="btns">
-              <button type="submit" className="btn">Отмена</button>
+              <button type="submit" className="btn">{t('App.cancel')}</button>
               <ExternalLink
                 className="btn btn-ink"
                 href={TELEGRAM_DRINK_BOT.url}
                 onClick={() => drinkTelegramRef.current?.close()}
               >
-                <TelegramIcon /> НЕ ПЬЮ в Telegram
+                <TelegramIcon />{t('App.alcoholTelegram')}
               </ExternalLink>
             </form>
           </div>

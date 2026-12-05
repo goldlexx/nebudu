@@ -1,13 +1,14 @@
+import { t } from './i18n/locale.ts';
 import { useSyncExternalStore } from 'react';
 
 export const HOME_HREF = '#top';
 export const WORKSPACE_HREF = '#workspace';
 
 export const WORKSPACE_TABS = [
-  { id: 'counter', label: 'Счётчик' },
-  { id: 'diary', label: 'Дневник' },
-  { id: 'achievements', label: 'Достижения' },
-  { id: 'settings', label: 'Настройки' },
+  { id: 'counter', label: t('navigation.counter') },
+  { id: 'diary', label: t('navigation.diary') },
+  { id: 'achievements', label: t('navigation.achievements') },
+  { id: 'settings', label: t('navigation.settings') },
 ] as const;
 
 export type WorkspaceTab = (typeof WORKSPACE_TABS)[number]['id'];

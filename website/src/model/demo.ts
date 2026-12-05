@@ -1,3 +1,5 @@
+import { format } from '../i18n/format.ts';
+import { t } from '../i18n/locale.ts';
 import { MILESTONES, type MilestoneItem, type TrackId } from '../content/siteContent.ts';
 
 export interface DemoInput {
@@ -18,7 +20,7 @@ export interface DemoMilestoneState {
 
 export interface DemoCalculation {
   days: number;
-  daysWord: 'день' | 'дня' | 'дней';
+  daysWord: string;
   trackSub: string;
   savedRub: number;
   savedFormatted: string;
@@ -85,25 +87,7 @@ export function normalizeDemoInput(input: DemoInput): DemoInput {
   };
 }
 
-export function pluralizeDays(days: number): 'день' | 'дня' | 'дней' {
-  const normalized = Number.isFinite(days) ? Math.floor(Math.abs(days)) : 0;
-  const mod100 = normalized % 100;
-  const mod10 = mod100 % 10;
-  if (mod100 > 10 && mod100 < 20) return 'дней';
-  if (mod10 === 1) return 'день';
-  if (mod10 >= 2 && mod10 <= 4) return 'дня';
-  return 'дней';
-}
-
-export function formatRubles(amount: number): string {
-  const safe = Number.isFinite(amount) ? Math.max(0, Math.round(amount)) : 0;
-  return `${safe.toLocaleString('ru-RU')} ₽`;
-}
-
-export function formatPieces(count: number): string {
-  const safe = Number.isFinite(count) ? Math.max(0, Math.round(count)) : 0;
-  return `${safe.toLocaleString('ru-RU')} шт.`;
-}
+export const pluralizeDays = format.daysWord;
 
 export function calculateDemoProgress(rawInput: DemoInput): DemoCalculation {
   const input = normalizeDemoInput(rawInput);
@@ -137,19 +121,19 @@ export function calculateDemoProgress(rawInput: DemoInput): DemoCalculation {
 
   const unlockedCount = milestones.filter((m) => m.reached).length;
   const daysWord = pluralizeDays(days);
-  const trackSub = isSmoke ? 'без сигарет' : 'без алкоголя';
+  const trackSub = isSmoke ? t('demo.smokeSubtitle') : t('demo.drinkSubtitle');
   const nextLineText = nextMilestone
-    ? `До отметки «${nextMilestone.label}» — ${remainingToNext} ${pluralizeDays(remainingToNext)}`
-    : 'Год и дальше. Это ваш путь.';
+    ? t('demo.nextMilestone', { label: nextMilestone.label, remainingToNext, daysWord: pluralizeDays(remainingToNext) })
+    : t('demo.afterYear');
 
   return {
     days,
     daysWord,
     trackSub,
     savedRub,
-    savedFormatted: formatRubles(savedRub),
+    savedFormatted: format.money(savedRub),
     avoidedCount,
-    avoidedFormatted: formatPieces(avoidedCount),
+    avoidedFormatted: format.pieces(avoidedCount),
     nextMilestone,
     remainingToNext,
     ringRatio,

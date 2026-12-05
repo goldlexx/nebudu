@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru" data-track="smoke">
+<html lang="{{language}}" data-track="smoke">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
@@ -7,37 +7,37 @@
     <meta name="theme-color" content="#F7F5F4" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#191919" media="(prefers-color-scheme: dark)" />
     <meta name="referrer" content="no-referrer" />
-    <title>Счётчик дней без сигарет и алкоголя — Не буду.</title>
-    <meta name="description" content="Считайте дни без сигарет и алкоголя, отмечайте прогресс в дневнике и открывайте помощь при тяге. Бесплатно, без регистрации и рекламы. Записи остаются в браузере." />
+    <title>{{App.homeTitle}}</title>
+    <meta name="description" content="{{static.homeDescription}}" />
     <link rel="canonical" href="https://xn--90agb5a6ab.xn--p1ai/" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="icon" type="image/png" href="/favicon.png" />
     <link rel="stylesheet" href="/src/styles/tokens.css" />
     <link rel="stylesheet" href="/src/styles/global.css" />
     <meta property="og:type" content="website" />
-    <meta property="og:locale" content="ru_RU" />
-    <meta property="og:site_name" content="Не буду." />
-    <meta property="og:title" content="Не буду. — дни без сигарет и алкоголя" />
-    <meta property="og:description" content="Бесплатный счётчик, дневник и помощь при тяге. Личные записи остаются в браузере." />
+    <meta property="og:locale" content="{{socialLocale}}" />
+    <meta property="og:site_name" content="{{BrandMark.name}}" />
+    <meta property="og:title" content="{{static.homeSocialTitle}}" />
+    <meta property="og:description" content="{{static.homeSocialDescription}}" />
     <meta property="og:url" content="https://xn--90agb5a6ab.xn--p1ai/" />
     <meta property="og:image" content="https://xn--90agb5a6ab.xn--p1ai/og-card.png" />
     <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Не буду. Счётчик дней без сигарет и алкоголя" />
+    <meta property="og:image:alt" content="{{static.socialImageAlt}}" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Счётчик дней без сигарет и алкоголя — Не буду." />
-    <meta name="twitter:description" content="Считайте дни без сигарет и алкоголя, отмечайте прогресс в дневнике и открывайте помощь при тяге. Бесплатно, без регистрации и рекламы. Записи остаются в браузере." />
+    <meta name="twitter:title" content="{{App.homeTitle}}" />
+    <meta name="twitter:description" content="{{static.homeDescription}}" />
     <meta name="twitter:image" content="https://xn--90agb5a6ab.xn--p1ai/og-card.png" />
-    <meta name="twitter:image:alt" content="Не буду. Счётчик дней без сигарет и алкоголя" />
+    <meta name="twitter:image:alt" content="{{static.socialImageAlt}}" />
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
         "@type": "WebSite",
         "@id": "https://xn--90agb5a6ab.xn--p1ai/#website",
         "url": "https://xn--90agb5a6ab.xn--p1ai/",
-        "name": "Не буду.",
-        "inLanguage": "ru"
+        "name": "{{jsonBrand}}",
+        "inLanguage": "{{language}}"
       }
     </script>
   </head>
@@ -49,18 +49,18 @@
     </svg>
     <noscript>
       <aside class="container">
-        <p>Включите JavaScript, чтобы пользоваться счётчиком и дневником на сайте.</p>
+        <p>{{static.enableJavaScript}}</p>
         <details class="tune noscript-telegram">
-          <summary>НЕ ПЬЮ в Telegram</summary>
-          <p class="note">При физической зависимости резкий отказ от алкоголя может быть опасен. Обсудите безопасный план отказа с врачом.</p>
+          <summary>{{Footer.drinkTelegram}}</summary>
+          <p class="note">{{siteContent.alcoholWarning}}</p>
           <a class="btn btn-ink" href="https://t.me/happy_without_alcohol_bot" target="_blank" rel="noopener noreferrer">
             <svg class="telegram-icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#telegram-plane" fill="currentColor" /></svg>
-            НЕ ПЬЮ в Telegram<span class="sr-only"> (открывается в новой вкладке)</span>
+            {{Footer.drinkTelegram}}<span class="sr-only">{{ExternalLink.newTab}}</span>
           </a>
         </details>
         <details class="tune">
-          <summary>Важная информация</summary>
-          <p class="note">При судорогах, галлюцинациях, сильной спутанности сознания или угрозе жизни звоните 112.</p>
+          <summary>{{SosDialog.emergency}}</summary>
+          <p class="note">{{static.emergency}}</p>
         </details>
       </aside>
     </noscript>

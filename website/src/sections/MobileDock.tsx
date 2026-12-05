@@ -1,3 +1,4 @@
+import { t } from '../i18n/locale.ts';
 import { HOME_HREF, WORKSPACE_HREF } from '../navigation';
 
 interface MobileDockProps {
@@ -6,14 +7,14 @@ interface MobileDockProps {
 
 export function MobileDock({ onOpenSos }: MobileDockProps) {
   return (
-    <nav className="dock" aria-label="Быстрые действия">
+    <nav className="dock" aria-label={t('MobileDock.label')}>
       <a
         className="item"
         href={HOME_HREF}
         aria-current="page"
       >
         <span className="sd" aria-hidden="true" />
-        Главная
+        {t('MobileDock.home')}
       </a>
       <button
         type="button"
@@ -21,14 +22,14 @@ export function MobileDock({ onOpenSos }: MobileDockProps) {
         onClick={(e) => onOpenSos(e.currentTarget)}
       >
         <span className="stop sm" aria-hidden="true" />
-        Тяга сейчас
+        {t('MobileDock.sos')}
       </button>
       <a
         className="item"
         href={WORKSPACE_HREF}
       >
         <span className="sd" aria-hidden="true" />
-        Мой прогресс
+        {t('MobileDock.progress')}
       </a>
     </nav>
   );

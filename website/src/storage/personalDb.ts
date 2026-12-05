@@ -1,3 +1,4 @@
+import { t } from '../i18n/locale.ts';
 import {
   clearTrackData,
   createEmptySnapshot,
@@ -68,7 +69,7 @@ function normalizeMeta(raw: unknown): StorageMeta {
 function openDatabase(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     if (typeof window === 'undefined' || !('indexedDB' in window) || !window.indexedDB) {
-      reject(new Error('IndexedDB недоступна в этом браузере или режиме просмотра.'));
+      reject(new Error(t('personalDb.noIndexedDb')));
       return;
     }
 
@@ -76,7 +77,7 @@ function openDatabase(): Promise<IDBDatabase> {
     try {
       request = window.indexedDB.open(DB_NAME, DB_VERSION);
     } catch (err) {
-      reject(err instanceof Error ? err : new Error('Не удалось открыть IndexedDB.'));
+      reject(err instanceof Error ? err : new Error(t('personalDb.openIndexedDb')));
       return;
     }
 
@@ -89,9 +90,9 @@ function openDatabase(): Promise<IDBDatabase> {
 
     request.onsuccess = () => resolve(request.result);
     request.onerror = () =>
-      reject(request.error ?? new Error('Не удалось открыть локальное хранилище.'));
+      reject(request.error ?? new Error(t('personalDb.openStorage')));
     request.onblocked = () =>
-      reject(new Error('База данных занята другой вкладкой. Попробуйте обновить страницу.'));
+      reject(new Error(t('personalDb.blocked')));
   });
 }
 
@@ -108,7 +109,7 @@ export async function loadPersonalSnapshot(
       reason:
         err instanceof Error
           ? err.message
-          : 'Локальное хранилище IndexedDB недоступно.',
+          : t('personalDb.storageUnavailable'),
     };
   }
 
@@ -129,11 +130,11 @@ export async function loadPersonalSnapshot(
           metaRes = reqMeta.result;
         };
         reqSnap.onerror = () =>
-          reject(reqSnap.error ?? new Error('Ошибка чтения локальных данных.'));
+          reject(reqSnap.error ?? new Error(t('personalDb.readData')));
         reqMeta.onerror = () =>
-          reject(reqMeta.error ?? new Error('Ошибка чтения метаданных хранилища.'));
+          reject(reqMeta.error ?? new Error(t('personalDb.readMetadata')));
         tx.oncomplete = () => resolve({ raw: snapRes, rawMeta: metaRes });
-        tx.onerror = () => reject(tx.error ?? new Error('Ошибка чтения из IndexedDB.'));
+        tx.onerror = () => reject(tx.error ?? new Error(t('personalDb.indexedDbRead')));
       },
     );
 
@@ -155,8 +156,8 @@ export async function loadPersonalSnapshot(
         rawData: raw,
         reason:
           migrated.reason === 'unknown_version'
-            ? 'Обнаружена неподдерживаемая версия сохранённых данных. Перезапись приостановлена, чтобы не потерять записи.'
-            : 'Сохранённые данные повреждены. Перезапись приостановлена, чтобы не потерять записи.',
+            ? t('personalDb.unknownVersion')
+            : t('personalDb.corruptData'),
       };
     }
 
@@ -198,7 +199,7 @@ export async function loadPersonalSnapshot(
       reason:
         err instanceof Error
           ? err.message
-          : 'Не удалось прочитать данные из локального хранилища.',
+          : t('personalDb.loadFailed'),
     };
   } finally {
     db.close();
@@ -219,7 +220,7 @@ export async function mutatePersonalSnapshot(
       reason:
         err instanceof Error
           ? err.message
-          : 'Локальное хранилище IndexedDB недоступно — данные не сохранены.',
+          : t('personalDb.cannotSave'),
     };
   }
 
@@ -250,7 +251,7 @@ export async function mutatePersonalSnapshot(
               outcome = {
                 status: 'error',
                 reason:
-                  'Сохранённые данные повреждены или имеют другую версию. Запись приостановлена.',
+                  t('personalDb.corruptOrUnknown'),
               };
               tx.abort();
               return;
@@ -291,7 +292,7 @@ export async function mutatePersonalSnapshot(
           if (!revalidated.ok) {
             outcome = {
               status: 'error',
-              reason: 'Некорректные данные для сохранения.',
+              reason: t('personalDb.invalidData'),
             };
             tx.abort();
             return;
@@ -309,22 +310,22 @@ export async function mutatePersonalSnapshot(
 
           const putSnap = store.put(revalidated.snapshot, SNAPSHOT_KEY);
           const putMeta = store.put(nextMeta, META_KEY);
-          putSnap.onerror = () => reject(putSnap.error ?? new Error('Ошибка записи в IndexedDB.'));
-          putMeta.onerror = () => reject(putMeta.error ?? new Error('Ошибка записи метаданных.'));
+          putSnap.onerror = () => reject(putSnap.error ?? new Error(t('personalDb.writeData')));
+          putMeta.onerror = () => reject(putMeta.error ?? new Error(t('personalDb.writeMetadata')));
         } catch (err) {
           outcome = {
             status: 'error',
             reason:
-              err instanceof Error ? err.message : 'Ошибка валидации данных перед сохранением.',
+              err instanceof Error ? err.message : t('personalDb.validationFailed'),
           };
           tx.abort();
         }
       };
 
       getSnapReq.onerror = () =>
-        reject(getSnapReq.error ?? new Error('Ошибка чтения перед записью.'));
+        reject(getSnapReq.error ?? new Error(t('personalDb.readBeforeWrite')));
       getMetaReq.onerror = () =>
-        reject(getMetaReq.error ?? new Error('Ошибка чтения метаданных перед записью.'));
+        reject(getMetaReq.error ?? new Error(t('personalDb.readMetaBeforeWrite')));
 
       getSnapReq.onsuccess = () => {
         rawSnap = getSnapReq.result;
@@ -345,9 +346,9 @@ export async function mutatePersonalSnapshot(
           resolve(outcome);
           return;
         }
-        reject(tx.error ?? new Error('Транзакция записи отменена.'));
+        reject(tx.error ?? new Error(t('personalDb.writeAborted')));
       };
-      tx.onerror = () => reject(tx.error ?? new Error('Ошибка транзакции IndexedDB.'));
+      tx.onerror = () => reject(tx.error ?? new Error(t('personalDb.writeTransaction')));
     });
   } catch (err) {
     return {
@@ -355,7 +356,7 @@ export async function mutatePersonalSnapshot(
       reason:
         err instanceof Error
           ? err.message
-          : 'Не удалось сохранить данные в локальное хранилище.',
+          : t('personalDb.saveFailed'),
     };
   } finally {
     db.close();
@@ -383,7 +384,7 @@ export async function deleteAllPersonalData(): Promise<StorageDeleteAllResult> {
       reason:
         err instanceof Error
           ? err.message
-          : 'Локальное хранилище IndexedDB недоступно — удаление не выполнено.',
+          : t('personalDb.cannotDelete'),
     };
   }
 
@@ -398,11 +399,11 @@ export async function deleteAllPersonalData(): Promise<StorageDeleteAllResult> {
       const store = tx.objectStore(STORE_NAME);
       const delReq = store.delete(SNAPSHOT_KEY);
       const putMeta = store.put(nextMeta, META_KEY);
-      delReq.onerror = () => reject(delReq.error ?? new Error('Ошибка удаления данных.'));
-      putMeta.onerror = () => reject(putMeta.error ?? new Error('Ошибка обновления эпохи сброса.'));
+      delReq.onerror = () => reject(delReq.error ?? new Error(t('personalDb.deleteData')));
+      putMeta.onerror = () => reject(putMeta.error ?? new Error(t('personalDb.updateEpoch')));
       tx.oncomplete = () => resolve();
-      tx.onabort = () => reject(tx.error ?? new Error('Транзакция удаления отменена.'));
-      tx.onerror = () => reject(tx.error ?? new Error('Ошибка транзакции удаления.'));
+      tx.onabort = () => reject(tx.error ?? new Error(t('personalDb.deletionAborted')));
+      tx.onerror = () => reject(tx.error ?? new Error(t('personalDb.deleteTransaction')));
     });
 
     return {
@@ -414,7 +415,7 @@ export async function deleteAllPersonalData(): Promise<StorageDeleteAllResult> {
     return {
       status: 'error',
       reason:
-        err instanceof Error ? err.message : 'Не удалось удалить локальные данные.',
+        err instanceof Error ? err.message : t('personalDb.deleteFailed'),
     };
   } finally {
     db.close();
