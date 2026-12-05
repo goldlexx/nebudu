@@ -1,3 +1,4 @@
+import type { Currency } from './currency.ts';
 import { format } from '../i18n/format.ts';
 import { t } from '../i18n/locale.ts';
 import { MILESTONES, type MilestoneItem, type TrackId } from '../content/siteContent.ts';
@@ -8,6 +9,7 @@ export interface DemoInput {
   cigsPerDay: number;
   packPriceRub: number;
   weeklySpendRub: number;
+  currency?: Currency;
 }
 
 export interface DemoMilestoneState {
@@ -68,6 +70,7 @@ export function clampAmount(value: number, min: number, max: number): number {
 export function normalizeDemoInput(input: DemoInput): DemoInput {
   return {
     track: input.track === 'drink' ? 'drink' : 'smoke',
+    ...(input.currency && { currency: input.currency }),
     days: clampInteger(input.days, DEMO_LIMITS.days.min, DEMO_LIMITS.days.max),
     cigsPerDay: clampInteger(
       input.cigsPerDay,
@@ -131,7 +134,7 @@ export function calculateDemoProgress(rawInput: DemoInput): DemoCalculation {
     daysWord,
     trackSub,
     savedRub,
-    savedFormatted: format.money(savedRub),
+    savedFormatted: format.money(savedRub, input.currency),
     avoidedCount,
     avoidedFormatted: format.pieces(avoidedCount),
     nextMilestone,

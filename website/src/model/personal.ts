@@ -1,3 +1,4 @@
+import { expenseCurrencyLabel, isCurrency, type Currency } from './currency.ts';
 import { format } from '../i18n/format.ts';
 import { t } from '../i18n/locale.ts';
 import {
@@ -25,15 +26,29 @@ export interface AttemptRecord {
   achievements: AchievementsMap;
 }
 
+interface ForeignExpense {
+  currency: Exclude<Currency, 'RUB'>;
+  hundredths: number | null;
+}
+
+export interface CounterBaseInput {
+  cigsPerDay?: number | null;
+  packPriceKopecks?: number | null;
+  weeklySpendKopecks?: number | null;
+  foreignExpense?: ForeignExpense;
+}
+
 export interface SmokeCounterV1 {
   startedAt: string | null;
   cigarettesPerDay: number | null;
   packPriceKopecks: number | null;
+  foreignExpense?: ForeignExpense;
 }
 
 export interface DrinkCounterV1 {
   startedAt: string | null;
   weeklySpendKopecks: number | null;
+  foreignExpense?: ForeignExpense;
 }
 
 export interface SmokeTrackStateV1 {
@@ -259,15 +274,16 @@ export function parseOptionalInt(
 export function parseOptionalRublesToKopecks(
   raw: string,
   maxRubles: number,
+  currency: Currency = 'RUB',
 ): { ok: true; value: number | null } | { ok: false; error: string } {
   const trimmed = raw.trim().replace(',', '.');
   if (trimmed === '') return { ok: true, value: null };
   if (!/^\d+(\.\d{1,2})?$/.test(trimmed)) {
-    return { ok: false, error: t('personal.moneyInput', { maxRubles }) };
+    return { ok: false, error: t('personal.moneyInput', { maxRubles, currency: expenseCurrencyLabel(currency) }) };
   }
   const rubles = Number(trimmed);
   if (!Number.isFinite(rubles) || rubles < 0 || rubles > maxRubles) {
-    return { ok: false, error: t('personal.moneyRange', { maxRubles }) };
+    return { ok: false, error: t('personal.moneyRange', { maxRubles, currency: expenseCurrencyLabel(currency) }) };
   }
   return { ok: true, value: Math.round(rubles * 100) };
 }
@@ -333,6 +349,13 @@ export function syncAllTrackAchievements(
   };
 }
 
+export function getCounterExpense(counter: SmokeCounterV1 | DrinkCounterV1) {
+  return counter.foreignExpense ?? {
+    currency: 'RUB' as const,
+    hundredths: 'packPriceKopecks' in counter ? counter.packPriceKopecks : counter.weeklySpendKopecks,
+  };
+}
+
 export function computePersonalProgress(
   track: TrackId,
   trackState: SmokeTrackStateV1 | DrinkTrackStateV1,
@@ -347,22 +370,20 @@ export function computePersonalProgress(
   let savedRub: number | null = null;
   let avoidedCount: number | null = null;
 
+  const { hundredths, currency } = getCounterExpense(trackState.counter);
   if (track === 'smoke') {
     const c = (trackState as SmokeTrackStateV1).counter;
-    if (c.cigarettesPerDay !== null && c.packPriceKopecks !== null) {
+    if (c.cigarettesPerDay !== null && hundredths !== null) {
       hasBase = true;
       if (hasStarted) {
-        savedRub = (fullDays * c.cigarettesPerDay * c.packPriceKopecks) / 2000;
+        savedRub = (fullDays * c.cigarettesPerDay * hundredths) / 2000;
         avoidedCount = fullDays * c.cigarettesPerDay;
       }
     }
-  } else {
-    const c = (trackState as DrinkTrackStateV1).counter;
-    if (c.weeklySpendKopecks !== null) {
-      hasBase = true;
-      if (hasStarted) {
-        savedRub = (fullDays * c.weeklySpendKopecks) / 700;
-      }
+  } else if (hundredths !== null) {
+    hasBase = true;
+    if (hasStarted) {
+      savedRub = (fullDays * hundredths) / 700;
     }
   }
 
@@ -407,7 +428,7 @@ export function computePersonalProgress(
     daysWord: pluralizeDays(fullDays),
     hasBase,
     savedRub,
-    savedFormatted: savedRub !== null ? format.money(savedRub) : null,
+    savedFormatted: savedRub !== null ? format.money(savedRub, currency) : null,
     avoidedCount,
     avoidedFormatted: avoidedCount !== null ? format.pieces(avoidedCount) : null,
     nextMilestone,
@@ -604,6 +625,15 @@ function validateNullableBoundInt(value: unknown, min: number, max: number): num
   return undefined;
 }
 
+function validateForeignExpense(value: unknown, limit: number): ForeignExpense | null | undefined {
+  if (value === undefined) return null;
+  if (!value || typeof value !== 'object') return undefined;
+  const { currency, hundredths } = value as Record<string, unknown>;
+  const amount = validateNullableBoundInt(hundredths, 0, limit * 100);
+  if (!isCurrency(currency) || currency === 'RUB' || amount === undefined) return undefined;
+  return { currency, hundredths: amount };
+}
+
 export function validateSnapshot(raw: unknown): SnapshotValidationResult {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
     return { ok: false, reason: 'corrupt' };
@@ -668,7 +698,13 @@ export function validateSnapshot(raw: unknown): SnapshotValidationResult {
     DEMO_LIMITS.weeklySpendRub.max * 100,
   );
 
+  const smokeExpense = validateForeignExpense(smokeCounter.foreignExpense, DEMO_LIMITS.packPriceRub.max);
+  const drinkExpense = validateForeignExpense(drinkCounter.foreignExpense, DEMO_LIMITS.weeklySpendRub.max);
   if (
+    smokeExpense === undefined ||
+    drinkExpense === undefined ||
+    (smokeExpense && packKopecks !== null) ||
+    (drinkExpense && weeklyKopecks !== null) ||
     smokeStartedAt === undefined ||
     drinkStartedAt === undefined ||
     cigs === undefined ||
@@ -714,6 +750,7 @@ export function validateSnapshot(raw: unknown): SnapshotValidationResult {
             startedAt: smokeStartedAt,
             cigarettesPerDay: cigs,
             packPriceKopecks: packKopecks,
+            ...(smokeExpense && { foreignExpense: smokeExpense }),
           },
           journal: smokeJournal,
           achievements: smokeAch,
@@ -724,6 +761,7 @@ export function validateSnapshot(raw: unknown): SnapshotValidationResult {
           counter: {
             startedAt: drinkStartedAt,
             weeklySpendKopecks: weeklyKopecks,
+            ...(drinkExpense && { foreignExpense: drinkExpense }),
           },
           journal: drinkJournal,
           achievements: drinkAch,

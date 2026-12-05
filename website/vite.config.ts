@@ -29,6 +29,11 @@ function localizeHtml(html: string, language: Language, page: LocalizedPage) {
     switchName: getMessage(`LanguageSwitch.${alternate}`, language)!,
     switchLabel: getMessage('LanguageSwitch.label', language)!,
   };
+  if (language === 'en') {
+    html = html.replace(/<picture data-wordmark>[\s\S]*?<\/picture>/g, (picture) => picture
+      .replace(/srcset="[^"]+"/, 'srcset="/brand/logo-en-dark.svg"')
+      .replace(/src="[^"]+"/, 'src="/brand/logo-en-light.svg"'));
+  }
   return html.replace(/\{\{([\w.]+)\}\}/g, (_token, key: string) => {
     if (key === 'privacyBody') return privacyDocuments[language];
     if (key === 'alternates') {

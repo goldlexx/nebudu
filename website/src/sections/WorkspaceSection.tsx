@@ -1,9 +1,11 @@
 import { format } from '../i18n/format';
-import { messageParts, t } from '../i18n/locale.ts';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type Dispatch, type KeyboardEvent, type SetStateAction } from 'react';
+import { getCurrentLanguage, messageParts, t } from '../i18n/locale.ts';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type Dispatch, type KeyboardEvent, type SetStateAction } from 'react';
 import { HOME_HREF, WORKSPACE_TABS, workspaceTabHref, type WorkspaceTab } from '../navigation';
 import { PersonalReasons, type PersonalReasonActions } from './PersonalReasons';
 import type { StorageMeta } from '../storage/personalDb';
+import { CurrencyField } from '../components/CurrencyField';
+import { expenseCurrencyLabel, type Currency } from '../model/currency';
 import { TrackSwitch } from '../components/TrackSwitch';
 import { AlcoholSafety } from '../components/AlcoholSafety';
 import { MILESTONES, WEB_EXPORT_NOTICE, type TrackId } from '../content/siteContent';
@@ -12,6 +14,7 @@ import {
   JOURNAL_NOTE_MAX_LENGTH,
   buildExportPayload,
   computePersonalProgress,
+  getCounterExpense,
   kopecksToInputRubles,
   parseLocalDateTimeToUtcIso,
   parseOptionalInt,
@@ -19,11 +22,10 @@ import {
   previewStartCorrection,
   toLocalDateKey,
   utcIsoToLocalParts,
-  type DrinkTrackStateV1,
+  type CounterBaseInput,
   type JournalEntryV1,
   type JournalMood,
   type PersonalSnapshotV1,
-  type SmokeTrackStateV1,
   type StartCorrectionPreview,
 } from '../model/personal';
 
@@ -59,19 +61,11 @@ interface WorkspaceSectionProps extends PersonalReasonActions {
   onStartCounter: (
     track: TrackId,
     startedAtIso: string,
-    base: {
-      cigsPerDay?: number | null;
-      packPriceKopecks?: number | null;
-      weeklySpendKopecks?: number | null;
-    },
+    base: CounterBaseInput,
   ) => Promise<boolean>;
   onUpdateBase: (
     track: TrackId,
-    base: {
-      cigsPerDay?: number | null;
-      packPriceKopecks?: number | null;
-      weeklySpendKopecks?: number | null;
-    },
+    base: CounterBaseInput,
   ) => Promise<boolean>;
   onConfirmStartCorrection: (track: TrackId, newStartedAtIso: string) => Promise<boolean>;
   onConfirmRestart: (track: TrackId, restartAtIso: string) => Promise<boolean>;
@@ -292,6 +286,9 @@ export default function WorkspaceSection({
   const [startDate, setStartDate] = useState(nowParts.dateYmd);
   const [startTime, setStartTime] = useState(nowParts.timeHm);
   const [cigsDraft, setCigsDraft] = useState('');
+  const defaultCurrency = getCurrentLanguage() === 'en' ? 'USD' : 'RUB';
+  const [currencyDraft, setCurrencyDraft] = useState<Currency>(defaultCurrency);
+  const currency = expenseCurrencyLabel(currencyDraft);
   const [packDraft, setPackDraft] = useState('');
   const [weeklyDraft, setWeeklyDraft] = useState('');
   const [formError, setFormError] = useState<CounterError | null>(null);
@@ -346,17 +343,28 @@ export default function WorkspaceSection({
     setActionPanel((panel) => panel === 'restart' ? 'none' : panel);
   }, [activeTab]);
 
-  // Синхронизация черновиков параметров расчёта при переключении направления или сбросе счётчика
-  useEffect(() => {
-    if (isSmoke) {
-      const c = (trackState as SmokeTrackStateV1).counter;
-      setCigsDraft(c.cigarettesPerDay !== null ? String(c.cigarettesPerDay) : '');
-      setPackDraft(kopecksToInputRubles(c.packPriceKopecks));
+  const syncExpenseDraft = useCallback(() => {
+    const { counter } = trackState;
+    const expense = getCounterExpense(counter);
+    setCurrencyDraft(counter.startedAt !== null || expense.hundredths !== null || counter.foreignExpense
+      ? expense.currency : defaultCurrency);
+    if ('cigarettesPerDay' in counter) {
+      setCigsDraft(counter.cigarettesPerDay === null ? '' : String(counter.cigarettesPerDay));
+      setPackDraft(kopecksToInputRubles(expense.hundredths));
     } else {
-      const c = (trackState as DrinkTrackStateV1).counter;
-      setWeeklyDraft(kopecksToInputRubles(c.weeklySpendKopecks));
+      setWeeklyDraft(kopecksToInputRubles(expense.hundredths));
     }
-  }, [track, isSmoke, progress.hasStarted, trackState]);
+  }, [trackState, defaultCurrency]);
+
+  useEffect(syncExpenseDraft, [syncExpenseDraft, resetGeneration]);
+
+  const changeCurrency = (next: Currency) => {
+    setCurrencyDraft(next);
+    setPackDraft('');
+    setWeeklyDraft('');
+    setFormError(null);
+    setActionError(null);
+  };
 
   const cells = useMemo(() => {
     const today = new Date(nowMs);
@@ -601,6 +609,13 @@ export default function WorkspaceSection({
         return invalidBase(field, field === 'cigs' ? t('WorkspaceSection.integerRequired') : t('WorkspaceSection.moneyRequired'));
       }
     }
+    const saved = getCounterExpense(trackState.counter);
+    const raw = isSmoke ? packDraft : weeklyDraft;
+    if (saved.hundredths !== null && saved.currency !== currencyDraft && !raw.trim()) {
+      return invalidBase(isSmoke ? 'pack' : 'weekly', t('currency.newAmount'));
+    }
+    const foreignExpense = (hundredths: number | null): CounterBaseInput['foreignExpense'] =>
+      currencyDraft === 'RUB' ? undefined : { currency: currencyDraft, hundredths };
     if (isSmoke) {
       const cigsRes = parseOptionalInt(
         cigsDraft,
@@ -608,7 +623,7 @@ export default function WorkspaceSection({
         DEMO_LIMITS.cigsPerDay.max,
       );
       if (!cigsRes.ok) return invalidBase('cigs', t('WorkspaceSection.cigarettesError', { error: cigsRes.error }));
-      const packRes = parseOptionalRublesToKopecks(packDraft, DEMO_LIMITS.packPriceRub.max);
+      const packRes = parseOptionalRublesToKopecks(packDraft, DEMO_LIMITS.packPriceRub.max, currencyDraft);
       if (!packRes.ok) return invalidBase('pack', t('WorkspaceSection.packError', { error: packRes.error }));
       if ((cigsRes.value === null) !== (packRes.value === null)) {
         return {
@@ -622,18 +637,22 @@ export default function WorkspaceSection({
         ok: true as const,
         base: {
           cigsPerDay: cigsRes.value,
-          packPriceKopecks: packRes.value,
+          packPriceKopecks: currencyDraft === 'RUB' ? packRes.value : null,
+          foreignExpense: foreignExpense(packRes.value),
         },
       };
     }
 
-    const weeklyRes = parseOptionalRublesToKopecks(weeklyDraft, DEMO_LIMITS.weeklySpendRub.max);
+    const weeklyRes = parseOptionalRublesToKopecks(weeklyDraft, DEMO_LIMITS.weeklySpendRub.max, currencyDraft);
     if (!weeklyRes.ok) {
       return invalidBase('weekly', t('WorkspaceSection.weeklyError', { error: weeklyRes.error }));
     }
     return {
       ok: true as const,
-      base: { weeklySpendKopecks: weeklyRes.value },
+      base: {
+        weeklySpendKopecks: currencyDraft === 'RUB' ? weeklyRes.value : null,
+        foreignExpense: foreignExpense(weeklyRes.value),
+      },
     };
   };
 
@@ -677,14 +696,7 @@ export default function WorkspaceSection({
 
   const openBasePanel = () => {
     setActionError(null);
-    if (isSmoke) {
-      const c = (trackState as SmokeTrackStateV1).counter;
-      setCigsDraft(c.cigarettesPerDay !== null ? String(c.cigarettesPerDay) : '');
-      setPackDraft(kopecksToInputRubles(c.packPriceKopecks));
-    } else {
-      const c = (trackState as DrinkTrackStateV1).counter;
-      setWeeklyDraft(kopecksToInputRubles(c.weeklySpendKopecks));
-    }
+    syncExpenseDraft();
     setActionPanel((prev) => (prev === 'base' ? 'none' : 'base'));
   };
 
@@ -852,6 +864,9 @@ export default function WorkspaceSection({
                   onTime={(value) => { setStartTime(value); setFormError(null); }}
                 />
 
+                <CurrencyField value={currencyDraft} onChange={changeCurrency} />
+                <p className="note">{t('currency.hint')}</p>
+
                 {isSmoke ? (
                   <div className="grid2">
                     <label className="field">
@@ -870,7 +885,7 @@ export default function WorkspaceSection({
                       />
                     </label>
                     <label className="field">
-                      {t('WorkspaceSection.packPrice')}
+                      {t('WorkspaceSection.packPrice', { currency })}
                       <input
                         id="personalPackInput"
                         name="pack"
@@ -890,7 +905,7 @@ export default function WorkspaceSection({
                 ) : (
                   <div className="grid2">
                     <label className="field">
-                      {t('WorkspaceSection.optionalWeekly')}
+                      {t('WorkspaceSection.optionalWeekly', { currency })}
                       <input
                         id="personalWeeklyInput"
                         name="weekly"
@@ -1381,6 +1396,8 @@ export default function WorkspaceSection({
               {actionPanel === 'base' && (
                 <form className="personal-subpanel" id="editBasePanel" noValidate onSubmit={handleSaveBase}>
                   <h3>{t('WorkspaceSection.budgetTitle')}</h3>
+                  <CurrencyField value={currencyDraft} onChange={changeCurrency} />
+                  <p className="note">{t('currency.hint')}</p>
                   {isSmoke ? (
                     <div className="grid2">
                       <label className="field">
@@ -1399,7 +1416,7 @@ export default function WorkspaceSection({
                         />
                       </label>
                       <label className="field">
-                        {t('WorkspaceSection.packPrice')}
+                        {t('WorkspaceSection.packPrice', { currency })}
                         <input
                           id="editPackInput"
                           name="pack"
@@ -1419,7 +1436,7 @@ export default function WorkspaceSection({
                   ) : (
                     <div className="grid2">
                       <label className="field">
-                        {t('WorkspaceSection.weekly')}
+                        {t('WorkspaceSection.weekly', { currency })}
                         <input
                           id="editWeeklyInput"
                           name="weekly"

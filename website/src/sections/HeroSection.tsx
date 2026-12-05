@@ -1,6 +1,8 @@
 import { format } from '../i18n/format';
 import { t } from '../i18n/locale.ts';
 import { useState, type ChangeEvent } from 'react';
+import { CurrencyField } from '../components/CurrencyField';
+import { expenseCurrencyLabel, type Currency } from '../model/currency';
 import { TelegramIcon } from '../components/TelegramIcon';
 import { TrackSwitch } from '../components/TrackSwitch';
 import { ExternalLink } from '../components/ExternalLink';
@@ -27,7 +29,7 @@ interface HeroSectionProps {
 }
 
 function DemoNumberField({
-  id, label, value, min, max, onChange, amount = false, hintId,
+  id, label, value, min, max, onChange, currency, hintId,
 }: {
   id: string;
   label: string;
@@ -35,15 +37,16 @@ function DemoNumberField({
   min: number;
   max: number;
   onChange: (value: number) => void;
-  amount?: boolean;
+  currency?: Currency;
   hintId?: string;
 }) {
   const [error, setError] = useState<string | null>(null);
+  const amount = currency !== undefined;
   const errorId = `${id}Error`;
   const update = ({ target }: ChangeEvent<HTMLInputElement>) => {
     const { badInput, rangeOverflow, rangeUnderflow, stepMismatch } = target.validity;
     if (badInput || rangeOverflow || rangeUnderflow || stepMismatch) {
-      setError(amount ? t('HeroSection.invalidMoney', { min, max }) : t('HeroSection.invalidInteger', { min, max }));
+      setError(amount ? t('HeroSection.invalidMoney', { min, max, currency: expenseCurrencyLabel(currency) }) : t('HeroSection.invalidInteger', { min, max }));
       return;
     }
     setError(null);
@@ -71,6 +74,7 @@ function DemoNumberField({
 
 export function HeroSection({ input, calc, onUpdateInput, onOpenDrinkTelegram }: HeroSectionProps) {
   const isSmoke = input.track === 'smoke';
+  const currency = input.currency ?? 'RUB';
   const bot = isSmoke ? TELEGRAM_SMOKE_BOT : TELEGRAM_DRINK_BOT;
   const telegramLabel = <><TelegramIcon /><span>{t('HeroSection.telegram', { track: t(isSmoke ? 'siteContent.smoke' : 'siteContent.drink') })}</span></>;
 
@@ -230,30 +234,35 @@ export function HeroSection({ input, calc, onUpdateInput, onOpenDrinkTelegram }:
                   onChange={(e) => onUpdateInput({ days: Number(e.target.value) })}
                 />
               </div>
+              <CurrencyField value={currency} onChange={(next) => onUpdateInput({
+                currency: next,
+                packPriceRub: next === 'RUB' ? 250 : 8,
+                weeklySpendRub: next === 'RUB' ? 2100 : 35,
+              })} />
               {isSmoke ? (
-                <div className="grid2" id="smokeInputs" key="smoke">
+                <div className="grid2" id="smokeInputs" key={'smoke-' + currency}>
                   <DemoNumberField
                     id="cigsInput" label={t('HeroSection.cigarettes')}
                     {...DEMO_LIMITS.cigsPerDay} value={input.cigsPerDay}
                     onChange={(cigsPerDay) => onUpdateInput({ cigsPerDay })}
                   />
                   <DemoNumberField
-                    id="packInput" label={t('HeroSection.packPrice')}
+                    id="packInput" label={t('HeroSection.packPrice', { currency: expenseCurrencyLabel(currency) })}
                     {...DEMO_LIMITS.packPriceRub} value={input.packPriceRub}
                     onChange={(packPriceRub) => onUpdateInput({ packPriceRub })}
-                    hintId="demoPackSize" amount
+                    hintId="demoPackSize" currency={currency}
                   />
                   <p className="note pack-size" id="demoPackSize">
                     {t('HeroSection.packSize')}
                   </p>
                 </div>
               ) : (
-                <div className="grid2" id="drinkInputs" key="drink">
+                <div className="grid2" id="drinkInputs" key={'drink-' + currency}>
                   <DemoNumberField
-                    id="weeklyInput" label={t('HeroSection.weeklySpend')}
+                    id="weeklyInput" label={t('HeroSection.weeklySpend', { currency: expenseCurrencyLabel(currency) })}
                     {...DEMO_LIMITS.weeklySpendRub} value={input.weeklySpendRub}
                     onChange={(weeklySpendRub) => onUpdateInput({ weeklySpendRub })}
-                    amount
+                    currency={currency}
                   />
                 </div>
               )}
