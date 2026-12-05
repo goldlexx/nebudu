@@ -1,4 +1,5 @@
-import { t } from '../i18n/locale.ts';
+import { localeHref } from '../i18n/paths';
+import { getCurrentLanguage, t } from '../i18n/locale.ts';
 import { BrandMark } from '../components/BrandMark';
 import { AnalyticsConsent } from '../components/AnalyticsConsent';
 import { TELEGRAM_SMOKE_BOT, type ThemeChoice } from '../content/siteContent';
@@ -16,7 +17,7 @@ export function Footer({ theme, isWorkspace }: FooterProps) {
   if (isWorkspace) {
     return (
       <footer className="footer footer-workspace container">
-        <a className="privacy-link" href="/privacy/">{t('Footer.privacy')}</a>
+        <a className="privacy-link" href={localeHref(getCurrentLanguage(), 'privacy')}>{t('Footer.privacy')}</a>
         <AnalyticsConsent />
       </footer>
     );
@@ -42,7 +43,7 @@ export function Footer({ theme, isWorkspace }: FooterProps) {
           </a>
           <a href={WORKSPACE_HREF}>{t('Footer.workspace')}</a>
           <a href="#android">{t('Footer.android')}</a>
-          <a className="privacy-link" href="/privacy/">{t('Footer.privacy')}</a>
+          <a className="privacy-link" href={localeHref(getCurrentLanguage(), 'privacy')}>{t('Footer.privacy')}</a>
           <AnalyticsConsent />
         </nav>
       </div>

@@ -1,4 +1,5 @@
-import { messageParts, t } from '../i18n/locale.ts';
+import { localeHref } from '../i18n/paths';
+import { getCurrentLanguage, messageParts, t } from '../i18n/locale.ts';
 import { useEffect, useRef, useState } from 'react';
 import { metrica, metricaConsentKey } from '../metrica';
 
@@ -39,7 +40,7 @@ export function AnalyticsConsent() {
         ref={triggerRef}
         id="analytics-settings"
         className="privacy-link"
-        href="/#analytics-settings"
+        href={localeHref(getCurrentLanguage(), 'home', '#analytics-settings')}
         aria-haspopup="dialog"
         onClick={(event) => {
           if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
@@ -56,7 +57,7 @@ export function AnalyticsConsent() {
         <div className="d-body">
           <p className="d-lead">
             {messageParts('AnalyticsConsent.description', {
-              terms: <a key="terms" href="/privacy/#analytics">{t('AnalyticsConsent.terms')}</a>,
+              terms: <a key="terms" href={localeHref(getCurrentLanguage(), 'privacy', '#analytics')}>{t('AnalyticsConsent.terms')}</a>,
             })}
           </p>
           <p role="status">{consent === 'allowed' ? t('AnalyticsConsent.enabled') : t('AnalyticsConsent.disabled')}</p>

@@ -9,7 +9,8 @@
     <meta name="referrer" content="no-referrer" />
     <title>{{static.privacyTitle}}</title>
     <meta name="description" content="{{static.privacyDescription}}" />
-    <link rel="canonical" href="https://xn--90agb5a6ab.xn--p1ai/privacy/" />
+    <link rel="canonical" href="{{canonical}}" />
+    {{alternates}}
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="icon" type="image/png" href="/favicon.png" />
     <link rel="stylesheet" href="/src/styles/tokens.css" />
@@ -19,8 +20,8 @@
     <meta property="og:site_name" content="{{BrandMark.name}}" />
     <meta property="og:title" content="{{static.privacyTitle}}" />
     <meta property="og:description" content="{{static.privacyDescription}}" />
-    <meta property="og:url" content="https://xn--90agb5a6ab.xn--p1ai/privacy/" />
-    <meta property="og:image" content="https://xn--90agb5a6ab.xn--p1ai/og-card.png" />
+    <meta property="og:url" content="{{canonical}}" />
+    <meta property="og:image" content="{{socialImage}}" />
     <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
@@ -28,24 +29,35 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="{{static.privacyTitle}}" />
     <meta name="twitter:description" content="{{static.privacyDescription}}" />
-    <meta name="twitter:image" content="https://xn--90agb5a6ab.xn--p1ai/og-card.png" />
+    <meta name="twitter:image" content="{{socialImage}}" />
     <meta name="twitter:image:alt" content="{{static.socialImageAlt}}" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebPage",
+        "@id": "{{canonical}}#webpage",
+        "url": "{{canonical}}",
+        "name": "{{jsonTitle}}",
+        "inLanguage": "{{language}}"
+      }
+    </script>
   </head>
   <body>
     <a class="skip-link btn btn-ink" href="#privacy-main">{{SkipLink.skip}}</a>
     <header class="site-header privacy-header">
       <div class="container header-inner">
-        <a href="/" class="logo-link" aria-label="{{Header.home}}">
+        <a href="{{homePath}}" class="logo-link" aria-label="{{Header.home}}">
           <picture>
             <source srcset="/src/assets/brand/logo-dark.svg" media="(prefers-color-scheme: dark)" />
             <img src="/src/assets/brand/logo-light.svg" alt="{{BrandMark.name}}" class="logo" width="300" height="83" />
           </picture>
         </a>
         <div class="header-actions">
+          <a class="btn btn-round locale-switch" id="privacyLanguage" href="{{switchHref}}" hreflang="{{switchLanguage}}" aria-label="{{switchLabel}}: {{switchName}}">{{switchCode}}</a>
           <button type="button" class="btn btn-round" id="themeToggle" aria-label="{{Header.theme}}" aria-pressed="false" disabled>
             <span aria-hidden="true">☾</span>
           </button>
-          <a href="/" class="btn btn-compact">{{static.home}}</a>
+          <a href="{{homePath}}" class="btn btn-compact">{{static.home}}</a>
         </div>
       </div>
     </header>
@@ -68,10 +80,10 @@
           </p>
         </div>
         <nav class="footer-links" aria-label="{{Footer.links}}">
-          <a href="/">{{static.home}}</a>
-          <a href="/#workspace">{{Header.workspace}}</a>
-          <a href="/#android">{{Footer.android}}</a>
-          <a class="privacy-link" href="/#analytics-settings">{{AnalyticsConsent.title}}</a>
+          <a href="{{homePath}}">{{static.home}}</a>
+          <a href="{{homePath}}#workspace">{{Header.workspace}}</a>
+          <a href="{{homePath}}#android">{{Footer.android}}</a>
+          <a class="privacy-link" href="{{homePath}}#analytics-settings">{{AnalyticsConsent.title}}</a>
         </nav>
       </div>
     </footer>

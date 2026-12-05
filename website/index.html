@@ -9,7 +9,8 @@
     <meta name="referrer" content="no-referrer" />
     <title>{{App.homeTitle}}</title>
     <meta name="description" content="{{static.homeDescription}}" />
-    <link rel="canonical" href="https://xn--90agb5a6ab.xn--p1ai/" />
+    <link rel="canonical" href="{{canonical}}" />
+    {{alternates}}
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="icon" type="image/png" href="/favicon.png" />
     <link rel="stylesheet" href="/src/styles/tokens.css" />
@@ -19,8 +20,8 @@
     <meta property="og:site_name" content="{{BrandMark.name}}" />
     <meta property="og:title" content="{{static.homeSocialTitle}}" />
     <meta property="og:description" content="{{static.homeSocialDescription}}" />
-    <meta property="og:url" content="https://xn--90agb5a6ab.xn--p1ai/" />
-    <meta property="og:image" content="https://xn--90agb5a6ab.xn--p1ai/og-card.png" />
+    <meta property="og:url" content="{{canonical}}" />
+    <meta property="og:image" content="{{socialImage}}" />
     <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
@@ -28,14 +29,14 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="{{App.homeTitle}}" />
     <meta name="twitter:description" content="{{static.homeDescription}}" />
-    <meta name="twitter:image" content="https://xn--90agb5a6ab.xn--p1ai/og-card.png" />
+    <meta name="twitter:image" content="{{socialImage}}" />
     <meta name="twitter:image:alt" content="{{static.socialImageAlt}}" />
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
         "@type": "WebSite",
-        "@id": "https://xn--90agb5a6ab.xn--p1ai/#website",
-        "url": "https://xn--90agb5a6ab.xn--p1ai/",
+        "@id": "{{canonical}}#website",
+        "url": "{{canonical}}",
         "name": "{{jsonBrand}}",
         "inLanguage": "{{language}}"
       }
