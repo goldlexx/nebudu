@@ -1,4 +1,4 @@
-import { t } from './i18n/locale.ts';
+import { getCurrentLanguage, t } from './i18n/locale.ts';
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { TELEGRAM_DRINK_BOT, type ThemeChoice, type TrackId } from './content/siteContent';
 import {
@@ -15,11 +15,13 @@ import {
   createEmptySnapshot,
   deleteJournalEntry,
   deletePersonalReason,
+  getCounterExpense,
   restartTrackCounter,
   syncAllTrackAchievements,
   toLocalDateKey,
   updatePersonalReason,
   upsertJournalEntry,
+  type CounterBaseInput,
   type JournalEntryV1,
   type JournalMood,
   type PersonalSnapshotV1,
@@ -68,7 +70,9 @@ export function App() {
   const [systemTheme, setSystemTheme] = useState<ThemeChoice>();
 
   // Демонстрационное состояние хранится только в памяти и сбрасывается при перезагрузке.
-  const [demoInput, setDemoInput] = useState<DemoInput>(DEFAULT_DEMO_INPUT);
+  const [demoInput, setDemoInput] = useState<DemoInput>(() => getCurrentLanguage() === 'en'
+    ? { ...DEFAULT_DEMO_INPUT, currency: 'USD', packPriceRub: 8, weeklySpendRub: 35 }
+    : DEFAULT_DEMO_INPUT);
   const demoCalc = useMemo(() => calculateDemoProgress(demoInput), [demoInput]);
 
   // Личное состояние загружается из IndexedDB и строго отделено от демонстрации.
@@ -373,11 +377,7 @@ export function App() {
   const handleStartCounter = async (
     track: TrackId,
     startedAtIso: string,
-    base: {
-      cigsPerDay?: number | null;
-      packPriceKopecks?: number | null;
-      weeklySpendKopecks?: number | null;
-    },
+    base: CounterBaseInput,
   ) => {
     return commitPersonalMutation(
       (cur) => {
@@ -392,6 +392,7 @@ export function App() {
                   startedAt: startedAtIso,
                   cigarettesPerDay: base.cigsPerDay ?? null,
                   packPriceKopecks: base.packPriceKopecks ?? null,
+                  foreignExpense: base.foreignExpense,
                 },
               },
             },
@@ -406,6 +407,7 @@ export function App() {
               counter: {
                 startedAt: startedAtIso,
                 weeklySpendKopecks: base.weeklySpendKopecks ?? null,
+                foreignExpense: base.foreignExpense,
               },
             },
           },
@@ -418,14 +420,10 @@ export function App() {
 
   const handleUpdateBase = async (
     track: TrackId,
-    base: {
-      cigsPerDay?: number | null;
-      packPriceKopecks?: number | null;
-      weeklySpendKopecks?: number | null;
-    },
+    base: CounterBaseInput,
   ) => {
-    const expectedSmoke = personalSnapshot.tracks.smoke.counter;
-    const expectedDrink = personalSnapshot.tracks.drink.counter;
+    const expectedCounter = personalSnapshot.tracks[track].counter;
+    const expectedExpense = getCounterExpense(expectedCounter);
 
     return commitPersonalMutation(
       (cur) => {
@@ -440,6 +438,7 @@ export function App() {
                   ...cur.tracks.smoke.counter,
                   cigarettesPerDay: base.cigsPerDay ?? null,
                   packPriceKopecks: base.packPriceKopecks ?? null,
+                  foreignExpense: base.foreignExpense,
                 },
               },
             },
@@ -454,6 +453,7 @@ export function App() {
               counter: {
                 ...cur.tracks.drink.counter,
                 weeklySpendKopecks: base.weeklySpendKopecks ?? null,
+                foreignExpense: base.foreignExpense,
               },
             },
           },
@@ -461,13 +461,12 @@ export function App() {
       },
       t('App.expensesSaved'),
       (cur) => {
-        if (track === 'smoke') {
-          return (
-            cur.tracks.smoke.counter.cigarettesPerDay === expectedSmoke.cigarettesPerDay &&
-            cur.tracks.smoke.counter.packPriceKopecks === expectedSmoke.packPriceKopecks
-          );
-        }
-        return cur.tracks.drink.counter.weeklySpendKopecks === expectedDrink.weeklySpendKopecks;
+        const counter = cur.tracks[track].counter;
+        const expense = getCounterExpense(counter);
+        return counter.startedAt === expectedCounter.startedAt &&
+          expense.currency === expectedExpense.currency && expense.hundredths === expectedExpense.hundredths &&
+          (!('cigarettesPerDay' in counter) || ('cigarettesPerDay' in expectedCounter &&
+            counter.cigarettesPerDay === expectedCounter.cigarettesPerDay));
       },
     );
   };
