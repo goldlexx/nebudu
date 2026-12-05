@@ -141,9 +141,9 @@ export const privacyEn = `<p class="badge">
   <h2>7. Project resources</h2>
   <p>
     Official website: <a href="/en/">небуду.рф</a>. Links to the project’s Telegram bots,
-    <a href="https://t.me/ne_kuryu_progress_bot" target="_blank" rel="noopener noreferrer">@ne_kuryu_progress_bot<span class="sr-only"> (opens in a new tab)</span></a>
-    («НЕ КУРЮ») and
-    <a href="/en/#direction-drink">«НЕ ПЬЮ»</a>, open only when you choose to follow them.
+    <a href="https://t.me/ne_kuryu_progress_bot" target="_blank" rel="noopener noreferrer">Quit smoking on Telegram<span class="sr-only"> (opens in a new tab)</span></a>
+    («НЕ КУРЮ», @ne_kuryu_progress_bot) and
+    <a href="/en/#direction-drink">Quit drinking on Telegram</a> («НЕ ПЬЮ»), open only when you choose to follow them.
     They do not send any entries or data from the app or website.
     Any interaction with Telegram takes place directly through Telegram and the relevant bots.
   </p>

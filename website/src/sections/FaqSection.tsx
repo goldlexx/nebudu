@@ -1,9 +1,11 @@
-import { messageParts, t } from '../i18n/locale.ts';
+import { Fragment } from 'react';
+import { getCurrentLanguage, messageParts, t } from '../i18n/locale.ts';
 import { ExternalLink } from '../components/ExternalLink';
 import { metrica } from '../metrica';
 import { FAQ_ITEMS, TELEGRAM_SMOKE_BOT } from '../content/siteContent';
 
 export function FaqSection() {
+  const english = getCurrentLanguage() === 'en';
   return (
     <section className="section faq-section" id="faq">
       <div className="container about">
@@ -29,7 +31,14 @@ export function FaqSection() {
                 <p>
                   {messageParts('FaqSection.telegramAnswer', {
                     answer: item.answer,
-                    smoke: <ExternalLink key="smoke" href={TELEGRAM_SMOKE_BOT.url}>{TELEGRAM_SMOKE_BOT.handle}</ExternalLink>,
+                    smoke: (
+                      <Fragment key="smoke">
+                        <ExternalLink href={TELEGRAM_SMOKE_BOT.url}>
+                          {english ? t('Footer.smokeTelegram') : TELEGRAM_SMOKE_BOT.handle}
+                        </ExternalLink>
+                        {english && ` (${TELEGRAM_SMOKE_BOT.handle})`}
+                      </Fragment>
+                    ),
                     drink: <a key="drink" href="#direction-drink">{t('FaqSection.drinkTelegram')}</a>,
                   })}
                 </p>

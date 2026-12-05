@@ -507,6 +507,10 @@ html:has(.workspace-short) { scroll-padding-block: 0; scroll-behavior: auto; }
   .privacy-header .btn-compact { padding-inline: 10px; white-space: nowrap; }
 }
 
+@media (max-width: 340px) {
+  html:lang(en) .workspace-header .btn-sos { white-space: normal; line-height: 1.15; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
