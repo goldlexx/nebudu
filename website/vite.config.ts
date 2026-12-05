@@ -1,27 +1,49 @@
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
-import { getCurrentLanguage, getLocale, getMessage, type Language } from './src/i18n/locale';
+import { getLocale, getMessage } from './src/i18n/locale';
+import { alternateLanguage, defaultLanguage, languageForPath, languageRoots, localeHref, siteOrigin, type Language, type LocalizedPage } from './src/i18n/paths';
 import { privacyRu } from './src/i18n/locales/ru/privacy';
+import { privacyEn } from './src/i18n/locales/en/privacy';
 
-const privacyDocuments: Partial<Record<Language, string>> = { ru: privacyRu };
+const privacyDocuments = { ru: privacyRu, en: privacyEn } satisfies Record<Language, string>;
+const socialImages = { ru: '/og-card.png', en: '/og-card-en.png' } satisfies Record<Language, string>;
+const htmlEntries = { 'index.html': 'home', 'privacy/index.html': 'privacy' } as const;
 
 const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (character) => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
 })[character]!);
 
-function localizeHtml(html: string) {
-  const language = getCurrentLanguage();
+function localizeHtml(html: string, language: Language, page: LocalizedPage) {
+  const alternate = alternateLanguage(language);
+  const title = getMessage(page === 'home' ? 'App.homeTitle' : 'static.privacyTitle', language);
+  const canonical = siteOrigin + localeHref(language, page);
+  const tokens: Record<string, string> = {
+    language,
+    socialLocale: getLocale(language).replace('-', '_'),
+    canonical,
+    homePath: localeHref(language),
+    socialImage: siteOrigin + socialImages[language],
+    switchHref: localeHref(alternate, page),
+    switchLanguage: alternate,
+    switchCode: alternate.toUpperCase(),
+    switchName: getMessage(`LanguageSwitch.${alternate}`, language)!,
+    switchLabel: getMessage('LanguageSwitch.label', language)!,
+  };
   return html.replace(/\{\{([\w.]+)\}\}/g, (_token, key: string) => {
-    if (key === 'language') return escapeHtml(language);
-    if (key === 'socialLocale') return escapeHtml(getLocale().replace('-', '_'));
+    if (key === 'privacyBody') return privacyDocuments[language];
+    if (key === 'alternates') {
+      return [...Object.keys(languageRoots), 'x-default'].map((tag) => {
+        const path = localeHref(tag === 'x-default' ? defaultLanguage : tag as Language, page);
+        return `<link rel="alternate" hreflang="${tag}" href="${siteOrigin}${path}" />`;
+      }).join('\n    ');
+    }
     if (key === 'jsonBrand') {
-      return JSON.stringify(getMessage('BrandMark.name')).slice(1, -1).replace(/</g, '\\u003c');
+      return JSON.stringify(getMessage('BrandMark.name', language)).slice(1, -1).replace(/</g, '\\u003c');
     }
-    if (key === 'privacyBody') {
-      // The privacy document is maintained as reviewed, repository-owned HTML.
-      return privacyDocuments[language] ?? privacyRu;
+    if (key === 'jsonTitle') {
+      return JSON.stringify(title).slice(1, -1).replace(/</g, '\\u003c');
     }
-    const message = getMessage(key);
+    const message = tokens[key] ?? getMessage(key, language);
     if (message === undefined || /\{\w+\}/.test(message)) {
       throw new Error(`Invalid static translation key: ${key}`);
     }
@@ -29,12 +51,61 @@ function localizeHtml(html: string) {
   });
 }
 
+function localizedPages(): Plugin {
+  return {
+    name: 'localize-html',
+    configureServer(server) {
+      server.middlewares.use((request, _response, next) => {
+        const incoming = request as { url?: string; originalUrl?: string };
+        const original = incoming.url ?? '/';
+        const pathname = original.split('?')[0];
+        const language = languageForPath(pathname);
+        const page = pathname.startsWith(localeHref(language, 'privacy')) ? 'privacy' : 'home';
+        if (language !== defaultLanguage && pathname === localeHref(language, page)) {
+          incoming.originalUrl ??= original;
+          incoming.url = localeHref(defaultLanguage, page);
+        }
+        next();
+      });
+    },
+    transformIndexHtml: {
+      order: 'post',
+      handler(html, context) {
+        if (!context.server) return html;
+        const pathname = (context.originalUrl ?? context.path).split('?')[0];
+        const language = languageForPath(pathname);
+        return localizeHtml(html, language, pathname.includes('/privacy') ? 'privacy' : 'home');
+      },
+    },
+    generateBundle: {
+      order: 'post',
+      handler(_options, bundle) {
+        for (const [fileName, page] of Object.entries(htmlEntries)) {
+          const asset = bundle[fileName];
+          if (!asset || asset.type !== 'asset' || typeof asset.source !== 'string') continue;
+          const source = asset.source;
+          asset.source = localizeHtml(source, defaultLanguage, page);
+          for (const language of Object.keys(languageRoots) as Language[]) {
+            if (language === defaultLanguage) continue;
+            this.emitFile({
+              type: 'asset',
+              fileName: `${localeHref(language, page).slice(1)}index.html`,
+              source: localizeHtml(source, language, page),
+            });
+          }
+        }
+        const notFound = bundle['404.html'];
+        if (notFound?.type === 'asset' && typeof notFound.source === 'string') {
+          notFound.source = localizeHtml(notFound.source, defaultLanguage, 'home');
+        }
+      },
+    },
+  };
+}
+
 export default defineConfig({
   base: '/',
-  plugins: [
-    { name: 'localize-html', transformIndexHtml: { order: 'pre', handler: localizeHtml } },
-    react(),
-  ],
+  plugins: [localizedPages(), react()],
   build: {
     rollupOptions: {
       input: {

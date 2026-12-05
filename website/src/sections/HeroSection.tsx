@@ -72,7 +72,7 @@ function DemoNumberField({
 export function HeroSection({ input, calc, onUpdateInput, onOpenDrinkTelegram }: HeroSectionProps) {
   const isSmoke = input.track === 'smoke';
   const bot = isSmoke ? TELEGRAM_SMOKE_BOT : TELEGRAM_DRINK_BOT;
-  const telegramLabel = <><TelegramIcon /><span>{t('HeroSection.telegram', { track: bot.label })}</span></>;
+  const telegramLabel = <><TelegramIcon /><span>{t('HeroSection.telegram', { track: t(isSmoke ? 'siteContent.smoke' : 'siteContent.drink') })}</span></>;
 
   const handleTrackChange = (track: TrackId) => {
     onUpdateInput({ track });

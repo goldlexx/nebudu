@@ -22,13 +22,13 @@ export interface FaqItem {
 }
 
 export const TELEGRAM_SMOKE_BOT = {
-  label: t('siteContent.smoke'),
+  label: 'НЕ КУРЮ',
   handle: '@ne_kuryu_progress_bot',
   url: 'https://t.me/ne_kuryu_progress_bot',
 };
 
 export const TELEGRAM_DRINK_BOT = {
-  label: t('siteContent.drink'),
+  label: 'НЕ ПЬЮ',
   handle: '@happy_without_alcohol_bot',
   url: 'https://t.me/happy_without_alcohol_bot',
 };

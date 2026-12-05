@@ -802,6 +802,8 @@ export function App() {
       <Header
         theme={effectiveTheme}
         isWorkspace={isWorkspace}
+        hash={hash}
+        hasDiaryDraft={Object.keys(journalDrafts).length > 0}
         onToggleTheme={handleToggleTheme}
         onOpenSos={handleOpenSos}
       />

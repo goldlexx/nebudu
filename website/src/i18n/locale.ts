@@ -1,3 +1,5 @@
+import { defaultLanguage, languageForPath, type Language } from './paths.ts';
+import { en } from './locales/en/messages.ts';
 import { ru } from './locales/ru/messages.ts';
 
 export type MessageKey = keyof typeof ru;
@@ -8,15 +10,21 @@ type Values<Key extends MessageKey, Value> = Record<ParametersIn<(typeof ru)[Key
 type Arguments<Key extends MessageKey, Value> =
   [ParametersIn<(typeof ru)[Key]>] extends [never] ? [] : [Values<Key, Value>];
 
-const languages = { ru: { locale: 'ru-RU', dictionary: ru } } satisfies Record<string, {
+declare const __PRERENDER_PATH__: string;
+
+const languages = {
+  ru: { locale: 'ru-RU', dictionary: ru },
+  en: { locale: 'en-GB', dictionary: en },
+} satisfies Record<Language, {
   locale: string;
   dictionary: Dictionary;
 }>;
-export type Language = keyof typeof languages;
-export const defaultLanguage: Language = 'ru';
+export { defaultLanguage };
 
 export function getCurrentLanguage(): Language {
-  return defaultLanguage;
+  const browser = (globalThis as { window?: { location: { pathname: string } } }).window;
+  if (browser) return languageForPath(browser.location.pathname);
+  return typeof __PRERENDER_PATH__ === 'string' ? languageForPath(__PRERENDER_PATH__) : defaultLanguage;
 }
 
 export function getLocale(language = getCurrentLanguage()) {
@@ -27,10 +35,10 @@ export function getDictionary(language = getCurrentLanguage()): Dictionary {
   return languages[language].dictionary;
 }
 
-export function getMessage(key: string) {
+export function getMessage(key: string, language = getCurrentLanguage()) {
   if (!Object.hasOwn(ru, key)) return undefined;
   const validKey = key as MessageKey;
-  return getDictionary()[validKey] || ru[validKey];
+  return getDictionary(language)[validKey] || ru[validKey];
 }
 
 const placeholder = /\{(\w+)\}/g;

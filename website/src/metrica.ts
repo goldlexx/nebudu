@@ -1,5 +1,7 @@
+import { languageRoots, siteOrigin } from './i18n/paths.ts';
+
 export const metricaConsentKey = 'nebudu.analytics-consent.v1';
-const publicUrl = 'https://xn--90agb5a6ab.xn--p1ai/';
+const publicPaths = new Set<string>(Object.values(languageRoots));
 const publicHashes = new Set(['', '#top', '#tracker', '#directions', '#support', '#recovery', '#android', '#faq', '#analytics-settings']);
 const publicGoals = new Set(['start_on_site', 'telegram_open', 'faq_open', 'recovery_expand']);
 
@@ -34,7 +36,7 @@ export function createMetrica(id: number, browser: CounterWindow, page: CounterD
 
   function canSend() {
     const { origin, pathname, search, hash } = browser.location;
-    return getConsent() === 'allowed' && `${origin}${pathname}` === publicUrl && !search && publicHashes.has(hash);
+    return getConsent() === 'allowed' && origin === siteOrigin && publicPaths.has(pathname) && !search && publicHashes.has(hash);
   }
 
   function sync() {
@@ -71,7 +73,7 @@ export function createMetrica(id: number, browser: CounterWindow, page: CounterD
       ecommerce: false, accurateTrackBounce: false, sendTitle: false, disableYtm: true,
     });
     active = true;
-    browser.ym(id, 'hit', publicUrl, { referer: '' });
+    browser.ym(id, 'hit', siteOrigin + browser.location.pathname, { referer: '' });
   }
 
   return {

@@ -1,4 +1,5 @@
-import { t } from '../i18n/locale.ts';
+import { alternateLanguage, localeHref } from '../i18n/paths';
+import { getCurrentLanguage, t } from '../i18n/locale.ts';
 import { BrandMark } from '../components/BrandMark';
 import type { ThemeChoice } from '../content/siteContent';
 
@@ -7,11 +8,15 @@ import { HOME_HREF, WORKSPACE_HREF } from '../navigation';
 interface HeaderProps {
   theme?: ThemeChoice;
   isWorkspace: boolean;
+  hash: string;
+  hasDiaryDraft: boolean;
   onToggleTheme: () => void;
   onOpenSos: (trigger: HTMLElement) => void;
 }
 
-export function Header({ theme, isWorkspace, onToggleTheme, onOpenSos }: HeaderProps) {
+export function Header({ theme, isWorkspace, hash, hasDiaryDraft, onToggleTheme, onOpenSos }: HeaderProps) {
+  const language = alternateLanguage(getCurrentLanguage());
+  const languageName = t(`LanguageSwitch.${language}`);
   return (
     <header className={isWorkspace ? 'site-header workspace-header' : 'site-header'}>
       <div className="container header-inner">
@@ -28,6 +33,18 @@ export function Header({ theme, isWorkspace, onToggleTheme, onOpenSos }: HeaderP
           </nav>
         )}
         <div className="header-actions">
+          <a
+            className="btn btn-round locale-switch"
+            href={localeHref(language, 'home', hash)}
+            hrefLang={language}
+            aria-label={`${t('LanguageSwitch.label')}: ${languageName}`}
+            onClick={(event) => {
+              if (hasDiaryDraft && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey
+                && !window.confirm(t('LanguageSwitch.confirm'))) event.preventDefault();
+            }}
+          >
+            {language.toUpperCase()}
+          </a>
           <button
             type="button"
             className="btn btn-round"

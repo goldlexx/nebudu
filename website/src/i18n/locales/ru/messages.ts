@@ -482,4 +482,8 @@ export const ru = {
   'AndroidSection.shortDays': "{days} дн.",
   'AndroidSection.clock': "09:41",
   'Header.android': "Android",
+  'LanguageSwitch.label': "Язык",
+  'LanguageSwitch.confirm': "При смене языка несохранённые черновики дневника будут потеряны. Продолжить?",
+  'LanguageSwitch.ru': "Русский",
+  'LanguageSwitch.en': "English",
 } as const;

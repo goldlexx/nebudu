@@ -3,6 +3,14 @@ import { loadPersonalSnapshot, mutatePersonalSnapshot } from './storage/personal
 import { createSenderId, subscribeTabSync } from './storage/tabSync';
 import { applyTheme, getSystemTheme } from './theme';
 
+const languageLink = document.querySelector<HTMLAnchorElement>('#privacyLanguage')!;
+const alternatePath = languageLink.pathname;
+function updateLanguageLink() {
+  languageLink.href = alternatePath + window.location.hash;
+}
+window.addEventListener('hashchange', updateLanguageLink);
+updateLanguageLink();
+
 const button = document.querySelector<HTMLButtonElement>('#themeToggle')!;
 const icon = button.querySelector('span')!;
 const logos = document.querySelectorAll<HTMLSourceElement>('picture source');

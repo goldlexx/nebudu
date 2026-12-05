@@ -71,3 +71,23 @@ test('keeps late SDK loads, private routes, query strings and arbitrary goals ou
   metrica.sync();
   assert.deepEqual(commands.slice(2), [[12345, 'reachGoal', 'faq_open'], [12345, 'destruct']]);
 });
+
+test('English analytics uses the localized canonical URL after consent and excludes private routes', () => {
+  const { metrica, location, scripts, commands } = fixture();
+  location.pathname = '/en/';
+  metrica.sync();
+  assert.equal(scripts.length, 0);
+  metrica.setConsent('allowed');
+  assert.equal(scripts.length, 1);
+  scripts[0].onload?.();
+  assert.deepEqual(commands.at(-1), [12345, 'hit', 'https://xn--90agb5a6ab.xn--p1ai/en/', { referer: '' }]);
+  location.hash = '#workspace/diary';
+  metrica.goal('faq_open');
+  metrica.sync();
+  assert.deepEqual(commands.at(-1), [12345, 'destruct']);
+  const length = commands.length;
+  location.pathname = '/en/privacy/';
+  location.hash = '#analytics';
+  metrica.sync();
+  assert.equal(commands.length, length);
+});
