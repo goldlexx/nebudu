@@ -2,7 +2,7 @@ import { format } from '../i18n/format';
 import { t } from '../i18n/locale.ts';
 import { useState, type ChangeEvent } from 'react';
 import { CurrencyField } from '../components/CurrencyField';
-import { expenseCurrencyLabel, type Currency } from '../model/currency';
+import { expenseCurrencyLabel, expenseLimits, type Currency } from '../model/currency';
 import { TelegramIcon } from '../components/TelegramIcon';
 import { TrackSwitch } from '../components/TrackSwitch';
 import { ExternalLink } from '../components/ExternalLink';
@@ -75,6 +75,7 @@ function DemoNumberField({
 export function HeroSection({ input, calc, onUpdateInput, onOpenDrinkTelegram }: HeroSectionProps) {
   const isSmoke = input.track === 'smoke';
   const currency = input.currency ?? 'RUB';
+  const limits = expenseLimits(currency, 'demo');
   const bot = isSmoke ? TELEGRAM_SMOKE_BOT : TELEGRAM_DRINK_BOT;
   const telegramLabel = <><TelegramIcon /><span>{t('HeroSection.telegram', { track: t(isSmoke ? 'siteContent.smoke' : 'siteContent.drink') })}</span></>;
 
@@ -189,7 +190,7 @@ export function HeroSection({ input, calc, onUpdateInput, onOpenDrinkTelegram }:
           >
             <div>
               <dt>{t('HeroSection.savings')}</dt>
-              <dd className="tabular" id="savedValue">
+              <dd className="tabular money-value" data-long={calc.savedFormatted.length > 9} id="savedValue">
                 {calc.savedFormatted}
               </dd>
             </div>
@@ -248,7 +249,7 @@ export function HeroSection({ input, calc, onUpdateInput, onOpenDrinkTelegram }:
                   />
                   <DemoNumberField
                     id="packInput" label={t('HeroSection.packPrice', { currency: expenseCurrencyLabel(currency) })}
-                    {...DEMO_LIMITS.packPriceRub} value={input.packPriceRub}
+                    min={0} max={limits.pack} value={input.packPriceRub}
                     onChange={(packPriceRub) => onUpdateInput({ packPriceRub })}
                     hintId="demoPackSize" currency={currency}
                   />
@@ -260,7 +261,7 @@ export function HeroSection({ input, calc, onUpdateInput, onOpenDrinkTelegram }:
                 <div className="grid2" id="drinkInputs" key={'drink-' + currency}>
                   <DemoNumberField
                     id="weeklyInput" label={t('HeroSection.weeklySpend', { currency: expenseCurrencyLabel(currency) })}
-                    {...DEMO_LIMITS.weeklySpendRub} value={input.weeklySpendRub}
+                    min={0} max={limits.weekly} value={input.weeklySpendRub}
                     onChange={(weeklySpendRub) => onUpdateInput({ weeklySpendRub })}
                     currency={currency}
                   />

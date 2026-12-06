@@ -5,13 +5,14 @@ import { HOME_HREF, WORKSPACE_TABS, workspaceTabHref, type WorkspaceTab } from '
 import { PersonalReasons, type PersonalReasonActions } from './PersonalReasons';
 import type { StorageMeta } from '../storage/personalDb';
 import { CurrencyField } from '../components/CurrencyField';
-import { expenseCurrencyLabel, type Currency } from '../model/currency';
+import { expenseCurrencyLabel, expenseLimits, type Currency } from '../model/currency';
 import { TrackSwitch } from '../components/TrackSwitch';
 import { AlcoholSafety } from '../components/AlcoholSafety';
 import { MILESTONES, WEB_EXPORT_NOTICE, type TrackId } from '../content/siteContent';
-import { DEMO_LIMITS, pluralizeDays } from '../model/demo';
+import { pluralizeDays } from '../model/demo';
 import {
   JOURNAL_NOTE_MAX_LENGTH,
+  PERSONAL_CIGARETTES_LIMITS,
   buildExportPayload,
   computePersonalProgress,
   getCounterExpense,
@@ -289,6 +290,7 @@ export default function WorkspaceSection({
   const defaultCurrency = getCurrentLanguage() === 'en' ? 'USD' : 'RUB';
   const [currencyDraft, setCurrencyDraft] = useState<Currency>(defaultCurrency);
   const currency = expenseCurrencyLabel(currencyDraft);
+  const limits = expenseLimits(currencyDraft, 'personal');
   const [packDraft, setPackDraft] = useState('');
   const [weeklyDraft, setWeeklyDraft] = useState('');
   const [formError, setFormError] = useState<CounterError | null>(null);
@@ -610,6 +612,7 @@ export default function WorkspaceSection({
       }
     }
     const saved = getCounterExpense(trackState.counter);
+    const savedHundredths = saved.currency === currencyDraft ? saved.hundredths : null;
     const raw = isSmoke ? packDraft : weeklyDraft;
     if (saved.hundredths !== null && saved.currency !== currencyDraft && !raw.trim()) {
       return invalidBase(isSmoke ? 'pack' : 'weekly', t('currency.newAmount'));
@@ -619,11 +622,11 @@ export default function WorkspaceSection({
     if (isSmoke) {
       const cigsRes = parseOptionalInt(
         cigsDraft,
-        DEMO_LIMITS.cigsPerDay.min,
-        DEMO_LIMITS.cigsPerDay.max,
+        PERSONAL_CIGARETTES_LIMITS.min,
+        PERSONAL_CIGARETTES_LIMITS.max,
       );
       if (!cigsRes.ok) return invalidBase('cigs', t('WorkspaceSection.cigarettesError', { error: cigsRes.error }));
-      const packRes = parseOptionalRublesToKopecks(packDraft, DEMO_LIMITS.packPriceRub.max, currencyDraft);
+      const packRes = parseOptionalRublesToKopecks(packDraft, limits.pack, currencyDraft, savedHundredths);
       if (!packRes.ok) return invalidBase('pack', t('WorkspaceSection.packError', { error: packRes.error }));
       if ((cigsRes.value === null) !== (packRes.value === null)) {
         return {
@@ -643,7 +646,7 @@ export default function WorkspaceSection({
       };
     }
 
-    const weeklyRes = parseOptionalRublesToKopecks(weeklyDraft, DEMO_LIMITS.weeklySpendRub.max, currencyDraft);
+    const weeklyRes = parseOptionalRublesToKopecks(weeklyDraft, limits.weekly, currencyDraft, savedHundredths);
     if (!weeklyRes.ok) {
       return invalidBase('weekly', t('WorkspaceSection.weeklyError', { error: weeklyRes.error }));
     }
@@ -876,8 +879,8 @@ export default function WorkspaceSection({
                         name="cigs"
                         {...fieldFeedback(formError, 'cigs', 'personalStartError')}
                         type="number"
-                        min={DEMO_LIMITS.cigsPerDay.min}
-                        max={DEMO_LIMITS.cigsPerDay.max}
+                        min={PERSONAL_CIGARETTES_LIMITS.min}
+                        max={PERSONAL_CIGARETTES_LIMITS.max}
                         value={cigsDraft}
                         placeholder={t('WorkspaceSection.notSet')}
                         inputMode="numeric"
@@ -892,7 +895,7 @@ export default function WorkspaceSection({
                         {...fieldFeedback(formError, 'pack', 'personalStartError', 'personalPackSize')}
                         type="number"
                         min={0}
-                        max={DEMO_LIMITS.packPriceRub.max}
+                        max={limits.pack}
                         step="0.01"
                         value={packDraft}
                         placeholder={t('WorkspaceSection.notSet')}
@@ -912,7 +915,7 @@ export default function WorkspaceSection({
                         {...fieldFeedback(formError, 'weekly', 'personalStartError')}
                         type="number"
                         min={0}
-                        max={DEMO_LIMITS.weeklySpendRub.max}
+                        max={limits.weekly}
                         step="0.01"
                         value={weeklyDraft}
                         placeholder={t('WorkspaceSection.notSet')}
@@ -976,7 +979,7 @@ export default function WorkspaceSection({
                 <dl className="personal-stats">
                   <div>
                     <dt>{t('WorkspaceSection.savings')}</dt>
-                    <dd className="tabular" id="personalSavedValue">
+                    <dd className="tabular money-value" data-long={(progress.savedFormatted?.length ?? 0) > 9} id="personalSavedValue">
                       {progress.savedFormatted ?? '—'}
                     </dd>
                   </div>
@@ -1407,8 +1410,8 @@ export default function WorkspaceSection({
                           name="cigs"
                           {...fieldFeedback(actionError, 'cigs', 'editBaseError')}
                           type="number"
-                          min={DEMO_LIMITS.cigsPerDay.min}
-                          max={DEMO_LIMITS.cigsPerDay.max}
+                          min={PERSONAL_CIGARETTES_LIMITS.min}
+                          max={PERSONAL_CIGARETTES_LIMITS.max}
                           value={cigsDraft}
                           placeholder={t('WorkspaceSection.notSet')}
                           inputMode="numeric"
@@ -1423,7 +1426,7 @@ export default function WorkspaceSection({
                           {...fieldFeedback(actionError, 'pack', 'editBaseError', 'editPackSize')}
                           type="number"
                           min={0}
-                          max={DEMO_LIMITS.packPriceRub.max}
+                          max={limits.pack}
                           step="0.01"
                           value={packDraft}
                           placeholder={t('WorkspaceSection.notSet')}
@@ -1443,7 +1446,7 @@ export default function WorkspaceSection({
                           {...fieldFeedback(actionError, 'weekly', 'editBaseError')}
                           type="number"
                           min={0}
-                          max={DEMO_LIMITS.weeklySpendRub.max}
+                          max={limits.weekly}
                           step="0.01"
                           value={weeklyDraft}
                           placeholder={t('WorkspaceSection.notSet')}
