@@ -190,7 +190,7 @@ export function HeroSection({ input, calc, onUpdateInput, onOpenDrinkTelegram }:
           >
             <div>
               <dt>{t('HeroSection.savings')}</dt>
-              <dd className="tabular money-value" data-long={calc.savedFormatted.length > 9} id="savedValue">
+              <dd className="tabular money-value" data-long={calc.savedFormatted.length > 9} data-wide={calc.savedFormatted.length > 12} id="savedValue">
                 {calc.savedFormatted}
               </dd>
             </div>

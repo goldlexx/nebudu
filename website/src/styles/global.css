@@ -132,7 +132,7 @@ h3 { font-size: 1.15rem; font-weight: 700; line-height: 1.25; letter-spacing: -.
 
 .next-line { font-size: 14px; color: var(--on-surface-variant); text-align: center; min-block-size: 2lh; align-content: center; }
 .stage .demo-caption { background: var(--primary-soft); border-color: var(--green); color: var(--on-surface); font-size: 14px; font-weight: 800; padding-inline: 14px; }
-.dot-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; width: 100%; max-width: 360px; text-align: center; }
+.dot-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 12px; width: 100%; max-width: 360px; text-align: center; }
 .dot-stats > div:only-child { grid-column: 1 / -1; }
 .dot-stats dt { font-size: 12px; color: var(--on-surface-muted); }
 .dot-stats dd { font-size: clamp(1.25rem, 2.6vw, 1.7rem); font-weight: 800; letter-spacing: -.03em; margin-top: 2px; overflow-wrap: anywhere; }
@@ -218,7 +218,7 @@ input[type=range] { width: 100%; accent-color: var(--green); height: 28px; margi
 .personal-dot-word { font-size: 13px; font-weight: 800; margin-top: 2px; }
 .personal-meta { display: grid; gap: 8px; min-width: 0; }
 .personal-elapsed { font-size: 15px; font-weight: 700; color: var(--on-surface); }
-.personal-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 20px; padding-block: 14px; border-block: 1px solid var(--outline); }
+.personal-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 12px 20px; padding-block: 14px; border-block: 1px solid var(--outline); }
 .personal-stats dt { font-size: 12px; color: var(--on-surface-muted); }
 .personal-stats dd { font-size: clamp(1.2rem, 2.4vw, 1.55rem); font-weight: 800; letter-spacing: -.03em; margin-top: 2px; }
 .personal-form { display: grid; gap: 14px; }
@@ -527,7 +527,9 @@ html:has(.workspace-short) { scroll-padding-block: 0; scroll-behavior: auto; }
 
 :is(.dot-stats, .personal-stats) > div, .w { container-type: inline-size; }
 .personal-stats dd, .w-row .w { overflow-wrap: anywhere; }
-:is(.dot-stats, .personal-stats, .w) .money-value[data-long="true"] { font-size: clamp(1rem, 11cqi, 1.25rem); }
+.w .money-value[data-long="true"] { font-size: clamp(1rem, 11cqi, 1.25rem); }
+/* Keep both counter values at their regular type size; give exceptionally long amounts a full row. */
+:is(.dot-stats, .personal-stats):has(.money-value[data-wide="true"]) { grid-template-columns: minmax(0, 1fr); }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
