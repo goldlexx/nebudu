@@ -193,6 +193,7 @@ export const en = {
   "Footer.motto": "My Life. My Choice.",
   "Footer.about": " A free project to help people overcome addiction, небуду.рф.",
   "Footer.links": "Project links",
+  "FaqSection.smokeTelegram": "Quit smoking on Telegram",
   "Footer.smokeTelegram": "Quit smoking · Telegram",
   "Footer.drinkTelegram": "Quit drinking · Telegram",
   "Footer.workspace": "Personal space",
