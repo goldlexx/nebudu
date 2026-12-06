@@ -1,4 +1,4 @@
-import type { Currency } from './currency.ts';
+import { expenseLimits, type Currency } from './currency.ts';
 import { format } from '../i18n/format.ts';
 import { t } from '../i18n/locale.ts';
 import { MILESTONES, type MilestoneItem, type TrackId } from '../content/siteContent.ts';
@@ -43,9 +43,7 @@ export const ORBIT_CIRCUMFERENCE = 2 * Math.PI * ORBIT_RADIUS;
 
 export const DEMO_LIMITS = {
   days: { min: 0, max: 365 },
-  cigsPerDay: { min: 0, max: 120 },
-  packPriceRub: { min: 0, max: 10000 },
-  weeklySpendRub: { min: 0, max: 200000 },
+  cigsPerDay: { min: 0, max: 60 },
 } as const;
 
 export const DEFAULT_DEMO_INPUT: DemoInput = {
@@ -68,6 +66,7 @@ export function clampAmount(value: number, min: number, max: number): number {
 }
 
 export function normalizeDemoInput(input: DemoInput): DemoInput {
+  const limits = expenseLimits(input.currency ?? 'RUB', 'demo');
   return {
     track: input.track === 'drink' ? 'drink' : 'smoke',
     ...(input.currency && { currency: input.currency }),
@@ -77,16 +76,8 @@ export function normalizeDemoInput(input: DemoInput): DemoInput {
       DEMO_LIMITS.cigsPerDay.min,
       DEMO_LIMITS.cigsPerDay.max,
     ),
-    packPriceRub: clampAmount(
-      input.packPriceRub,
-      DEMO_LIMITS.packPriceRub.min,
-      DEMO_LIMITS.packPriceRub.max,
-    ),
-    weeklySpendRub: clampAmount(
-      input.weeklySpendRub,
-      DEMO_LIMITS.weeklySpendRub.min,
-      DEMO_LIMITS.weeklySpendRub.max,
-    ),
+    packPriceRub: clampAmount(input.packPriceRub, 0, limits.pack),
+    weeklySpendRub: clampAmount(input.weeklySpendRub, 0, limits.weekly),
   };
 }
 

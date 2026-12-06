@@ -70,7 +70,7 @@ export function AndroidSection({ track, calc, onOpenSos }: AndroidSectionProps) 
               </div>
               <div className="w">
                 <span className="s">{t('AndroidSection.savings')}</span>
-                <span className="v tabular" id="wSaved">
+                <span className="v tabular money-value" data-long={calc.savedFormatted.length > 9} id="wSaved">
                   {calc.savedFormatted}
                 </span>
                 <span className="s" id="wSecond">

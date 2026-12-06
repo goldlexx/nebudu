@@ -6,7 +6,7 @@ import {
   type MilestoneId,
   type TrackId,
 } from '../content/siteContent.ts';
-import { DEMO_LIMITS, pluralizeDays } from './demo.ts';
+import { pluralizeDays } from './demo.ts';
 
 export type ThemePreference = 'system' | 'light' | 'dark';
 export type JournalMood = 'good' | 'hard' | 'slip';
@@ -126,6 +126,10 @@ export const SCHEMA_VERSION = 1 as const;
 export const EXPORT_FORMAT = 'nebudu' as const;
 export const JOURNAL_NOTE_MAX_LENGTH = 240;
 export const REASON_MAX_LENGTH = 80;
+export const PERSONAL_CIGARETTES_LIMITS = { min: 0, max: 120 } as const;
+// JSON v1 and IndexedDB must accept the full range allowed by earlier releases.
+const STORED_PACK_LIMIT = 10000;
+const STORED_WEEKLY_LIMIT = 200000;
 const MS_PER_MINUTE = 60_000;
 const MS_PER_HOUR = 3_600_000;
 const MS_PER_DAY = 86_400_000;
@@ -275,6 +279,7 @@ export function parseOptionalRublesToKopecks(
   raw: string,
   maxRubles: number,
   currency: Currency = 'RUB',
+  savedHundredths: number | null = null,
 ): { ok: true; value: number | null } | { ok: false; error: string } {
   const trimmed = raw.trim().replace(',', '.');
   if (trimmed === '') return { ok: true, value: null };
@@ -282,10 +287,11 @@ export function parseOptionalRublesToKopecks(
     return { ok: false, error: t('personal.moneyInput', { maxRubles, currency: expenseCurrencyLabel(currency) }) };
   }
   const rubles = Number(trimmed);
-  if (!Number.isFinite(rubles) || rubles < 0 || rubles > maxRubles) {
+  const hundredths = Math.round(rubles * 100);
+  if (!Number.isSafeInteger(hundredths) || (rubles > maxRubles && hundredths !== savedHundredths)) {
     return { ok: false, error: t('personal.moneyRange', { maxRubles, currency: expenseCurrencyLabel(currency) }) };
   }
-  return { ok: true, value: Math.round(rubles * 100) };
+  return { ok: true, value: hundredths };
 }
 
 export function kopecksToInputRubles(kopecks: number | null): string {
@@ -684,22 +690,22 @@ export function validateSnapshot(raw: unknown): SnapshotValidationResult {
   const drinkStartedAt = drinkCounter.startedAt === null ? null : isValidIsoUtc(drinkCounter.startedAt) ? drinkCounter.startedAt : undefined;
   const cigs = validateNullableBoundInt(
     smokeCounter.cigarettesPerDay,
-    DEMO_LIMITS.cigsPerDay.min,
-    DEMO_LIMITS.cigsPerDay.max,
+    PERSONAL_CIGARETTES_LIMITS.min,
+    PERSONAL_CIGARETTES_LIMITS.max,
   );
   const packKopecks = validateNullableBoundInt(
     smokeCounter.packPriceKopecks,
     0,
-    DEMO_LIMITS.packPriceRub.max * 100,
+    STORED_PACK_LIMIT * 100,
   );
   const weeklyKopecks = validateNullableBoundInt(
     drinkCounter.weeklySpendKopecks,
     0,
-    DEMO_LIMITS.weeklySpendRub.max * 100,
+    STORED_WEEKLY_LIMIT * 100,
   );
 
-  const smokeExpense = validateForeignExpense(smokeCounter.foreignExpense, DEMO_LIMITS.packPriceRub.max);
-  const drinkExpense = validateForeignExpense(drinkCounter.foreignExpense, DEMO_LIMITS.weeklySpendRub.max);
+  const smokeExpense = validateForeignExpense(smokeCounter.foreignExpense, STORED_PACK_LIMIT);
+  const drinkExpense = validateForeignExpense(drinkCounter.foreignExpense, STORED_WEEKLY_LIMIT);
   if (
     smokeExpense === undefined ||
     drinkExpense === undefined ||

@@ -1,8 +1,10 @@
 
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { format } from '../i18n/format.ts';
-import { calculateDemoProgress, DEFAULT_DEMO_INPUT } from './demo.ts';
+import { createFormatters, format } from '../i18n/format.ts';
+import { getDictionary, getLocale } from '../i18n/locale.ts';
+import { CURRENCIES, expenseLimits } from './currency.ts';
+import { calculateDemoProgress, DEFAULT_DEMO_INPUT, normalizeDemoInput } from './demo.ts';
 import {
   buildExportPayload, computePersonalProgress, createEmptySnapshot, getCounterExpense,
   migrateAndValidateSnapshot, parseOptionalRublesToKopecks, validateSnapshot,
@@ -67,8 +69,50 @@ test('invalid currencies, ambiguous legacy amounts and out-of-range amounts are 
 });
 
 test('demo currency changes the format of the estimate without applying an exchange rate', () => {
-  const rub = calculateDemoProgress(DEFAULT_DEMO_INPUT);
-  const usd = calculateDemoProgress({ ...DEFAULT_DEMO_INPUT, currency: 'USD' });
+  const input = { ...DEFAULT_DEMO_INPUT, packPriceRub: 20 };
+  const rub = calculateDemoProgress(input);
+  const usd = calculateDemoProgress({ ...input, currency: 'USD' });
   assert.equal(usd.savedRub, rub.savedRub);
   assert.equal(usd.savedFormatted, format.money(rub.savedRub, 'USD'));
+});
+
+test('all currencies have separate limits for demo and personal expenses', () => {
+  for (const currency of CURRENCIES) {
+    const demo = expenseLimits(currency, 'demo');
+    const personal = expenseLimits(currency, 'personal');
+    assert.ok(personal.pack > demo.pack && personal.weekly > demo.weekly, currency);
+    const normalized = normalizeDemoInput({
+      ...DEFAULT_DEMO_INPUT, currency, cigsPerDay: 120, packPriceRub: 10000, weeklySpendRub: 200000,
+    });
+    assert.equal(normalized.cigsPerDay, 60);
+    assert.equal(normalized.packPriceRub, demo.pack);
+    assert.equal(normalized.weeklySpendRub, demo.weekly);
+    for (const max of [personal.pack, personal.weekly]) {
+      assert.deepEqual(parseOptionalRublesToKopecks(String(max), max, currency), { ok: true, value: max * 100 });
+      assert.equal(parseOptionalRublesToKopecks(String(max + 0.01), max, currency).ok, false);
+    }
+  }
+  assert.equal(parseOptionalRublesToKopecks('9999', expenseLimits('USD', 'personal').pack, 'USD').ok, false);
+});
+
+test('a saved expense above the new limit remains valid at its original amount', () => {
+  const max = expenseLimits('USD', 'personal').pack;
+  assert.deepEqual(parseOptionalRublesToKopecks('9999.50', max, 'USD', 999950), { ok: true, value: 999950 });
+  assert.equal(parseOptionalRublesToKopecks('9999.49', max, 'USD', 999950).ok, false);
+  const snapshot = createEmptySnapshot();
+  snapshot.tracks.smoke.counter = {
+    startedAt: '2026-01-01T10:00:00.000Z', cigarettesPerDay: 120, packPriceKopecks: null,
+    foreignExpense: { currency: 'USD', hundredths: 999950 },
+  };
+  assert.equal(validateSnapshot(snapshot).ok, true);
+});
+
+test('all supported currencies use distinct compact identifiers in each language', () => {
+  for (const language of ['ru', 'en'] as const) {
+    const formatter = createFormatters(getLocale(language), getDictionary(language));
+    const amounts = CURRENCIES.map((currency) => formatter.money(1234567, currency));
+    assert.equal(new Set(amounts).size, CURRENCIES.length);
+    assert.equal(amounts[0].includes('$') && !amounts[0].includes('USD') && !amounts[0].includes('US$'), true);
+    assert.ok(amounts.every((amount) => amount.replace(/\D/g, '') === '1234567' && amount.length <= 14));
+  }
 });
