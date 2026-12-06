@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createMetrica, metricaConsentKey } from '../metrica.ts';
 
-function fixture() {
+function fixture(referrer = '') {
   const location = new URL('https://xn--90agb5a6ab.xn--p1ai/');
   const scripts: Array<{ onload?: () => void; remove(): void }> = [];
   const commands: unknown[][] = [];
@@ -17,6 +17,7 @@ function fixture() {
     },
     ym: (...args: unknown[]) => { commands.push(args); },
   }, {
+    referrer,
     createElement: () => ({ remove() {} }) as HTMLScriptElement,
     head: { append: (script) => { scripts.push(script as typeof scripts[number]); } },
   });
@@ -90,4 +91,49 @@ test('English analytics uses the localized canonical URL after consent and exclu
   location.hash = '#analytics';
   metrica.sync();
   assert.equal(commands.length, length);
+});
+
+test('retains the incoming search engine origin without forwarding its query, path or credentials', () => {
+  for (const host of ['www.google.com', 'yandex.ru']) {
+    const { metrica, scripts, commands } = fixture('https://' + host + '/search?q=private#fragment');
+    metrica.setConsent('allowed');
+    scripts[0].onload?.();
+    assert.deepEqual(commands.at(-1), [12345, 'hit', 'https://xn--90agb5a6ab.xn--p1ai/', { referer: 'https://' + host + '/' }]);
+  }
+});
+
+test('accepts standard campaign labels only after consent and does not repeat the same page hit', () => {
+  const { metrica, location, scripts, commands } = fixture();
+  location.search = '?utm_source=telegram&utm_medium=social&utm_campaign=launch';
+  metrica.sync();
+  assert.equal(scripts.length, 0);
+  metrica.setConsent('allowed');
+  scripts[0].onload?.();
+  assert.deepEqual(commands.at(-1), [12345, 'hit', location.origin + '/' + location.search, { referer: '' }]);
+  metrica.sync();
+  location.hash = '#workspace/diary';
+  metrica.sync();
+  metrica.goal('faq_open');
+  location.hash = '';
+  metrica.sync();
+  assert.equal(commands.filter((command) => command[1] === 'hit').length, 1);
+  assert.equal(commands.filter((command) => command[1] === 'reachGoal').length, 0);
+  metrica.setConsent('denied');
+  assert.deepEqual(commands.at(-1), [12345, 'destruct']);
+});
+
+test('does not load analytics on arbitrary, duplicate or unsafe campaign parameters', () => {
+  for (const search of [
+    '?utm_source=telegram&note=private',
+    '?utm_source=a&utm_source=b',
+    '?utm_source=person%40example.com',
+    '?utm_source=https%3A%2F%2Fexample.com',
+    '?utm_source=' + 'a'.repeat(81),
+  ]) {
+    const { metrica, location, scripts, commands } = fixture();
+    location.search = search;
+    metrica.setConsent('allowed');
+    assert.equal(scripts.length, 0, search);
+    assert.deepEqual(commands, []);
+  }
 });
