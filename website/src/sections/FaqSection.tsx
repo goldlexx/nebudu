@@ -33,7 +33,7 @@ export function FaqSection() {
                     smoke: (
                       <Fragment key="smoke">
                         <ExternalLink href={TELEGRAM_SMOKE_BOT.url}>
-                          {t('Footer.smokeTelegram')}
+                          {t('FaqSection.smokeTelegram')}
                         </ExternalLink>
                         {` (${TELEGRAM_SMOKE_BOT.handle})`}
                       </Fragment>
