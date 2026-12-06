@@ -155,7 +155,7 @@ input[type=range] { width: 100%; accent-color: var(--green); height: 28px; margi
 /* Demo validation must not stretch or shift the adjacent field. */
 .tune .grid2 { align-items: start; }
 .tune .grid2 > .field { align-content: start; }
-.tune .grid2 .status-err { min-width: 0; overflow-wrap: anywhere; }
+.tune .grid2 .status-err { min-width: 0; overflow-wrap: anywhere; margin-top: 7px; padding: 10px 12px; border-radius: var(--r-field); }
 .pack-size { grid-column: 1 / -1; }
 .field { display: grid; gap: 5px; font-size: 12px; color: var(--on-surface-variant); min-width: 0; }
 .field input, .field textarea { width: 100%; padding: 10px 12px; border-radius: var(--r-field); border: 1px solid var(--outline-strong); background: var(--background); font-size: 15px; }
