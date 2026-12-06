@@ -43,7 +43,7 @@ export const ORBIT_CIRCUMFERENCE = 2 * Math.PI * ORBIT_RADIUS;
 
 export const DEMO_LIMITS = {
   days: { min: 0, max: 365 },
-  cigsPerDay: { min: 0, max: 60 },
+  cigsPerDay: { min: 0, max: 150 },
 } as const;
 
 export const DEFAULT_DEMO_INPUT: DemoInput = {
