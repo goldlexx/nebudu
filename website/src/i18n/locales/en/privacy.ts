@@ -65,7 +65,7 @@ export const privacyEn = `<p class="badge">
   <p>
     If you choose “Allow analytics”, the site will enable Yandex Metrica to understand which sections
     visitors use on the public part of the site. Metrica receives information about visits to the public
-    page, technical information about the connection, browser and device, and records of some interactions
+    page, the referral source (domain and standard UTM campaign labels), technical information about the connection, browser and device, and records of some interactions
     on the public page, such as opening an FAQ answer. Metrica may use cookies to count visits.
     This data is processed by Yandex Metrica (Yandex LLC).
   </p>
