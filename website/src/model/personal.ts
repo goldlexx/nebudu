@@ -126,7 +126,7 @@ export const SCHEMA_VERSION = 1 as const;
 export const EXPORT_FORMAT = 'nebudu' as const;
 export const JOURNAL_NOTE_MAX_LENGTH = 240;
 export const REASON_MAX_LENGTH = 80;
-export const PERSONAL_CIGARETTES_LIMITS = { min: 0, max: 120 } as const;
+export const PERSONAL_CIGARETTES_LIMITS = { min: 0, max: 150 } as const;
 // JSON v1 and IndexedDB must accept the full range allowed by earlier releases.
 const STORED_PACK_LIMIT = 10000;
 const STORED_WEEKLY_LIMIT = 200000;
