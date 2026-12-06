@@ -34,10 +34,10 @@ export function Footer({ theme, isWorkspace }: FooterProps) {
         </div>
         <nav className="footer-links" aria-label={t('Footer.links')}>
           <ExternalLink href={TELEGRAM_SMOKE_BOT.url}>
-            <span className="footer-telegram"><TelegramIcon />{t('Footer.smokeTelegram')}</span>
+            <span className="footer-telegram"><TelegramIcon /><span className="footer-telegram-name">{t('siteContent.smoke')}</span>{' '}<span className="footer-telegram-platform"><span className="footer-telegram-connector">{t('Footer.telegramConnector')} </span>Telegram</span></span>
           </ExternalLink>
           <a href="#direction-drink">
-            <span className="footer-telegram"><TelegramIcon />{t('Footer.drinkTelegram')}</span>
+            <span className="footer-telegram"><TelegramIcon /><span className="footer-telegram-name">{t('siteContent.drink')}</span>{' '}<span className="footer-telegram-platform"><span className="footer-telegram-connector">{t('Footer.telegramConnector')} </span>Telegram</span></span>
           </a>
           <a href={WORKSPACE_HREF}>{t('Footer.workspace')}</a>
           <a href="#android">{t('Footer.android')}</a>

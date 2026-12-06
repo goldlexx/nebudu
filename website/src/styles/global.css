@@ -341,7 +341,9 @@ input[type=range] { width: 100%; accent-color: var(--green); height: 28px; margi
 .footer-inner > div { display: grid; gap: 14px; max-width: 34rem; }
 .footer-links { display: flex; flex-wrap: wrap; gap: 10px 24px; align-content: start; }
 .footer-links a { display: inline-flex; align-items: center; gap: 6px; min-height: 24px; text-decoration: underline; text-underline-offset: 4px; overflow-wrap: anywhere; }
-.footer-telegram .telegram-icon { display: inline-block; vertical-align: -.2em; margin-inline-end: 6px; }
+.footer-telegram { display: inline-flex; align-items: center; justify-content: center; flex-wrap: wrap; column-gap: 4px; min-width: 0; }
+.footer-telegram .telegram-icon { flex-shrink: 0; }
+.footer-telegram-name, .footer-telegram-platform { min-width: 0; text-decoration: underline; text-underline-offset: 4px; }
 .footer-support { margin-block-start: 24px; padding-block-start: 18px; border-block-start: 1px solid var(--outline); }
 .footer-support h2 { font-size: 1rem; margin-block-end: 4px; }
 .footer-support p { max-width: 34rem; margin-block-end: 12px; }
@@ -403,6 +405,11 @@ dialog::backdrop { background: rgba(25, 25, 25, .74); }
   .path--achievements li:nth-child(2n)::before { display: none; }
 }
 
+@media (min-width: 921px) {
+  .workspace-scroll { min-height: calc(100vh - var(--header-h)); min-height: calc(100dvh - var(--header-h)); display: flex; flex-direction: column; }
+  .workspace-scroll > .footer-workspace { margin-top: auto; flex-shrink: 0; }
+}
+
 @media (max-width: 920px) {
   #root:has(> .workspace-scroll) { height: 100vh; height: 100dvh; display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); overflow: clip; }
   .workspace-scroll { overflow-y: auto; overscroll-behavior-y: contain; scroll-padding-block: 76px 16px; }
@@ -439,6 +446,11 @@ dialog::backdrop { background: rgba(25, 25, 25, .74); }
   .footer-links .privacy-link { overflow-wrap: normal; }
   .footer-inner { gap: 16px; }
   .footer-links { gap: 8px 12px; }
+  .footer-telegram { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 4px; row-gap: 2px; align-items: start; }
+  .footer-telegram .telegram-icon { grid-column: 1; grid-row: 1; align-self: center; }
+  .footer-telegram-name { grid-column: 2; grid-row: 1; }
+  .footer-telegram-platform { grid-column: 2; grid-row: 2; }
+  .footer-telegram-connector { display: none; }
 
   .dock {
     position: sticky;

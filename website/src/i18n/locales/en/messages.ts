@@ -195,6 +195,7 @@ export const en = {
   "Footer.links": "Project links",
   "FaqSection.smokeTelegram": "I DON'T SMOKE on Telegram",
   "Footer.smokeTelegram": "I DON'T SMOKE · Telegram",
+  "Footer.telegramConnector": "on",
   "Footer.drinkTelegram": "I DON'T DRINK · Telegram",
   "Footer.workspace": "Personal space",
   "Footer.android": "Android app",
