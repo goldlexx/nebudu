@@ -3,6 +3,8 @@ import { languageRoots, siteOrigin } from './i18n/paths.ts';
 export const metricaConsentKey = 'nebudu.analytics-consent.v1';
 const publicPaths = new Set<string>(Object.values(languageRoots));
 const publicHashes = new Set(['', '#top', '#tracker', '#directions', '#support', '#recovery', '#android', '#faq', '#analytics-settings']);
+const campaignKeys = new Set(['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term']);
+const campaignLabel = /^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,79}$/;
 const publicGoals = new Set(['start_on_site', 'telegram_open', 'faq_open', 'recovery_expand']);
 
 type Consent = 'allowed' | 'denied';
@@ -14,15 +16,38 @@ type CounterWindow = {
   ym?: CounterCommand;
 };
 type CounterDocument = {
+  referrer: string;
   createElement(tag: 'script'): HTMLScriptElement;
   head: Pick<HTMLElement, 'append'>;
 };
+
+// Accept only conventional, non-free-text campaign labels. Unknown query
+// parameters still disable analytics, not the website.
+function campaignQuery(search: string): string | null {
+  const clean = new URLSearchParams();
+  for (const [key, value] of new URLSearchParams(search)) {
+    if (!campaignKeys.has(key) || clean.has(key) || !campaignLabel.test(value)) return null;
+    clean.set(key, value);
+  }
+  const query = clean.toString();
+  return query ? '?' + query : '';
+}
+
+function referrerOrigin(referrer: string): string {
+  try {
+    const url = new URL(referrer);
+    return url.protocol === 'https:' || url.protocol === 'http:' ? url.origin + '/' : '';
+  } catch {
+    return '';
+  }
+}
 
 export function createMetrica(id: number, browser: CounterWindow, page: CounterDocument) {
   let script: HTMLScriptElement | undefined;
   let loaded = false;
   let active = false;
   let storageFailed = false;
+  let lastHitUrl: string | undefined;
 
   function getConsent(): Consent | null {
     if (storageFailed) return 'denied';
@@ -34,13 +59,20 @@ export function createMetrica(id: number, browser: CounterWindow, page: CounterD
     }
   }
 
-  function canSend() {
+  function publicHitUrl(): string | null {
     const { origin, pathname, search, hash } = browser.location;
-    return getConsent() === 'allowed' && origin === siteOrigin && publicPaths.has(pathname) && !search && publicHashes.has(hash);
+    if (getConsent() !== 'allowed' || origin !== siteOrigin || !publicPaths.has(pathname) || !publicHashes.has(hash)) return null;
+    const query = campaignQuery(search);
+    return query === null ? null : siteOrigin + pathname + query;
+  }
+
+  function canSend() {
+    return publicHitUrl() !== null;
   }
 
   function sync() {
-    if (!canSend()) {
+    const hitUrl = publicHitUrl();
+    if (hitUrl === null) {
       if (active) browser.ym?.(id, 'destruct');
       active = false;
       return;
@@ -73,7 +105,10 @@ export function createMetrica(id: number, browser: CounterWindow, page: CounterD
       ecommerce: false, accurateTrackBounce: false, sendTitle: false, disableYtm: true,
     });
     active = true;
-    browser.ym(id, 'hit', siteOrigin + browser.location.pathname, { referer: '' });
+    if (lastHitUrl !== hitUrl) {
+      browser.ym(id, 'hit', hitUrl, { referer: referrerOrigin(page.referrer) });
+      lastHitUrl = hitUrl;
+    }
   }
 
   return {
