@@ -82,9 +82,10 @@ test('all currencies have separate limits for demo and personal expenses', () =>
     const personal = expenseLimits(currency, 'personal');
     assert.ok(personal.pack > demo.pack && personal.weekly > demo.weekly, currency);
     const normalized = normalizeDemoInput({
-      ...DEFAULT_DEMO_INPUT, currency, cigsPerDay: 120, packPriceRub: 10000, weeklySpendRub: 200000,
+      ...DEFAULT_DEMO_INPUT, currency, cigsPerDay: 151, packPriceRub: 10000, weeklySpendRub: 200000,
     });
-    assert.equal(normalized.cigsPerDay, 60);
+    assert.equal(normalized.cigsPerDay, 150);
+    assert.equal(normalizeDemoInput({ ...DEFAULT_DEMO_INPUT, currency, cigsPerDay: 150 }).cigsPerDay, 150);
     assert.equal(normalized.packPriceRub, demo.pack);
     assert.equal(normalized.weeklySpendRub, demo.weekly);
     for (const max of [personal.pack, personal.weekly]) {
@@ -115,4 +116,15 @@ test('all supported currencies use distinct compact identifiers in each language
     assert.equal(amounts[0].includes('$') && !amounts[0].includes('USD') && !amounts[0].includes('US$'), true);
     assert.ok(amounts.every((amount) => amount.replace(/\D/g, '') === '1234567' && amount.length <= 14));
   }
+});
+
+
+test('personal counter accepts 150 historical cigarettes daily and rejects 151', () => {
+  const snapshot = createEmptySnapshot();
+  snapshot.tracks.smoke.counter = {
+    startedAt: '2026-01-01T10:00:00.000Z', cigarettesPerDay: 150, packPriceKopecks: 25000,
+  };
+  assert.equal(validateSnapshot(snapshot).ok, true);
+  snapshot.tracks.smoke.counter.cigarettesPerDay = 151;
+  assert.equal(validateSnapshot(snapshot).ok, false);
 });
