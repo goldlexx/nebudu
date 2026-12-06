@@ -193,6 +193,7 @@ export const ru = {
   'Footer.links': "Ссылки проекта",
   'FaqSection.smokeTelegram': "НЕ КУРЮ в Telegram",
   'Footer.smokeTelegram': "НЕ КУРЮ в Telegram",
+  'Footer.telegramConnector': "в",
   'Footer.drinkTelegram': "НЕ ПЬЮ в Telegram",
   'Footer.workspace': "Личное пространство",
   'Footer.android': "Android-приложение",
