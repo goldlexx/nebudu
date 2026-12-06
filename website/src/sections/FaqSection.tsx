@@ -1,4 +1,3 @@
-import { Fragment } from 'react';
 import { messageParts, t } from '../i18n/locale.ts';
 import { ExternalLink } from '../components/ExternalLink';
 import { metrica } from '../metrica';
@@ -31,12 +30,9 @@ export function FaqSection() {
                   {messageParts('FaqSection.telegramAnswer', {
                     answer: item.answer,
                     smoke: (
-                      <Fragment key="smoke">
-                        <ExternalLink href={TELEGRAM_SMOKE_BOT.url}>
-                          {t('FaqSection.smokeTelegram')}
-                        </ExternalLink>
-                        {` (${TELEGRAM_SMOKE_BOT.handle})`}
-                      </Fragment>
+                      <ExternalLink key="smoke" href={TELEGRAM_SMOKE_BOT.url}>
+                        {t('FaqSection.smokeTelegram')}
+                      </ExternalLink>
                     ),
                     drink: <a key="drink" href="#direction-drink">{t('FaqSection.drinkTelegram')}</a>,
                   })}
