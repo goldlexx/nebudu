@@ -979,7 +979,7 @@ export default function WorkspaceSection({
                 <dl className="personal-stats">
                   <div>
                     <dt>{t('WorkspaceSection.savings')}</dt>
-                    <dd className="tabular money-value" data-long={(progress.savedFormatted?.length ?? 0) > 9} id="personalSavedValue">
+                    <dd className="tabular money-value" data-long={(progress.savedFormatted?.length ?? 0) > 9} data-wide={(progress.savedFormatted?.length ?? 0) > 12} id="personalSavedValue">
                       {progress.savedFormatted ?? '—'}
                     </dd>
                   </div>
