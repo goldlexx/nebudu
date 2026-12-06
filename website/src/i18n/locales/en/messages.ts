@@ -14,7 +14,7 @@ export const en = {
   "App.resetInOtherTab": "Local data was deleted in another tab. Unsaved changes were discarded.",
   "App.storageLimited": "{reason} Personal data cannot be saved in this browser mode — the demo still works.",
   "App.workspaceTitle": "Personal space — Не буду.",
-  "App.homeTitle": "Days without cigarettes or alcohol — Не буду.",
+  "App.homeTitle": "Smoke-free and alcohol-free day counter — Не буду.",
   "App.trackChanged": "This track has already changed in another tab. The screen has been updated. Check your data and try again if needed.",
   "App.staleWrite": "Data was deleted in another tab. Changes based on the old data were rejected.",
   "App.counterStarted": "Your counter is running and has been saved on this device.",
