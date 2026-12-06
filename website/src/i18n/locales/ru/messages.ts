@@ -192,6 +192,7 @@ export const ru = {
   'Footer.about': " Бесплатный социальный проект помощи в преодолении зависимостей, небуду.рф.",
   'Footer.links': "Ссылки проекта",
   'Footer.smokeTelegram': "НЕ КУРЮ в Telegram",
+  'FaqSection.smokeTelegram': "НЕ КУРЮ в Telegram",
   'Footer.drinkTelegram': "НЕ ПЬЮ в Telegram",
   'Footer.workspace': "Личное пространство",
   'Footer.android': "Android-приложение",

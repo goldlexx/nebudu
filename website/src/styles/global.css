@@ -426,16 +426,16 @@ dialog::backdrop { background: rgba(25, 25, 25, .74); }
   .sos-band p { margin-bottom: 14px; }
   .sos-dot { width: min(100%, 152px); }
   .footer-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; width: 100%; }
-  .footer { padding-block: clamp(32px, 5vw, 44px); text-align: center; }
+  .footer { padding-block: clamp(28px, 4vw, 40px); text-align: center; }
   .faq-section { padding-bottom: clamp(28px, 4vw, 40px); }
   .site-scroll:has(.faq-section) > .footer { padding-top: clamp(24px, 4vw, 32px); }
   .footer-workspace { padding-block: 18px max(18px, env(safe-area-inset-bottom, 0px)); }
-  .footer-inner { justify-content: center; gap: 20px; }
+  .footer-inner { justify-content: center; gap: 16px; }
   .footer-inner > div { justify-items: center; }
   .footer-support p { margin-inline: auto; }
   .footer-links a { min-width: 0; justify-content: center; }
-  .footer-links .privacy-link { grid-column: 1 / -1; justify-self: center; }
-  .privacy-footer .footer-links .privacy-link { grid-column: auto; }
+  .footer-links .privacy-link { justify-self: stretch; }
+  .footer-links a { text-align: center; }
 
   .dock {
     position: sticky;
