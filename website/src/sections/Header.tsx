@@ -37,7 +37,7 @@ export function Header({ theme, isWorkspace, hash, hasDiaryDraft, onToggleTheme,
             className="btn btn-round locale-switch"
             href={localeHref(language, 'home', hash)}
             hrefLang={language}
-            aria-label={`${t('LanguageSwitch.label')}: ${languageName}`}
+            aria-label={`${language.toUpperCase()} — ${t('LanguageSwitch.label')}: ${languageName}`}
             onClick={(event) => {
               if (hasDiaryDraft && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey
                 && !window.confirm(t('LanguageSwitch.confirm'))) event.preventDefault();
