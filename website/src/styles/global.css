@@ -434,8 +434,11 @@ dialog::backdrop { background: rgba(25, 25, 25, .74); }
   .footer-inner > div { justify-items: center; }
   .footer-support p { margin-inline: auto; }
   .footer-links a { min-width: 0; justify-content: center; }
-  .footer-links .privacy-link { grid-column: 1 / -1; justify-self: center; }
-  .privacy-footer .footer-links .privacy-link { grid-column: auto; }
+  .footer-links .privacy-link { grid-column: auto; justify-self: stretch; }
+  .footer-links a { text-align: center; }
+  .footer-links .privacy-link { overflow-wrap: normal; }
+  .footer-inner { gap: 16px; }
+  .footer-links { gap: 8px 12px; }
 
   .dock {
     position: sticky;
