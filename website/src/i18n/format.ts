@@ -1,4 +1,7 @@
 import { createTranslator, defaultLanguage, getDictionary, getLocale, type Dictionary } from './locale.ts';
+import type { Currency } from '../model/currency.ts';
+
+const currencyMarks: Partial<Record<Currency, string>> = { USD: '$', CAD: 'CA$', AUD: 'A$', CNY: 'CN¥' };
 
 const russianPlurals = new Intl.PluralRules(getLocale(defaultLanguage));
 const dayForms = {
@@ -23,14 +26,16 @@ export function createFormatters(locale: string, dictionary: Dictionary) {
     date(value: Date | string, options: Intl.DateTimeFormatOptions) {
       return new Intl.DateTimeFormat(locale, options).format(typeof value === 'string' ? new Date(value) : value);
     },
-    money(amount: number, currency = 'RUB') {
+    money(amount: number, currency: Currency = 'RUB') {
       const safe = Number.isFinite(amount) ? Math.max(0, Math.round(amount)) : 0;
       if (locale === 'ru-RU' && currency === 'RUB') {
         return translate('format.rubles', { value: number.format(safe) });
       }
       return new Intl.NumberFormat(locale, {
-        style: 'currency', currency, maximumFractionDigits: 0,
-      }).format(safe);
+        style: 'currency', currency, currencyDisplay: 'narrowSymbol', maximumFractionDigits: 0,
+      }).formatToParts(safe).map((part) =>
+        part.type === 'currency' ? currencyMarks[currency] ?? part.value : part.value,
+      ).join('');
     },
     pieces(count: number) {
       const safe = Number.isFinite(count) ? Math.max(0, Math.round(count)) : 0;

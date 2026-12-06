@@ -24,7 +24,7 @@ test('English plural forms and regional formatting use RUB without converting am
   assert.equal(format.timer(300), '05:00');
   assert.equal(format.number(1500), '1,500');
   const amount = new Intl.NumberFormat('en-GB', {
-    style: 'currency', currency: 'RUB', maximumFractionDigits: 0,
+    style: 'currency', currency: 'RUB', currencyDisplay: 'narrowSymbol', maximumFractionDigits: 0,
   }).format(1500);
   assert.equal(format.money(1499.5), amount);
   assert.equal(format.date(new Date('2026-12-05T13:34:00Z'), {

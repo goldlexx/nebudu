@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { t } from '../i18n/locale.ts';
 import { HOME_HREF, WORKSPACE_HREF } from '../navigation';
 
@@ -6,8 +7,46 @@ interface MobileDockProps {
 }
 
 export function MobileDock({ onOpenSos }: MobileDockProps) {
+  const [keyboardOpen, setKeyboardOpen] = useState(false);
+
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    if (!viewport) return;
+    let width = document.documentElement.clientWidth;
+    let fullHeight = viewport.height;
+    let frame = 0;
+
+    const update = () => {
+      const currentWidth = document.documentElement.clientWidth;
+      if (currentWidth !== width) {
+        width = currentWidth;
+        fullHeight = viewport.height;
+      }
+      if (viewport.scale !== 1) return;
+      fullHeight = Math.max(fullHeight, viewport.height);
+      const editing = document.activeElement?.matches(
+        'textarea, [contenteditable="true"], input:not([type]), input:is([type="number"], [type="text"], [type="search"], [type="tel"], [type="email"], [type="url"], [type="password"])',
+      );
+      // Browser toolbars can resize the viewport without opening the keyboard.
+      setKeyboardOpen(Boolean(editing && fullHeight - viewport.height > 120));
+    };
+    const schedule = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(update);
+    };
+    viewport.addEventListener('resize', schedule);
+    document.addEventListener('focusin', schedule);
+    document.addEventListener('focusout', schedule);
+    return () => {
+      cancelAnimationFrame(frame);
+      viewport.removeEventListener('resize', schedule);
+      document.removeEventListener('focusin', schedule);
+      document.removeEventListener('focusout', schedule);
+    };
+  }, []);
+
   return (
-    <nav className="dock" aria-label={t('MobileDock.label')}>
+    <nav className="dock" hidden={keyboardOpen} aria-label={t('MobileDock.label')}>
       <a
         className="item"
         href={HOME_HREF}
@@ -22,7 +61,7 @@ export function MobileDock({ onOpenSos }: MobileDockProps) {
         onClick={(e) => onOpenSos(e.currentTarget)}
       >
         <span className="stop sm" aria-hidden="true" />
-        {t('MobileDock.sos')}
+        <span className="dock-label">{t('MobileDock.sos')}</span>
       </button>
       <a
         className="item"

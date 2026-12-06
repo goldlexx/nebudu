@@ -13,7 +13,7 @@ export async function verifyBuild() {
       const canonical = siteOrigin + path;
       const title = getMessage(page === 'home' ? 'App.homeTitle' : 'static.privacyTitle', language);
       const description = getMessage(page === 'home' ? 'static.homeDescription' : 'static.privacyDescription', language);
-      assert.ok(html.includes(`<html lang="${language}"`), path);
+      assert.ok(html.includes(`<html lang="${language}" translate="no"`), path);
       assert.ok(html.includes(`<title>${title}</title>`), path);
       assert.ok(html.includes(`name="description" content="${description}"`), path);
       assert.ok(html.includes(`rel="canonical" href="${canonical}"`), path);
