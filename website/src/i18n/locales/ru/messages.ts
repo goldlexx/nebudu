@@ -191,6 +191,7 @@ export const ru = {
   'Footer.motto': "Моя жизнь. Мой выбор.",
   'Footer.about': " Бесплатный социальный проект помощи в преодолении зависимостей, небуду.рф.",
   'Footer.links': "Ссылки проекта",
+  'FaqSection.smokeTelegram': "НЕ КУРЮ в Telegram",
   'Footer.smokeTelegram': "НЕ КУРЮ в Telegram",
   'Footer.drinkTelegram': "НЕ ПЬЮ в Telegram",
   'Footer.workspace': "Личное пространство",

@@ -34,7 +34,7 @@ export const privacyEn = `<p class="badge">
   <ul class="privacy-list">
     <li>
       <strong>Android app («Не буду.»):</strong> the local SQLite database (Room) and the local settings
-      store (DataStore) keep selected tracks (“Quit smoking”, “Quit drinking”), start dates and
+      store (DataStore) keep selected tracks (“I DON'T SMOKE”, “I DON'T DRINK”), start dates and
       completed attempts, inputs for estimated calculations, diary check-ins and notes, personal reasons,
       local reminder settings and home screen widget configurations. Android’s system cloud backup
       is disabled (<code>android:allowBackup=&quot;false&quot;</code>).
@@ -122,7 +122,7 @@ export const privacyEn = `<p class="badge">
     keeping the downloaded file safe.
   </p>
   <p>
-    At any time, you can delete the entries for one track (“Quit smoking” or “Quit drinking”),
+    At any time, you can delete the entries for one track (“I DON'T SMOKE” or “I DON'T DRINK”),
     delete all personal data in Settings, uninstall the app or clear the website’s data in your browser.
   </p>
 </section>
@@ -141,9 +141,9 @@ export const privacyEn = `<p class="badge">
   <h2>7. Project resources</h2>
   <p>
     Official website: <a href="/en/">небуду.рф</a>. Links to the project’s Telegram bots,
-    <a href="https://t.me/ne_kuryu_progress_bot" target="_blank" rel="noopener noreferrer">Quit smoking on Telegram<span class="sr-only"> (opens in a new tab)</span></a>
-    («НЕ КУРЮ», @ne_kuryu_progress_bot) and
-    <a href="/en/#direction-drink">Quit drinking on Telegram</a> («НЕ ПЬЮ»), open only when you choose to follow them.
+    <a href="https://t.me/ne_kuryu_progress_bot" target="_blank" rel="noopener noreferrer">I DON'T SMOKE on Telegram<span class="sr-only"> (opens in a new tab)</span></a>
+    (@ne_kuryu_progress_bot) and
+    <a href="/en/#direction-drink">I DON'T DRINK on Telegram</a>, open only when you choose to follow them.
     They do not send any entries or data from the app or website.
     Any interaction with Telegram takes place directly through Telegram and the relevant bots.
   </p>
