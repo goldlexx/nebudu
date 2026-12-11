@@ -1,7 +1,8 @@
 import { t } from '../i18n/locale.ts';
 import { useEffect, useState } from 'react';
 import appIconRounded from '../assets/brand/icon-rounded.svg';
-import { type TrackId } from '../content/siteContent';
+import { RUSTORE_APP_URL, type TrackId } from '../content/siteContent';
+import { ExternalLink } from '../components/ExternalLink';
 import type { DemoCalculation } from '../model/demo';
 
 interface AndroidSectionProps {
@@ -31,7 +32,7 @@ export function AndroidSection({ track, calc, onOpenSos }: AndroidSectionProps) 
               height={64}
             />
             <div>
-              <span className="tag">{t('AndroidSection.moderation')}</span>
+              <span className="tag">{t('AndroidSection.availability')}</span>
               <h2 className="app-title">
                 {t('AndroidSection.title')}<span className="nowrap">{t('AndroidSection.widgets')}<i className="stop" aria-hidden="true" /></span>
               </h2>
@@ -42,6 +43,9 @@ export function AndroidSection({ track, calc, onOpenSos }: AndroidSectionProps) 
             {t('AndroidSection.description')}
           </p>
           <p className="note android-note">{t('AndroidSection.launchStatus')}</p>
+          <ExternalLink className="btn btn-green android-download" href={RUSTORE_APP_URL}>
+            {t('AndroidSection.download')}
+          </ExternalLink>
         </div>
 
         <div className="mockup-wrap">

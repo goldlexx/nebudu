@@ -303,6 +303,7 @@ input[type=range] { width: 100%; accent-color: var(--green); height: 28px; margi
 .app-icon-svg { width: 64px; height: 64px; border-radius: 16px; flex-shrink: 0; box-shadow: 0 10px 24px -8px rgba(25, 25, 25, .4); }
 .app-title { margin-top: 8px; font-size: clamp(1.7rem, 3.6vw, 2.6rem); }
 .android-note { margin-top: 12px; }
+.android-download { margin-top: 16px; max-width: 100%; }
 .mockup-wrap { display: grid; justify-items: center; gap: 10px; min-width: 0; }
 
 .phone { background: #101010; color: #F7F5F4; border-radius: 40px; padding: 20px; max-width: 340px; width: 100%; margin-inline: auto; border: 7px solid var(--outline-strong); display: grid; gap: 12px; }

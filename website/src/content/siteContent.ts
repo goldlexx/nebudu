@@ -19,7 +19,10 @@ export interface FaqItem {
   question: string;
   answer: string;
   telegramLink?: boolean;
+  androidLink?: boolean;
 }
+
+export const RUSTORE_APP_URL = 'https://www.rustore.ru/catalog/app/ru.nebudu.app';
 
 export const TELEGRAM_SMOKE_BOT = {
   label: 'НЕ КУРЮ',
@@ -153,6 +156,7 @@ export const FAQ_ITEMS: readonly FaqItem[] = [
   {
     question: t('siteContent.faqAndroidQuestion'),
     answer: t('siteContent.faqAndroidAnswer'),
+    androidLink: true,
   },
 ];
 

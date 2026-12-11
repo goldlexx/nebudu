@@ -1,7 +1,7 @@
 import { messageParts, t } from '../i18n/locale.ts';
 import { ExternalLink } from '../components/ExternalLink';
 import { metrica } from '../metrica';
-import { FAQ_ITEMS, TELEGRAM_SMOKE_BOT } from '../content/siteContent';
+import { FAQ_ITEMS, RUSTORE_APP_URL, TELEGRAM_SMOKE_BOT } from '../content/siteContent';
 
 export function FaqSection() {
   return (
@@ -38,7 +38,7 @@ export function FaqSection() {
                   })}
                 </p>
               ) : (
-                <p>{item.answer}</p>
+                <p>{item.answer}{item.androidLink && <> {' '}<ExternalLink href={RUSTORE_APP_URL}>{t('AndroidSection.download')}</ExternalLink>.</>}</p>
               )}
             </details>
           ))}
