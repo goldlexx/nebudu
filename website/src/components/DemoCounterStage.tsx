@@ -247,7 +247,7 @@ export function DemoCounterStage({
               </p>
             </div>
           ) : (
-            <div className="grid2" id="drinkInputs" key={'drink-' + currency}>
+            <div className="tune-single" id="drinkInputs" key={'drink-' + currency}>
               <DemoNumberField
                 id="weeklyInput" label={t('HeroSection.weeklySpend', { currency: expenseCurrencyLabel(currency) })}
                 min={0} max={limits.weekly} value={input.weeklySpendRub}

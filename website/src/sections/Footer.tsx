@@ -60,8 +60,10 @@ export function Footer({ theme, isWorkspace, basePath = '' }: FooterProps) {
         </nav>
       </div>
       <section className="footer-support" aria-labelledby="footer-support-title">
-        <h2 id="footer-support-title">{t('Footer.supportTitle')}</h2>
-        <p>{t('Footer.supportText')}</p>
+        <div className="footer-support-copy">
+          <h2 id="footer-support-title">{t('Footer.supportTitle')}</h2>
+          <p>{t('Footer.supportText')}</p>
+        </div>
         <ExternalLink className="btn btn-green btn-compact" href="https://yoomoney.ru/fundraise/1M015GU75OA.261205">
           <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
             <path fill="currentColor" d="M12 21 3.7 12.7a5.3 5.3 0 0 1 7.5-7.5l.8.8.8-.8a5.3 5.3 0 0 1 7.5 7.5Z" />

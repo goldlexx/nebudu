@@ -12,6 +12,17 @@ export function DrinkTelegramDialog({ dialogRef }: { dialogRef: RefObject<HTMLDi
       className="telegram-dialog"
       aria-labelledby="telegram-dialog-title"
       aria-describedby="telegram-dialog-warning"
+      onClick={(e) => {
+        const dialog = dialogRef.current;
+        if (!dialog || e.target !== dialog) return;
+        const rect = dialog.getBoundingClientRect();
+        const outside =
+          e.clientX < rect.left ||
+          e.clientX > rect.right ||
+          e.clientY < rect.top ||
+          e.clientY > rect.bottom;
+        if (outside) dialog.close();
+      }}
     >
       <div className="d-head">
         <h3 id="telegram-dialog-title">{t('App.alcoholTelegramTitle')}</h3>

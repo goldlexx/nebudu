@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { BrandMark } from '../components/BrandMark';
 import { DrinkTelegramDialog } from '../components/DrinkTelegramDialog';
 import { SkipLink } from '../components/SkipLink';
@@ -8,7 +8,8 @@ import { metrica } from '../metrica';
 import { Footer } from '../sections/Footer';
 import { MobileDock } from '../sections/MobileDock';
 import { SosDialog } from '../sections/SosDialog';
-import { loadPersonalSnapshot } from '../storage/personalDb';
+import { loadPersonalSnapshot, mutatePersonalSnapshot } from '../storage/personalDb';
+import { createSenderId, subscribeTabSync } from '../storage/tabSync';
 import { applyTheme, getSystemTheme } from '../theme';
 import { t } from '../i18n/locale.ts';
 
@@ -40,8 +41,27 @@ export function LandingLayout({
   const [sosOpen, setSosOpen] = useState(false);
   const [reasons, setReasons] = useState<readonly string[]>([]);
   const drinkTelegramRef = useRef<HTMLDialogElement>(null);
+  const senderIdRef = useRef<string>(createSenderId());
+  const tabSyncRef = useRef<ReturnType<typeof subscribeTabSync> | null>(null);
 
   const effectiveTheme = themeOverride ?? systemTheme;
+
+  const syncFromStorage = useCallback(async () => {
+    try {
+      const result = await loadPersonalSnapshot(Date.now(), { readOnly: true });
+      if (result.status !== 'ready') return;
+      const pref = result.snapshot.settings.theme;
+      setThemeOverride(pref === 'light' || pref === 'dark' ? pref : undefined);
+      const trackReasons = currentPage === 'drink'
+        ? result.snapshot.tracks.drink.reasons
+        : currentPage === 'smoke'
+          ? result.snapshot.tracks.smoke.reasons
+          : [...result.snapshot.tracks.smoke.reasons, ...result.snapshot.tracks.drink.reasons];
+      setReasons(trackReasons);
+    } catch {
+      // Игнорируем ошибку чтения необязательного локального контекста на публичной странице.
+    }
+  }, [currentPage]);
 
   useEffect(() => {
     const mq = window.matchMedia('(prefers-color-scheme: dark)');
@@ -52,24 +72,21 @@ export function LandingLayout({
   }, []);
 
   useEffect(() => {
-    let active = true;
-    loadPersonalSnapshot(Date.now(), { readOnly: true }).then((result) => {
-      if (!active || result.status !== 'ready') return;
-      const pref = result.snapshot.settings.theme;
-      if (pref === 'light' || pref === 'dark') {
-        setThemeOverride(pref);
-      }
-      const trackReasons = currentPage === 'drink'
-        ? result.snapshot.tracks.drink.reasons
-        : currentPage === 'smoke'
-          ? result.snapshot.tracks.smoke.reasons
-          : [...result.snapshot.tracks.smoke.reasons, ...result.snapshot.tracks.drink.reasons];
-      if (trackReasons.length > 0) setReasons(trackReasons);
-    }).catch(() => {});
-    return () => {
-      active = false;
+    void syncFromStorage();
+    const sync = subscribeTabSync(senderIdRef.current, () => {
+      void syncFromStorage();
+    });
+    tabSyncRef.current = sync;
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) void syncFromStorage();
     };
-  }, [currentPage]);
+    window.addEventListener('pageshow', onPageShow);
+    return () => {
+      window.removeEventListener('pageshow', onPageShow);
+      sync.close();
+      tabSyncRef.current = null;
+    };
+  }, [syncFromStorage]);
 
   useLayoutEffect(() => {
     if (effectiveTheme) applyTheme(effectiveTheme);
@@ -79,9 +96,16 @@ export function LandingLayout({
     document.documentElement.dataset.track = currentPage === 'drink' ? 'drink' : 'smoke';
   }, [currentPage]);
 
-  const handleToggleTheme = () => {
+  const handleToggleTheme = async () => {
     const next: ThemeChoice = (effectiveTheme ?? getSystemTheme()) === 'dark' ? 'light' : 'dark';
     setThemeOverride(next);
+    const res = await mutatePersonalSnapshot((snapshot) => ({
+      ...snapshot,
+      settings: { ...snapshot.settings, theme: next },
+    }));
+    if (res.status === 'saved') {
+      tabSyncRef.current?.publish('updated', res.meta.resetEpoch, res.meta.revision);
+    }
   };
 
   const handleOpenSos = (trigger: HTMLElement) => {

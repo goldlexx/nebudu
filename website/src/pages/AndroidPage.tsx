@@ -105,7 +105,7 @@ export function AndroidPage() {
                   />
                 </div>
                 <div className="hero-ctas">
-                  <ExternalLink className="btn btn-green android-download" href={RUSTORE_APP_URL}>
+                  <ExternalLink className="btn btn-green" href={RUSTORE_APP_URL}>
                     Скачать в RuStore
                   </ExternalLink>
                   <a
