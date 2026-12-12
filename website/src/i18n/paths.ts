@@ -4,6 +4,20 @@ export const languageRoots = { ru: '/', en: '/en/' } as const;
 export type Language = keyof typeof languageRoots;
 export type LocalizedPage = 'home' | 'privacy';
 
+export const ruLandingPages = {
+  smoke: '/ne-kuryu/',
+  drink: '/ne-pyu/',
+  tyaga: '/tyaga/',
+  android: '/android/',
+} as const;
+
+export type LandingPageKey = keyof typeof ruLandingPages;
+
+export const publicAnalyticsPaths = [
+  ...Object.values(languageRoots),
+  ...Object.values(ruLandingPages),
+] as const;
+
 export function languageForPath(path: string): Language {
   const match = Object.keys(languageRoots).find((key) => {
     const root = languageRoots[key as Language];

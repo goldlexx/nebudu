@@ -1,9 +1,10 @@
-import { localeHref } from '../i18n/paths';
+import { localeHref, ruLandingPages } from '../i18n/paths';
 import { getCurrentLanguage, t } from '../i18n/locale.ts';
 import { BrandMark } from '../components/BrandMark';
 import { AnalyticsConsent } from '../components/AnalyticsConsent';
 import { TELEGRAM_SMOKE_BOT, type ThemeChoice } from '../content/siteContent';
 import { ExternalLink } from '../components/ExternalLink';
+import { metrica } from '../metrica';
 
 import { TelegramIcon } from '../components/TelegramIcon';
 import { WORKSPACE_HREF } from '../navigation';
@@ -11,13 +12,17 @@ import { WORKSPACE_HREF } from '../navigation';
 interface FooterProps {
   theme?: ThemeChoice;
   isWorkspace: boolean;
+  basePath?: string;
 }
 
-export function Footer({ theme, isWorkspace }: FooterProps) {
+export function Footer({ theme, isWorkspace, basePath = '' }: FooterProps) {
+  const language = getCurrentLanguage();
+  const isRu = language === 'ru';
+
   if (isWorkspace) {
     return (
       <footer className="footer footer-workspace container">
-        <a className="privacy-link" href={localeHref(getCurrentLanguage(), 'privacy')}>{t('Footer.privacy')}</a>
+        <a className="privacy-link" href={localeHref(language, 'privacy')}>{t('Footer.privacy')}</a>
         <AnalyticsConsent />
       </footer>
     );
@@ -36,12 +41,21 @@ export function Footer({ theme, isWorkspace }: FooterProps) {
           <ExternalLink href={TELEGRAM_SMOKE_BOT.url}>
             <span className="footer-telegram"><TelegramIcon /><span className="footer-telegram-name">{t('siteContent.smoke')}</span>{' '}<span className="footer-telegram-platform"><span className="footer-telegram-connector">{t('Footer.telegramConnector')} </span>Telegram</span></span>
           </ExternalLink>
-          <a href="#direction-drink">
+          <a href={`${basePath}#direction-drink`}>
             <span className="footer-telegram"><TelegramIcon /><span className="footer-telegram-name">{t('siteContent.drink')}</span>{' '}<span className="footer-telegram-platform"><span className="footer-telegram-connector">{t('Footer.telegramConnector')} </span>Telegram</span></span>
           </a>
-          <a href={WORKSPACE_HREF}>{t('Footer.workspace')}</a>
-          <a href="#android">{t('Footer.android')}</a>
-          <a className="privacy-link" href={localeHref(getCurrentLanguage(), 'privacy')}>{t('Footer.privacy')}</a>
+          <a href={`${basePath}${WORKSPACE_HREF}`} onClick={() => metrica?.goal('start_on_site')}>{t('Footer.workspace')}</a>
+          {isRu ? (
+            <>
+              <a href={ruLandingPages.smoke}>Трекер «НЕ КУРЮ»</a>
+              <a href={ruLandingPages.drink}>Трекер «НЕ ПЬЮ»</a>
+              <a href={ruLandingPages.tyaga}>Помощь при тяге</a>
+              <a href={ruLandingPages.android}>{t('Footer.android')}</a>
+            </>
+          ) : (
+            <a href={`${basePath}#android`}>{t('Footer.android')}</a>
+          )}
+          <a className="privacy-link" href={localeHref(language, 'privacy')}>{t('Footer.privacy')}</a>
           <AnalyticsConsent />
         </nav>
       </div>

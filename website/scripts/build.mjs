@@ -3,14 +3,19 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { build } from 'vite';
 import { verifyBuild } from './verify-build.mjs';
-import { languageRoots } from '../src/i18n/paths.ts';
+import { languageRoots, ruLandingPages } from '../src/i18n/paths.ts';
 
 await build();
 
+const prerenderRoutes = [
+  ...Object.entries(languageRoots),
+  ...Object.entries(ruLandingPages),
+];
+
 const temporaryDirectory = await mkdtemp(resolve('node_modules/.nebudu-prerender-'));
 try {
-  for (const [language, pathname] of Object.entries(languageRoots)) {
-    const outDir = resolve(temporaryDirectory, language);
+  for (const [routeKey, pathname] of prerenderRoutes) {
+    const outDir = resolve(temporaryDirectory, routeKey);
     await build({
       define: { __PRERENDER_PATH__: JSON.stringify(pathname) },
       build: {
@@ -21,12 +26,12 @@ try {
         rollupOptions: { input: 'src/prerender.tsx' },
       },
     });
-    const { renderHome } = await import(pathToFileURL(resolve(outDir, 'prerender.js')).href);
+    const { renderPath } = await import(pathToFileURL(resolve(outDir, 'prerender.js')).href);
     const index = resolve('dist', `.${pathname}index.html`);
     const html = await readFile(index, 'utf8');
     const root = '<div id="root"></div>';
     if (!html.includes(root)) throw new Error(`Missing React root: ${index}`);
-    const content = renderHome();
+    const content = renderPath(pathname);
     for (const [, asset] of content.matchAll(/\b(?:src|srcSet)="\/(assets\/[^"]+)"/g)) {
       await readFile(resolve('dist', asset));
     }

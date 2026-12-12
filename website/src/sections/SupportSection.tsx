@@ -1,9 +1,11 @@
-import { t } from '../i18n/locale.ts';
+import { getCurrentLanguage, t } from '../i18n/locale.ts';
+import { ruLandingPages } from '../i18n/paths';
 interface SupportSectionProps {
   onOpenSos: (trigger: HTMLElement) => void;
 }
 
 export function SupportSection({ onOpenSos }: SupportSectionProps) {
+  const isRu = getCurrentLanguage() === 'ru';
   return (
     <section className="section" id="support">
       <div className="container">
@@ -28,6 +30,11 @@ export function SupportSection({ onOpenSos }: SupportSectionProps) {
             >
               {t('SupportSection.open')}
             </button>
+            {isRu && (
+              <p className="section-more section-more--dark">
+                <a href={ruLandingPages.tyaga}>Открыть отдельную страницу помощи при тяге</a>
+              </p>
+            )}
           </div>
           <button
             type="button"

@@ -1,6 +1,7 @@
 import { getCurrentLanguage, t } from './i18n/locale.ts';
+import { metrica } from './metrica';
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { TELEGRAM_DRINK_BOT, type ThemeChoice, type TrackId } from './content/siteContent';
+import type { ThemeChoice, TrackId } from './content/siteContent';
 import {
   DEFAULT_DEMO_INPUT,
   calculateDemoProgress,
@@ -37,9 +38,7 @@ import {
 } from './storage/personalDb';
 import { createSenderId, subscribeTabSync } from './storage/tabSync';
 import { AndroidSection } from './sections/AndroidSection';
-import { AlcoholSafety } from './components/AlcoholSafety';
-import { ExternalLink } from './components/ExternalLink';
-import { TelegramIcon } from './components/TelegramIcon';
+import { DrinkTelegramDialog } from './components/DrinkTelegramDialog';
 import { DirectionsSection } from './sections/DirectionsSection';
 import { FaqSection } from './sections/FaqSection';
 import { Footer } from './sections/Footer';
@@ -786,6 +785,7 @@ export function App() {
 
   const handleOpenSos = (trigger: HTMLElement) => {
     trigger.focus({ preventScroll: true });
+    if (!isWorkspace) metrica?.goal('sos_open');
     setSosOpen(true);
   };
 
@@ -861,31 +861,7 @@ export function App() {
         <Footer theme={effectiveTheme} isWorkspace={isWorkspace} />
       </div>
       {!isWorkspace && <MobileDock onOpenSos={handleOpenSos} />}
-      {!isWorkspace && (
-        <dialog
-          ref={drinkTelegramRef}
-          className="telegram-dialog"
-          aria-labelledby="telegram-dialog-title"
-          aria-describedby="telegram-dialog-warning"
-        >
-          <div className="d-head">
-            <h3 id="telegram-dialog-title">{t('App.alcoholTelegramTitle')}</h3>
-          </div>
-          <div className="d-body">
-            <AlcoholSafety id="telegram-dialog-warning" />
-            <form method="dialog" className="btns">
-              <button type="submit" className="btn">{t('App.cancel')}</button>
-              <ExternalLink
-                className="btn btn-ink"
-                href={TELEGRAM_DRINK_BOT.url}
-                onClick={() => drinkTelegramRef.current?.close()}
-              >
-                <TelegramIcon />{t('App.alcoholTelegram')}
-              </ExternalLink>
-            </form>
-          </div>
-        </dialog>
-      )}
+      {!isWorkspace && <DrinkTelegramDialog dialogRef={drinkTelegramRef} />}
       <SosDialog
         open={sosOpen}
         onClose={handleCloseSos}

@@ -1,6 +1,6 @@
 import { StrictMode } from 'react';
 import { createRoot, hydrateRoot } from 'react-dom/client';
-import { App } from './App';
+import { renderRouteElement } from './router';
 import { metrica, metricaConsentKey } from './metrica';
 import { t } from './i18n/locale';
 
@@ -29,7 +29,7 @@ if (window.self !== window.top) {
 
   const app = (
     <StrictMode>
-      <App />
+      {renderRouteElement(window.location.pathname)}
     </StrictMode>
   );
 

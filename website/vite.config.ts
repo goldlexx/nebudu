@@ -1,7 +1,7 @@
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { getLocale, getMessage } from './src/i18n/locale';
-import { alternateLanguage, defaultLanguage, languageForPath, languageRoots, localeHref, siteOrigin, type Language, type LocalizedPage } from './src/i18n/paths';
+import { alternateLanguage, defaultLanguage, languageForPath, languageRoots, localeHref, ruLandingPages, siteOrigin, type Language, type LocalizedPage } from './src/i18n/paths';
 import { privacyRu } from './src/i18n/locales/ru/privacy';
 import { privacyEn } from './src/i18n/locales/en/privacy';
 
@@ -20,6 +20,7 @@ function localizeHtml(html: string, language: Language, page: LocalizedPage) {
   const tokens: Record<string, string> = {
     language,
     socialLocale: getLocale(language).replace('-', '_'),
+    alternateSocialLocale: getLocale(alternate).replace('-', '_'),
     canonical,
     homePath: localeHref(language),
     socialImage: siteOrigin + socialImages[language],
@@ -78,6 +79,9 @@ function localizedPages(): Plugin {
       handler(html, context) {
         if (!context.server) return html;
         const pathname = (context.originalUrl ?? context.path).split('?')[0];
+        if (Object.values(ruLandingPages).some((route) => pathname === route.slice(0, -1) || pathname.startsWith(route))) {
+          return html;
+        }
         const language = languageForPath(pathname);
         return localizeHtml(html, language, pathname.includes('/privacy') ? 'privacy' : 'home');
       },
@@ -116,6 +120,10 @@ export default defineConfig({
       input: {
         main: './index.html',
         privacy: './privacy/index.html',
+        neKuryu: './ne-kuryu/index.html',
+        nePyu: './ne-pyu/index.html',
+        tyaga: './tyaga/index.html',
+        android: './android/index.html',
         notFound: './404.html',
       },
     },

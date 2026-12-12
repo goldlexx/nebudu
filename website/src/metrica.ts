@@ -1,11 +1,32 @@
-import { languageRoots, siteOrigin } from './i18n/paths.ts';
+import { publicAnalyticsPaths, siteOrigin } from './i18n/paths.ts';
 
 export const metricaConsentKey = 'nebudu.analytics-consent.v1';
-const publicPaths = new Set<string>(Object.values(languageRoots));
-const publicHashes = new Set(['', '#top', '#tracker', '#directions', '#support', '#recovery', '#android', '#faq', '#analytics-settings']);
+const publicPaths = new Set<string>(publicAnalyticsPaths);
+const publicHashes = new Set([
+  '',
+  '#top',
+  '#tracker',
+  '#directions',
+  '#direction-drink',
+  '#support',
+  '#recovery',
+  '#android',
+  '#faq',
+  '#analytics-settings',
+]);
 const campaignKeys = new Set(['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term']);
+const clickIdKeys = new Set(['ysclid', 'yclid', 'gclid', 'fbclid', 'etext']);
 const campaignLabel = /^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,79}$/;
-const publicGoals = new Set(['start_on_site', 'telegram_open', 'faq_open', 'recovery_expand']);
+const clickIdValue = /^[a-zA-Z0-9_.-]{1,128}$/;
+const publicGoals = new Set([
+  'start_on_site',
+  'telegram_open',
+  'faq_open',
+  'recovery_expand',
+  'calculator_use',
+  'sos_open',
+  'rustore_open',
+]);
 
 type Consent = 'allowed' | 'denied';
 type CounterCommand = (id: number, method: string, ...args: unknown[]) => void;
@@ -21,11 +42,15 @@ type CounterDocument = {
   head: Pick<HTMLElement, 'append'>;
 };
 
-// Accept only conventional, non-free-text campaign labels. Unknown query
-// parameters still disable analytics, not the website.
+// Accept conventional campaign labels and strip known search/ad click IDs
+// without forwarding click-ID tokens. Unknown parameters still disable analytics.
 function campaignQuery(search: string): string | null {
   const clean = new URLSearchParams();
   for (const [key, value] of new URLSearchParams(search)) {
+    if (clickIdKeys.has(key)) {
+      if (!clickIdValue.test(value)) return null;
+      continue;
+    }
     if (!campaignKeys.has(key) || clean.has(key) || !campaignLabel.test(value)) return null;
     clean.set(key, value);
   }

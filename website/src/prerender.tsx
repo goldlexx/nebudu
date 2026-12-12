@@ -1,6 +1,10 @@
 import { renderToString } from 'react-dom/server';
-import { App } from './App';
+import { renderRouteElement } from './router';
+
+export function renderPath(pathname = '/') {
+  return renderToString(renderRouteElement(pathname));
+}
 
 export function renderHome() {
-  return renderToString(<App />);
+  return renderPath('/');
 }
