@@ -1,12 +1,21 @@
 import { useEffect, useState } from 'react';
 import { t } from '../i18n/locale.ts';
+import { metrica } from '../metrica';
 import { HOME_HREF, WORKSPACE_HREF } from '../navigation';
 
 interface MobileDockProps {
   onOpenSos: (trigger: HTMLElement) => void;
+  homeHref?: string;
+  workspaceHref?: string;
+  homeActive?: boolean;
 }
 
-export function MobileDock({ onOpenSos }: MobileDockProps) {
+export function MobileDock({
+  onOpenSos,
+  homeHref = HOME_HREF,
+  workspaceHref = WORKSPACE_HREF,
+  homeActive = true,
+}: MobileDockProps) {
   const [keyboardOpen, setKeyboardOpen] = useState(false);
 
   useEffect(() => {
@@ -49,8 +58,8 @@ export function MobileDock({ onOpenSos }: MobileDockProps) {
     <nav className="dock" hidden={keyboardOpen} aria-label={t('MobileDock.label')}>
       <a
         className="item"
-        href={HOME_HREF}
-        aria-current="page"
+        href={homeHref}
+        aria-current={homeActive ? 'page' : undefined}
       >
         <span className="sd" aria-hidden="true" />
         {t('MobileDock.home')}
@@ -65,7 +74,8 @@ export function MobileDock({ onOpenSos }: MobileDockProps) {
       </button>
       <a
         className="item"
-        href={WORKSPACE_HREF}
+        href={workspaceHref}
+        onClick={() => metrica?.goal('start_on_site')}
       >
         <span className="sd" aria-hidden="true" />
         {t('MobileDock.progress')}

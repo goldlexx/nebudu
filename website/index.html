@@ -17,6 +17,7 @@
     <link rel="stylesheet" href="/src/styles/global.css" />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="{{socialLocale}}" />
+    <meta property="og:locale:alternate" content="{{alternateSocialLocale}}" />
     <meta property="og:site_name" content="{{BrandMark.name}}" />
     <meta property="og:title" content="{{static.homeSocialTitle}}" />
     <meta property="og:description" content="{{static.homeSocialDescription}}" />
@@ -34,11 +35,50 @@
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
-        "@type": "WebSite",
-        "@id": "{{canonical}}#website",
-        "url": "{{canonical}}",
-        "name": "{{jsonBrand}}",
-        "inLanguage": "{{language}}"
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "@id": "{{canonical}}#website",
+            "url": "{{canonical}}",
+            "name": "{{jsonBrand}}",
+            "inLanguage": "{{language}}"
+          },
+          {
+            "@type": "Organization",
+            "@id": "https://xn--90agb5a6ab.xn--p1ai/#organization",
+            "name": "Не буду.",
+            "url": "https://xn--90agb5a6ab.xn--p1ai/",
+            "logo": "https://xn--90agb5a6ab.xn--p1ai/favicon.png",
+            "sameAs": [
+              "https://t.me/ne_kuryu_progress_bot",
+              "https://t.me/happy_without_alcohol_bot",
+              "https://www.rustore.ru/catalog/app/ru.nebudu.app"
+            ]
+          },
+          {
+            "@type": "WebApplication",
+            "@id": "{{canonical}}#webapp",
+            "name": "{{jsonTitle}}",
+            "url": "{{canonical}}",
+            "applicationCategory": "HealthApplication",
+            "operatingSystem": "Web",
+            "isAccessibleForFree": true,
+            "offers": { "@type": "Offer", "price": "0", "priceCurrency": "RUB" },
+            "inLanguage": "{{language}}",
+            "publisher": { "@id": "https://xn--90agb5a6ab.xn--p1ai/#organization" }
+          },
+          {
+            "@type": "MobileApplication",
+            "@id": "https://xn--90agb5a6ab.xn--p1ai/android/#app",
+            "name": "Не буду.",
+            "operatingSystem": "Android 8.0+",
+            "applicationCategory": "HealthApplication",
+            "installUrl": "https://www.rustore.ru/catalog/app/ru.nebudu.app",
+            "isAccessibleForFree": true,
+            "offers": { "@type": "Offer", "price": "0", "priceCurrency": "RUB" },
+            "publisher": { "@id": "https://xn--90agb5a6ab.xn--p1ai/#organization" }
+          }
+        ]
       }
     </script>
   </head>

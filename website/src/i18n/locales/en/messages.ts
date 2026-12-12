@@ -455,7 +455,7 @@ export const en = {
   "static.home": "Home",
   "static.socialImageAlt": "I Won't. Days without cigarettes or alcohol",
   "static.homeSocialTitle": "Не буду. — days without cigarettes or alcohol",
-  "static.homeDescription": "Count the days without cigarettes or alcohol, track progress in your diary and get help when cravings hit. Free, with no registration or ads. Entries stay in your browser.",
+  "static.homeDescription": "Free day counter without cigarettes or alcohol, savings estimate, diary and craving timer. No ads or registration. Entries stay in your browser.",
   "static.homeSocialDescription": "A free counter, diary and support for cravings. Personal entries stay in your browser.",
   "static.enableJavaScript": "Enable JavaScript to use the counter and diary on the site.",
   "static.emergency": "If you have seizures, hallucinations or severe confusion, or if there is a threat to life, call 112.",

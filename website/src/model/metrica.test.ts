@@ -57,8 +57,6 @@ test('keeps late SDK loads, private routes, query strings and arbitrary goals ou
   location.hash = '#workspace/settings';
   scripts[0].onload?.();
   assert.deepEqual(commands, []);
-  location.hash = '#direction-drink';
-  metrica.sync();
   location.hash = '';
   location.search = '?note=private&track=drink';
   metrica.sync();
@@ -71,6 +69,37 @@ test('keeps late SDK loads, private routes, query strings and arbitrary goals ou
   metrica.goal('telegram_open');
   metrica.sync();
   assert.deepEqual(commands.slice(2), [[12345, 'reachGoal', 'faq_open'], [12345, 'destruct']]);
+});
+
+test('allows #direction-drink hash and new product goals while blocking #workspace', () => {
+  const { metrica, location, scripts, commands, values } = fixture();
+  values.set(metricaConsentKey, 'allowed');
+  location.hash = '#direction-drink';
+  metrica.sync();
+  assert.equal(scripts.length, 1);
+  scripts[0].onload?.();
+  for (const goal of ['telegram_open', 'calculator_use', 'sos_open', 'rustore_open', 'start_on_site']) {
+    metrica.goal(goal);
+  }
+  const reached = commands.filter((c) => c[1] === 'reachGoal').map((c) => c[2]);
+  assert.deepEqual(reached, ['telegram_open', 'calculator_use', 'sos_open', 'rustore_open', 'start_on_site']);
+  location.hash = '#workspace';
+  metrica.sync();
+  assert.deepEqual(commands.at(-1), [12345, 'destruct']);
+});
+
+test('allows RU SEO landing routes with consent and excludes private routes', () => {
+  for (const pathname of ['/ne-kuryu/', '/ne-pyu/', '/tyaga/', '/android/']) {
+    const { metrica, location, scripts, commands } = fixture('https://ya.ru/search/?text=test');
+    location.pathname = pathname;
+    metrica.setConsent('allowed');
+    assert.equal(scripts.length, 1);
+    scripts[0].onload?.();
+    assert.deepEqual(commands.at(-1), [12345, 'hit', `https://xn--90agb5a6ab.xn--p1ai${pathname}`, { referer: 'https://ya.ru/' }]);
+    location.hash = '#workspace';
+    metrica.sync();
+    assert.deepEqual(commands.at(-1), [12345, 'destruct']);
+  }
 });
 
 test('English analytics uses the localized canonical URL after consent and excludes private routes', () => {
@@ -94,7 +123,7 @@ test('English analytics uses the localized canonical URL after consent and exclu
 });
 
 test('retains the incoming search engine origin without forwarding its query, path or credentials', () => {
-  for (const host of ['www.google.com', 'yandex.ru']) {
+  for (const host of ['www.google.com', 'yandex.ru', 'ya.ru', 'www.bing.com']) {
     const { metrica, scripts, commands } = fixture('https://' + host + '/search?q=private#fragment');
     metrica.setConsent('allowed');
     scripts[0].onload?.();
@@ -102,14 +131,17 @@ test('retains the incoming search engine origin without forwarding its query, pa
   }
 });
 
-test('accepts standard campaign labels only after consent and does not repeat the same page hit', () => {
+test('accepts standard campaign labels, strips known click IDs like ysclid, and does not repeat the same page hit', () => {
   const { metrica, location, scripts, commands } = fixture();
-  location.search = '?utm_source=telegram&utm_medium=social&utm_campaign=launch';
+  location.search = '?utm_source=yandex&utm_medium=organic&ysclid=m4abc123_xyz';
   metrica.sync();
   assert.equal(scripts.length, 0);
   metrica.setConsent('allowed');
   scripts[0].onload?.();
-  assert.deepEqual(commands.at(-1), [12345, 'hit', location.origin + '/' + location.search, { referer: '' }]);
+  assert.deepEqual(
+    commands.at(-1),
+    [12345, 'hit', 'https://xn--90agb5a6ab.xn--p1ai/?utm_source=yandex&utm_medium=organic', { referer: '' }],
+  );
   metrica.sync();
   location.hash = '#workspace/diary';
   metrica.sync();
@@ -122,6 +154,19 @@ test('accepts standard campaign labels only after consent and does not repeat th
   assert.deepEqual(commands.at(-1), [12345, 'destruct']);
 });
 
+test('accepts bare ysclid/yclid/gclid and strips them from hit URL', () => {
+  for (const search of ['?ysclid=l8x912345', '?yclid=999111&gclid=Cj0KCQiA']) {
+    const { metrica, location, scripts, commands } = fixture('https://yandex.ru/');
+    location.search = search;
+    metrica.setConsent('allowed');
+    scripts[0].onload?.();
+    assert.deepEqual(
+      commands.at(-1),
+      [12345, 'hit', 'https://xn--90agb5a6ab.xn--p1ai/', { referer: 'https://yandex.ru/' }],
+    );
+  }
+});
+
 test('does not load analytics on arbitrary, duplicate or unsafe campaign parameters', () => {
   for (const search of [
     '?utm_source=telegram&note=private',
@@ -129,6 +174,7 @@ test('does not load analytics on arbitrary, duplicate or unsafe campaign paramet
     '?utm_source=person%40example.com',
     '?utm_source=https%3A%2F%2Fexample.com',
     '?utm_source=' + 'a'.repeat(81),
+    '?ysclid=bad%20value',
   ]) {
     const { metrica, location, scripts, commands } = fixture();
     location.search = search;

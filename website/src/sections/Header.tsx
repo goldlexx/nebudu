@@ -2,6 +2,7 @@ import { alternateLanguage, localeHref } from '../i18n/paths';
 import { getCurrentLanguage, t } from '../i18n/locale.ts';
 import { BrandMark } from '../components/BrandMark';
 import type { ThemeChoice } from '../content/siteContent';
+import { metrica } from '../metrica';
 
 import { HOME_HREF, WORKSPACE_HREF } from '../navigation';
 
@@ -29,7 +30,7 @@ export function Header({ theme, isWorkspace, hash, hasDiaryDraft, onToggleTheme,
             <a href="#recovery">{t('Header.recovery')}</a>
             <a href="#android">{t('Header.android')}</a>
             <a href="#faq">{t('Header.faq')}</a>
-            <a href={WORKSPACE_HREF}>{t('Header.workspace')}</a>
+            <a href={WORKSPACE_HREF} onClick={() => metrica?.goal('start_on_site')}>{t('Header.workspace')}</a>
           </nav>
         )}
         <div className="header-actions">

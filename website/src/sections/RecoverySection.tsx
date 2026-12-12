@@ -28,21 +28,22 @@ export function RecoverySection({ track, onTrackChange }: RecoverySectionProps) 
           />
         </div>
 
-        <RecoveryTimeline key={track} track={track} />
+        <RecoveryTimeline key="smoke" track="smoke" active={track === 'smoke'} />
+        <RecoveryTimeline key="drink" track="drink" active={track === 'drink'} />
       </div>
     </section>
   );
 }
 
-function RecoveryTimeline({ track }: { track: TrackId }) {
+function RecoveryTimeline({ track, active }: { track: TrackId; active: boolean }) {
   const [expanded, setExpanded] = useState(false);
-  const visibleStages = expanded ? RECOVERY_DATA[track] : RECOVERY_DATA[track].slice(0, 3);
+  const gridId = track === 'smoke' ? 'recoveryGrid' : 'recoveryGridDrink';
 
   return (
-    <>
-      <ol className="path path--text" id="recoveryGrid" role="list">
-        {visibleStages.map((item) => (
-          <li key={item.title}>
+    <div hidden={!active}>
+      <ol className="path path--text" id={gridId} role="list">
+        {RECOVERY_DATA[track].map((item, index) => (
+          <li key={item.title} hidden={!expanded && index >= 3}>
             <span className="node" aria-hidden="true" />
             <strong>{item.title}</strong>
             <span className="meta">{item.text}</span>
@@ -55,7 +56,7 @@ function RecoveryTimeline({ track }: { track: TrackId }) {
         type="button"
         className="btn btn-compact recovery-toggle"
         aria-expanded={expanded}
-        aria-controls="recoveryGrid"
+        aria-controls={gridId}
         onClick={(event) => {
           setExpanded(!expanded);
           if (!expanded) metrica?.goal('recovery_expand');
@@ -83,6 +84,6 @@ function RecoveryTimeline({ track }: { track: TrackId }) {
           ))}
         </ul>
       </details>
-    </>
+    </div>
   );
 }
