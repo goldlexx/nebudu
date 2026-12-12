@@ -117,16 +117,14 @@ export function AndroidSection({ track, calc, onOpenSos }: AndroidSectionProps) 
             {t('AndroidSection.description')}
           </p>
           <p className="note android-note">{t('AndroidSection.launchStatus')}</p>
-          <div className="btns">
-            <ExternalLink className="btn btn-green android-download" href={RUSTORE_APP_URL}>
-              {t('AndroidSection.download')}
-            </ExternalLink>
-            {isRu && (
-              <a className="btn btn-compact" href={ruLandingPages.android}>
-                Подробнее о виджетах
-              </a>
-            )}
-          </div>
+          <ExternalLink className="btn btn-green android-download" href={RUSTORE_APP_URL}>
+            {t('AndroidSection.download')}
+          </ExternalLink>
+          {isRu && (
+            <p className="section-more">
+              <a href={ruLandingPages.android}>Подробнее о приложении и виджетах</a>
+            </p>
+          )}
         </div>
 
         <AndroidPhoneMockup track={track} calc={calc} onOpenSos={onOpenSos} />

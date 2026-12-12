@@ -23,20 +23,18 @@ export function SupportSection({ onOpenSos }: SupportSectionProps) {
             <p>
               {t('SupportSection.advice')}
             </p>
-            <div className="btns">
-              <button
-                type="button"
-                className="btn btn-green"
-                onClick={(e) => onOpenSos(e.currentTarget)}
-              >
-                {t('SupportSection.open')}
-              </button>
-              {isRu && (
-                <a className="btn btn-compact" href={ruLandingPages.tyaga}>
-                  Страница помощи при тяге
-                </a>
-              )}
-            </div>
+            <button
+              type="button"
+              className="btn btn-green"
+              onClick={(e) => onOpenSos(e.currentTarget)}
+            >
+              {t('SupportSection.open')}
+            </button>
+            {isRu && (
+              <p className="section-more section-more--dark">
+                <a href={ruLandingPages.tyaga}>Открыть отдельную страницу помощи при тяге</a>
+              </p>
+            )}
           </div>
           <button
             type="button"

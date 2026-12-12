@@ -92,6 +92,12 @@ export async function verifyBuild() {
   const indexNowKey = await readFile('dist/c6823a862b875edebf3c2b42c5e47fe5.txt', 'utf8');
   assert.equal(indexNowKey.trim(), 'c6823a862b875edebf3c2b42c5e47fe5', 'IndexNow key mismatch');
 
+  const lastmodValues = [...sitemap.matchAll(/<lastmod>([^<]+)<\/lastmod>/g)].map((m) => m[1]);
+  assert.equal(lastmodValues.length, 8, 'Expected 8 lastmod tags in sitemap.xml');
+  for (const date of lastmodValues) {
+    assert.match(date, /^\d{4}-\d{2}-\d{2}$/, `Invalid sitemap lastmod date: ${date}`);
+  }
+
   const [ru, en] = await Promise.all(['dist/privacy/index.html', 'dist/en/privacy/index.html']
     .map(file => readFile(file, 'utf8')));
   const article = html => html.match(/<article\b[\s\S]*?<\/article>/)?.[0];

@@ -569,7 +569,14 @@ html:has(.workspace-short) { scroll-padding-block: 0; scroll-behavior: auto; }
 /* ---------- SEO-страницы и внутренние ссылки ---------- */
 .main-nav a[aria-current="page"] { color: var(--on-surface); font-weight: 700; text-decoration: underline; text-decoration-color: var(--green); text-decoration-thickness: 2px; text-underline-offset: 6px; }
 .route-more { margin: 0; font-size: 14px; }
-.route-more a { color: var(--primary-text); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.route-more a { color: var(--on-surface-variant); text-decoration: underline; text-underline-offset: 3px; }
+.route-more a:hover { color: var(--on-surface); }
+.section-more { margin: 12px 0 0; font-size: 14px; color: var(--on-surface-muted); }
+.section-more a { color: var(--on-surface-variant); text-decoration: underline; text-underline-offset: 3px; }
+.section-more a:hover { color: var(--on-surface); }
+.sos-band .section-more--dark { margin: 14px 0 0; color: #C9C5C1; max-width: 32rem; }
+.sos-band .section-more--dark a { color: #C9C5C1; }
+.sos-band .section-more--dark a:hover { color: #F7F5F4; }
 .breadcrumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: clamp(16px, 2.5vw, 24px); font-size: 14px; color: var(--on-surface-muted); }
 .breadcrumbs a { color: var(--on-surface-variant); text-decoration: underline; text-underline-offset: 3px; }
 .breadcrumbs [aria-current="page"] { color: var(--on-surface); font-weight: 600; }
@@ -585,7 +592,6 @@ html:has(.workspace-short) { scroll-padding-block: 0; scroll-behavior: auto; }
 .inline-sos-card { gap: 14px; }
 .inline-sos-card .d-lead { text-align: center; }
 .inline-sos-card .d-sec { width: 100%; justify-items: center; text-align: center; }
-.emergency-callout { padding: 12px 16px; border-radius: var(--r-field); background: var(--warn-bg); border: 1px solid var(--warn-line); color: var(--warn-ink); }
 .android-controls { margin-block: 14px 16px; }
 .related-links { display: grid; gap: 10px; padding-left: 18px; list-style: disc; color: var(--on-surface-variant); font-size: 15px; }
 .related-links a { color: var(--primary-text); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
@@ -595,6 +601,7 @@ html:has(.workspace-short) { scroll-padding-block: 0; scroll-behavior: auto; }
 }
 
 @media (max-width: 560px) {
+  .route-more, .sos-band .section-more--dark { text-align: center; }
   .seo-table { font-size: 14px; }
   .seo-table :is(th, td) { padding: 12px 14px; }
   .seo-table tbody th { min-width: 7.5rem; }

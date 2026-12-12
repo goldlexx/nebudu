@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import { AlcoholSafety } from '../components/AlcoholSafety';
 import { SosExercise } from '../components/SosExercise';
-import { EMERGENCY_DETAILS, EMERGENCY_HELP } from '../content/siteContent';
+import { ALCOHOL_WARNING, EMERGENCY_DETAILS, EMERGENCY_HELP } from '../content/siteContent';
 import { ruLandingPages } from '../i18n/paths';
 import { metrica } from '../metrica';
 import { LandingLayout } from './LandingLayout';
@@ -9,7 +9,7 @@ import { LandingLayout } from './LandingLayout';
 const WAVE_STEPS = [
   {
     step: '1. Пятиминутная пауза',
-    detail: 'Запустите таймер на 5 минут. Острая волна тяги обычно идёт на спад, если не принимать решение в первую минуту.',
+    detail: 'Запустите таймер на 5 минут, чтобы сделать паузу и не принимать решение импульсивно. Если после сигнала всё ещё тяжело, паузу можно запустить снова.',
   },
   {
     step: '2. Дыхание 4 и 6 секунд',
@@ -21,14 +21,14 @@ const WAVE_STEPS = [
   },
   {
     step: '4. Оценка безопасности',
-    detail: 'При судорогах, галлюцинациях, сильной спутанности сознания или угрозе жизни немедленно звоните 112.',
+    detail: 'Спокойно оцените самочувствие. Если симптомы кажутся опасными, обратитесь за срочной помощью (112).',
   },
 ] as const;
 
 const TYAGA_FAQ = [
   {
-    question: 'Сколько длится острая волна тяги?',
-    answer: 'Таймер на странице рассчитан на 5 минут. Он работает по конечному времени, поэтому не сбивается, если вы свернёте вкладку или заблокируете экран.',
+    question: 'Зачем нужен таймер на 5 минут?',
+    answer: 'Пять минут — это короткая пауза, которая помогает замедлиться и переключить внимание на дыхание или личные причины. Таймер работает по конечному времени, поэтому не сбивается при сворачивании вкладки; при желании его можно запустить повторно.',
   },
   {
     question: 'Видит ли кто-то, какие причины я сохранил?',
@@ -36,7 +36,7 @@ const TYAGA_FAQ = [
   },
   {
     question: 'Если мне стало плохо при отказе от алкоголя, что делать?',
-    answer: `${EMERGENCY_DETAILS} В этих случаях необходимо немедленно звонить 112.`,
+    answer: `${ALCOHOL_WARNING} ${EMERGENCY_DETAILS} В этих случаях звоните 112.`,
   },
 ] as const;
 
@@ -73,10 +73,12 @@ export function TyagaPage() {
                   <p className="lead">
                     Пятиминутный таймер отсрочки и дыхание 4 на 6 секунд открываются сразу на странице — без регистрации и лишних экранов.
                   </p>
-                  <AlcoholSafety />
-                  <p className="note emergency-callout">
-                    <strong>{EMERGENCY_HELP}</strong> {EMERGENCY_DETAILS}
-                  </p>
+                  <p className="note">{EMERGENCY_HELP}</p>
+                  <details className="tune">
+                    <summary>Когда нужна срочная или врачебная помощь</summary>
+                    <AlcoholSafety />
+                    <p className="note">{EMERGENCY_DETAILS}</p>
+                  </details>
                   <div className="hero-ctas">
                     <a
                       className="btn btn-ink"

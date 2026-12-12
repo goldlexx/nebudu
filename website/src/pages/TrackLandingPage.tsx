@@ -4,8 +4,6 @@ import { DemoCounterStage } from '../components/DemoCounterStage';
 import { ExternalLink } from '../components/ExternalLink';
 import { TelegramIcon } from '../components/TelegramIcon';
 import {
-  EMERGENCY_DETAILS,
-  EMERGENCY_HELP,
   RECOVERY_DATA,
   RECOVERY_SOURCES,
   TELEGRAM_DRINK_BOT,
@@ -60,7 +58,7 @@ const TRACK_LANDING_COPY: Record<TrackId, TrackLandingCopy> = {
       },
       {
         question: 'Что делать, если сейчас сильная тяга закурить?',
-        answer: 'Откройте инструмент помощи при тяге: дыхание 4 секунды на вдох и 6 секунд на спокойный выдох, а также пятиминутный таймер отсрочки помогают переждать пик желания.',
+        answer: 'Откройте инструмент помощи при тяге: дыхание 4 секунды на вдох и 6 секунд на спокойный выдох, а также пятиминутный таймер паузы помогают замедлиться и отложить импульсивное решение.',
       },
     ],
     related: [
@@ -211,14 +209,14 @@ export function TrackLandingPage({ track }: { track: TrackId }) {
               </div>
 
               <p className="note recovery-note">Ориентиры восстановления. Сроки индивидуальны.</p>
-              {!isSmoke && (
-                <p className="note recovery-note">
-                  В месячном наблюдательном исследовании не участвовали люди с алкогольной зависимостью или диагностированной болезнью печени. Состояние печени влияет на сроки и степень восстановления.
-                </p>
-              )}
 
               <details className="tune recovery-sources">
                 <summary>Проверенные источники ({sources.length})</summary>
+                {!isSmoke && (
+                  <p className="note">
+                    В месячном наблюдательном исследовании не участвовали люди с алкогольной зависимостью или диагностированной болезнью печени. Состояние печени влияет на сроки и степень восстановления.
+                  </p>
+                )}
                 <ul className="sources-list">
                   {sources.map((source) => (
                     <li key={source.url}>
@@ -271,11 +269,6 @@ export function TrackLandingPage({ track }: { track: TrackId }) {
                   </tbody>
                 </table>
               </div>
-              {!isSmoke && (
-                <p className="note recovery-note">
-                  {EMERGENCY_DETAILS} {EMERGENCY_HELP}
-                </p>
-              )}
             </div>
           </section>
 
