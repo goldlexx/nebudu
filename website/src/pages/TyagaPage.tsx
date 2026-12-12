@@ -56,7 +56,7 @@ export function TyagaPage() {
             <div className="inline-sos-grid">
               <div className="hero-copy">
                 <div className="hero-head">
-                  <span className="badge sos-badge">
+                  <span className="badge">
                     <span className="stop sm" aria-hidden="true" />
                     Поддержка прямо сейчас · 5 минут
                   </span>
@@ -76,8 +76,10 @@ export function TyagaPage() {
                   <p className="note">{EMERGENCY_HELP}</p>
                   <details className="tune">
                     <summary>Когда нужна срочная или врачебная помощь</summary>
-                    <AlcoholSafety />
-                    <p className="note">{EMERGENCY_DETAILS}</p>
+                    <div className="tune-body">
+                      <AlcoholSafety />
+                      <p className="note">{EMERGENCY_DETAILS}</p>
+                    </div>
                   </details>
                   <div className="hero-ctas">
                     <a

@@ -50,7 +50,22 @@ export function AnalyticsConsent() {
       >
         {t('AnalyticsConsent.title')}
       </a>
-      <dialog ref={dialogRef} className="privacy-dialog" aria-labelledby="analytics-title">
+      <dialog
+        ref={dialogRef}
+        className="privacy-dialog"
+        aria-labelledby="analytics-title"
+        onClick={(e) => {
+          const dialog = dialogRef.current;
+          if (!dialog || e.target !== dialog) return;
+          const rect = dialog.getBoundingClientRect();
+          const outside =
+            e.clientX < rect.left ||
+            e.clientX > rect.right ||
+            e.clientY < rect.top ||
+            e.clientY > rect.bottom;
+          if (outside) dialog.close();
+        }}
+      >
         <div className="d-head">
           <h2 id="analytics-title">{t('AnalyticsConsent.title')}</h2>
         </div>
