@@ -3,13 +3,14 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { build } from 'vite';
 import { verifyBuild } from './verify-build.mjs';
-import { languageRoots, ruLandingPages } from '../src/i18n/paths.ts';
+import { landingPages, languageRoots } from '../src/i18n/paths.ts';
 
 await build();
 
 const prerenderRoutes = [
   ...Object.entries(languageRoots),
-  ...Object.entries(ruLandingPages),
+  ...Object.entries(landingPages).flatMap(([language, pages]) =>
+    Object.entries(pages).map(([page, path]) => [language + '-' + page, path])),
 ];
 
 const temporaryDirectory = await mkdtemp(resolve('node_modules/.nebudu-prerender-'));

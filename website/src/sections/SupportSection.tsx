@@ -1,11 +1,11 @@
 import { getCurrentLanguage, t } from '../i18n/locale.ts';
-import { ruLandingPages } from '../i18n/paths';
+import { localeHref } from '../i18n/paths';
 interface SupportSectionProps {
   onOpenSos: (trigger: HTMLElement) => void;
 }
 
 export function SupportSection({ onOpenSos }: SupportSectionProps) {
-  const isRu = getCurrentLanguage() === 'ru';
+  const language = getCurrentLanguage();
   return (
     <section className="section" id="support">
       <div className="container">
@@ -31,11 +31,9 @@ export function SupportSection({ onOpenSos }: SupportSectionProps) {
             >
               {t('SupportSection.open')}
             </button>
-            {isRu && (
-              <p className="section-more section-more--dark">
-                <a href={ruLandingPages.tyaga}>Подробная инструкция: что делать при тяге</a>
-              </p>
-            )}
+            <p className="section-more section-more--dark">
+              <a href={localeHref(language, 'tyaga')}>{t('SupportSection.more')}</a>
+            </p>
           </div>
           <button
             type="button"

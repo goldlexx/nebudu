@@ -1,11 +1,11 @@
 import { getCurrentLanguage, t } from '../i18n/locale.ts';
-import { ruLandingPages } from '../i18n/paths';
+import { localeHref } from '../i18n/paths';
 import { TelegramIcon } from '../components/TelegramIcon';
 import { ExternalLink } from '../components/ExternalLink';
 import { TELEGRAM_DRINK_BOT, TELEGRAM_SMOKE_BOT } from '../content/siteContent';
 
 export function DirectionsSection({ onOpenDrinkTelegram }: { onOpenDrinkTelegram: (trigger: HTMLButtonElement) => void }) {
-  const isRu = getCurrentLanguage() === 'ru';
+  const language = getCurrentLanguage();
   return (
     <section className="section" id="directions">
       <div className="container">
@@ -44,11 +44,9 @@ export function DirectionsSection({ onOpenDrinkTelegram }: { onOpenDrinkTelegram
               </ExternalLink>
               <span className="note">{TELEGRAM_SMOKE_BOT.handle}</span>
             </div>
-            {isRu && (
-              <p className="route-more">
-                <a href={ruLandingPages.smoke}>Подробнее о трекере «НЕ КУРЮ» →</a>
-              </p>
-            )}
+            <p className="route-more">
+              <a href={localeHref(language, 'smoke')}>{t('DirectionsSection.smokeMore')}</a>
+            </p>
           </article>
 
           <article className="route" id="direction-drink">
@@ -72,11 +70,9 @@ export function DirectionsSection({ onOpenDrinkTelegram }: { onOpenDrinkTelegram
               </button>
               <span className="note">{TELEGRAM_DRINK_BOT.handle}</span>
             </div>
-            {isRu && (
-              <p className="route-more">
-                <a href={ruLandingPages.drink}>Подробнее о трекере «НЕ ПЬЮ» →</a>
-              </p>
-            )}
+            <p className="route-more">
+              <a href={localeHref(language, 'drink')}>{t('DirectionsSection.drinkMore')}</a>
+            </p>
           </article>
         </div>
       </div>

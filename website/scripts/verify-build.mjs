@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
-import { languageRoots, localeHref, ruLandingPages, siteOrigin } from '../src/i18n/paths.ts';
+import { landingPages, languageRoots, localeHref, ruLandingPages, siteOrigin } from '../src/i18n/paths.ts';
 import { getMessage } from '../src/i18n/locale.ts';
 import { RECOVERY_DATA } from '../src/content/siteContent.ts';
 
@@ -62,7 +62,9 @@ export async function verifyBuild() {
     const html = await readFile('dist' + path + 'index.html', 'utf8');
     const canonical = siteOrigin + path;
     assert.ok(html.includes('<html lang="ru" translate="no"'), path);
-    assert.equal(existsSync('dist/en' + path + 'index.html'), false, `Unexpected EN clone for ${path}`);
+    if (landingPages.en[landingKey] !== '/en' + path) {
+      assert.equal(existsSync('dist/en' + path + 'index.html'), false, `Unexpected EN clone for ${path}`);
+    }
     const [, title] = html.match(/<title>([\s\S]*?)<\/title>/) ?? [];
     const [, description] = html.match(/<meta name="description" content="([^"]*)"/) ?? [];
     assert.ok(title && !seenTitles.has(title), `Duplicate or missing title on ${path}`);
@@ -71,7 +73,7 @@ export async function verifyBuild() {
     assert.ok(html.includes(`rel="canonical" href="${canonical}"`), path);
     assert.ok(html.includes(`property="og:url" content="${canonical}"`), path);
     assert.ok(sitemap.includes(`<loc>${canonical}</loc>`), path);
-    assert.doesNotMatch(html, /hreflang=/, `Unexpected hreflang on RU-only ${path}`);
+    assert.doesNotMatch(html, /hreflang=/, `Unexpected hreflang on RU landing ${path}`);
     const nodes = parseJsonLdNodes(html, path);
     assert.ok(nodes.some((node) => node.url === canonical && node.inLanguage === 'ru'), `WebPage JSON-LD missing for ${path}`);
     assert.ok(nodes.some((node) => node['@type'] === 'BreadcrumbList'), `BreadcrumbList JSON-LD missing for ${path}`);
@@ -87,6 +89,19 @@ export async function verifyBuild() {
         assert.ok(html.includes(getMessage('siteContent.alcoholWarning', 'ru')), `Missing alcohol warning on ${path}`);
       }
     }
+  }
+
+  for (const [page, path] of Object.entries(landingPages.en)) {
+    const html = await readFile('dist' + path + 'index.html', 'utf8');
+    const ruPath = localeHref('ru', page);
+    const ruHtml = await readFile('dist' + ruPath + 'index.html', 'utf8');
+    assert.ok(html.includes('<html lang="en" translate="no"'), path);
+    assert.ok(html.includes('<h1') && html.includes('<table class="seo-table"'), path);
+    assert.match(html, new RegExp('href="' + ruPath + '" hreflang="ru"', 'i'), path);
+    assert.match(ruHtml, new RegExp('href="' + path + '" hreflang="en"', 'i'), ruPath);
+    assert.ok(html.includes('<noscript>') && html.includes('</noscript>'), path);
+    assert.doesNotMatch(html.replace(/Русский|небуду\.рф/g, ''), /\p{Script=Cyrillic}/u, path);
+    assert.doesNotMatch(html, /\{\{[\w.]+\}\}/, path);
   }
 
   const indexNowKey = await readFile('dist/c6823a862b875edebf3c2b42c5e47fe5.txt', 'utf8');
@@ -106,5 +121,5 @@ export async function verifyBuild() {
   assert.equal(elementOrder(ru).length, 33);
   assert.deepEqual(elementOrder(ru), elementOrder(en));
   assert.deepEqual(externalLinks(ru), externalLinks(en));
-  console.log('Verified prerender, localized metadata, RU SEO landings, sitemap, JSON-LD, IndexNow key and social images across all pages.');
+  console.log('Verified prerender, localized metadata, localized landing pages, sitemap, JSON-LD, IndexNow key and social images across all pages.');
 }

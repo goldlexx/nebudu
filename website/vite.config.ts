@@ -1,13 +1,16 @@
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { getLocale, getMessage } from './src/i18n/locale';
-import { alternateLanguage, defaultLanguage, languageForPath, languageRoots, localeHref, ruLandingPages, siteOrigin, type Language, type LocalizedPage } from './src/i18n/paths';
+import { alternateLanguage, defaultLanguage, landingPageForPath, landingPages, languageForPath, languageRoots, localeHref, siteOrigin, type LandingPageKey, type Language, type LocalizedPage } from './src/i18n/paths';
 import { privacyRu } from './src/i18n/locales/ru/privacy';
 import { privacyEn } from './src/i18n/locales/en/privacy';
+import { RUSTORE_APP_URL, TELEGRAM_SMOKE_BOT } from './src/content/siteContent';
 
 const privacyDocuments = { ru: privacyRu, en: privacyEn } satisfies Record<Language, string>;
 const socialImages = { ru: '/og-card.png', en: '/og-card-en.png' } satisfies Record<Language, string>;
 const htmlEntries = { 'index.html': 'home', 'privacy/index.html': 'privacy' } as const;
+
+const englishLandingEntry = 'landing-en.html';
 
 const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (character) => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
@@ -57,6 +60,19 @@ function localizeHtml(html: string, language: Language, page: LocalizedPage) {
   });
 }
 
+function localizeEnglishLanding(html: string, page: LandingPageKey) {
+  const title = getMessage('static.landing.' + page + 'Title', 'en')!;
+  const notice = getMessage('static.landing.' + page + 'Notice', 'en')!;
+  const extraLink = page === 'android'
+    ? '<a href="' + RUSTORE_APP_URL + '">' + escapeHtml(getMessage('AndroidSection.download', 'en')!) + '</a>.'
+    : page === 'smoke' ? '<a href="' + TELEGRAM_SMOKE_BOT.url + '">' + TELEGRAM_SMOKE_BOT.handle + '</a>.'
+    : '';
+  return html
+    .replace('{{track}}', page === 'drink' ? 'drink' : 'smoke')
+    .replace('{{landingTitle}}', escapeHtml(title))
+    .replace('{{landingNotice}}', escapeHtml(notice) + (extraLink ? ' ' + extraLink : ''));
+}
+
 function localizedPages(): Plugin {
   return {
     name: 'localize-html',
@@ -66,6 +82,12 @@ function localizedPages(): Plugin {
         const original = incoming.url ?? '/';
         const pathname = original.split('?')[0];
         const language = languageForPath(pathname);
+        if (language === 'en' && landingPageForPath(pathname)) {
+          incoming.originalUrl ??= original;
+          incoming.url = '/' + englishLandingEntry;
+          next();
+          return;
+        }
         const page = pathname.startsWith(localeHref(language, 'privacy')) ? 'privacy' : 'home';
         if (language !== defaultLanguage && pathname === localeHref(language, page)) {
           incoming.originalUrl ??= original;
@@ -79,10 +101,9 @@ function localizedPages(): Plugin {
       handler(html, context) {
         if (!context.server) return html;
         const pathname = (context.originalUrl ?? context.path).split('?')[0];
-        if (Object.values(ruLandingPages).some((route) => pathname === route.slice(0, -1) || pathname.startsWith(route))) {
-          return html;
-        }
         const language = languageForPath(pathname);
+        const landing = landingPageForPath(pathname);
+        if (landing) return language === 'en' ? localizeEnglishLanding(html, landing) : html;
         return localizeHtml(html, language, pathname.includes('/privacy') ? 'privacy' : 'home');
       },
     },
@@ -103,6 +124,17 @@ function localizedPages(): Plugin {
             });
           }
         }
+        const englishLanding = bundle[englishLandingEntry];
+        if (englishLanding?.type === 'asset' && typeof englishLanding.source === 'string') {
+          for (const [page, path] of Object.entries(landingPages.en)) {
+            this.emitFile({
+              type: 'asset',
+              fileName: path.slice(1) + 'index.html',
+              source: localizeEnglishLanding(englishLanding.source, page as LandingPageKey),
+            });
+          }
+          delete bundle[englishLandingEntry];
+        }
         const notFound = bundle['404.html'];
         if (notFound?.type === 'asset' && typeof notFound.source === 'string') {
           notFound.source = localizeHtml(notFound.source, defaultLanguage, 'home');
@@ -119,6 +151,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         main: './index.html',
+        englishLanding: './' + englishLandingEntry,
         privacy: './privacy/index.html',
         neKuryu: './ne-kuryu/index.html',
         nePyu: './ne-pyu/index.html',

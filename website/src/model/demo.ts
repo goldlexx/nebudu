@@ -1,6 +1,6 @@
 import { expenseLimits, type Currency } from './currency.ts';
 import { format } from '../i18n/format.ts';
-import { t } from '../i18n/locale.ts';
+import { getCurrentLanguage, t } from '../i18n/locale.ts';
 import { MILESTONES, type MilestoneItem, type TrackId } from '../content/siteContent.ts';
 
 export interface DemoInput {
@@ -53,6 +53,12 @@ export const DEFAULT_DEMO_INPUT: DemoInput = {
   packPriceRub: 250,
   weeklySpendRub: 2100,
 };
+
+export function localizedDemoInput(track: TrackId = DEFAULT_DEMO_INPUT.track): DemoInput {
+  return getCurrentLanguage() === 'en'
+    ? { ...DEFAULT_DEMO_INPUT, track, currency: 'USD', packPriceRub: 8, weeklySpendRub: 35 }
+    : { ...DEFAULT_DEMO_INPUT, track };
+}
 
 export function clampInteger(value: number, min: number, max: number): number {
   if (!Number.isFinite(value)) return min;

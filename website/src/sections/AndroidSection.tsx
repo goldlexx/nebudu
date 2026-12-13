@@ -1,6 +1,5 @@
-import { t } from '../i18n/locale.ts';
-import { getCurrentLanguage } from '../i18n/locale.ts';
-import { ruLandingPages } from '../i18n/paths';
+import { getCurrentLanguage, t } from '../i18n/locale.ts';
+import { localeHref } from '../i18n/paths';
 import { useEffect, useState } from 'react';
 import appIconRounded from '../assets/brand/icon-rounded.svg';
 import { RUSTORE_APP_URL, type TrackId } from '../content/siteContent';
@@ -92,7 +91,7 @@ export function AndroidPhoneMockup({ track, calc, onOpenSos }: AndroidSectionPro
 }
 
 export function AndroidSection({ track, calc, onOpenSos }: AndroidSectionProps) {
-  const isRu = getCurrentLanguage() === 'ru';
+  const language = getCurrentLanguage();
 
   return (
     <section className="section" id="android">
@@ -121,11 +120,9 @@ export function AndroidSection({ track, calc, onOpenSos }: AndroidSectionProps) 
           <ExternalLink className="btn btn-green android-download" href={RUSTORE_APP_URL}>
             {t('AndroidSection.download')}
           </ExternalLink>
-          {isRu && (
-            <p className="section-more">
-              <a href={ruLandingPages.android}>Подробнее о приложении и виджетах</a>
-            </p>
-          )}
+          <p className="section-more">
+            <a href={localeHref(language, 'android')}>{t('AndroidSection.more')}</a>
+          </p>
         </div>
 
         <AndroidPhoneMockup track={track} calc={calc} onOpenSos={onOpenSos} />

@@ -2,49 +2,52 @@ import { useRef } from 'react';
 import { AlcoholSafety } from '../components/AlcoholSafety';
 import { SosExercise } from '../components/SosExercise';
 import { ALCOHOL_WARNING, EMERGENCY_DETAILS, EMERGENCY_HELP } from '../content/siteContent';
-import { ruLandingPages } from '../i18n/paths';
+import { getCurrentLanguage, t } from '../i18n/locale';
+import { localeHref } from '../i18n/paths';
 import { metrica } from '../metrica';
 import { LandingLayout } from './LandingLayout';
 
 const WAVE_STEPS = [
   {
     number: '1',
-    title: 'Пятиминутная пауза',
-    detail: 'Запустите таймер на 5 минут, чтобы сделать паузу и не принимать решение импульсивно. Если после сигнала всё ещё тяжело, паузу можно запустить снова.',
+    title: t('TyagaPage.stepPause'),
+    detail: t('TyagaPage.stepPauseDetail'),
   },
   {
     number: '2',
-    title: 'Дыхание 4 и 6 секунд',
-    detail: 'Мягкий вдох на 4 секунды и спокойный длинный выдох на 6 секунд без задержки дыхания.',
+    title: t('TyagaPage.stepBreath'),
+    detail: t('TyagaPage.stepBreathDetail'),
   },
   {
     number: '3',
-    title: 'Опора на свои причины',
-    detail: 'Откройте список личных причин, которые вы сохранили ранее в личном пространстве браузера.',
+    title: t('TyagaPage.stepReasons'),
+    detail: t('TyagaPage.stepReasonsDetail'),
   },
   {
     number: '4',
-    title: 'Оценка безопасности',
-    detail: 'Спокойно оцените самочувствие. Если симптомы кажутся опасными, обратитесь за срочной помощью (112).',
+    title: t('TyagaPage.stepSafety'),
+    detail: t('TyagaPage.stepSafetyDetail'),
   },
 ] as const;
 
 const TYAGA_FAQ = [
   {
-    question: 'Зачем нужен таймер на 5 минут?',
-    answer: 'Пять минут — это короткая пауза, которая помогает замедлиться и переключить внимание на дыхание или личные причины. Таймер работает по конечному времени, поэтому не сбивается при сворачивании вкладки; при желании его можно запустить повторно.',
+    question: t('TyagaPage.timerQuestion'),
+    answer: t('TyagaPage.timerAnswer'),
   },
   {
-    question: 'Видит ли кто-то, какие причины я сохранил?',
-    answer: 'Нет. Причины читаются только локально из IndexedDB вашего браузера. Переходы с публичной страницы при тяге в аналитику не содержат ваших текстов или заметок.',
+    question: t('TyagaPage.privacyQuestion'),
+    answer: t('TyagaPage.privacyAnswer'),
   },
   {
-    question: 'Если мне стало плохо при отказе от алкоголя, что делать?',
-    answer: `${ALCOHOL_WARNING} ${EMERGENCY_DETAILS} В этих случаях звоните 112.`,
+    question: t('TyagaPage.withdrawalQuestion'),
+    answer: t('siteContent.faqSafetyAnswer', { ALCOHOL_WARNING, EMERGENCY_DETAILS }),
   },
 ] as const;
 
 export function TyagaPage() {
+  const language = getCurrentLanguage();
+  const homeHref = localeHref(language);
   const activityTrackedRef = useRef(false);
   const trackSosActivity = () => {
     if (activityTrackedRef.current) return;
@@ -53,7 +56,7 @@ export function TyagaPage() {
   };
 
   return (
-    <LandingLayout currentPage="tyaga" breadcrumbTitle="Тяга сейчас">
+    <LandingLayout currentPage="tyaga" breadcrumbTitle={t('LandingLayout.craving')}>
       {({ personalReasons }) => (
         <>
           <section className="hero landing-hero container">
@@ -62,12 +65,12 @@ export function TyagaPage() {
                 <div className="hero-head">
                   <span className="badge">
                     <span className="stop sm" aria-hidden="true" />
-                    Поддержка прямо сейчас · 5 минут
+                    {t('TyagaPage.badge')}
                   </span>
                   <h1 className="landing-title">
-                    Помощь при{' '}
+                    {t('TyagaPage.title')}{' '}
                     <span className="nowrap">
-                      тяге
+                      {t('TyagaPage.accent')}
                       <i className="stop" aria-hidden="true" />
                     </span>
                   </h1>
@@ -75,11 +78,11 @@ export function TyagaPage() {
 
                 <div className="hero-tail">
                   <p className="lead">
-                    Пятиминутный таймер отсрочки и дыхание 4 на 6 секунд открываются сразу на странице — без регистрации и лишних экранов.
+                    {t('TyagaPage.lead')}
                   </p>
                   <p className="note">{EMERGENCY_HELP}</p>
                   <details className="tune">
-                    <summary>Когда нужна срочная или врачебная помощь</summary>
+                    <summary>{t('TyagaPage.urgent')}</summary>
                     <div className="tune-body">
                       <AlcoholSafety />
                       <p className="note">{EMERGENCY_DETAILS}</p>
@@ -88,23 +91,23 @@ export function TyagaPage() {
                   <div className="hero-ctas">
                     <a
                       className="btn btn-ink"
-                      href="/#workspace"
+                      href={localeHref(language, 'home', language === 'ru' ? '#workspace' : '#workspace/diary')}
                       onClick={() => metrica?.goal('start_on_site')}
                     >
-                      Перейти в дневник
+                      {t('TyagaPage.diary')}
                     </a>
-                    <a className="btn" href={ruLandingPages.smoke}>
-                      Трекер «НЕ КУРЮ»
+                    <a className="btn" href={localeHref(language, 'smoke')}>
+                      {t('TyagaPage.smokeTracker')}
                     </a>
                   </div>
                 </div>
               </div>
 
-              <div className="stage inline-sos-card" aria-label="Интерактивная помощь при тяге">
+              <div className="stage inline-sos-card" aria-label={t('TyagaPage.interactive')}>
                 <SosExercise
                   idPrefix="page"
                   personalReasons={personalReasons}
-                  workspaceBasePath="/"
+                  workspaceBasePath={homeHref}
                   onStartActivity={trackSosActivity}
                   showEmergencyDetails={false}
                   reasonsHeadingTag="h2"
@@ -117,20 +120,20 @@ export function TyagaPage() {
             <div className="container">
               <div className="section-head">
                 <h2>
-                  Один момент за{' '}
+                  {t('TyagaPage.stepsHeading')}{' '}
                   <span className="nowrap">
-                    раз
+                    {t('TyagaPage.stepsAccent')}
                     <i className="stop" aria-hidden="true" />
                   </span>
                 </h2>
-                <p>Четыре простых действия на время сильной тяги к сигаретам или алкоголю.</p>
+                <p>{t('TyagaPage.stepsIntro')}</p>
               </div>
               <div className="seo-table-wrap seo-table-wrap--cards seo-table-wrap--steps">
                 <table className="seo-table">
                   <thead>
                     <tr>
-                      <th scope="col">Шаг</th>
-                      <th scope="col">Что сделать</th>
+                      <th scope="col">{t('TyagaPage.step')}</th>
+                      <th scope="col">{t('TyagaPage.action')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -153,24 +156,24 @@ export function TyagaPage() {
             <div className="container about">
               <div>
                 <h2>
-                  Важно о{' '}
+                  {t('TyagaPage.faqHeading')}{' '}
                   <span className="nowrap">
-                    поддержке
+                    {t('TyagaPage.faqAccent')}
                     <i className="stop" aria-hidden="true" />
                   </span>
                 </h2>
                 <p className="lead">
-                  «Не буду.» — инструмент самоподдержки, он не заменяет экстренную или врачебную помощь.
+                  {t('TyagaPage.faqLead')}
                 </p>
                 <ul className="related-links">
                   <li>
-                    <a href={ruLandingPages.smoke}>Счётчик «НЕ КУРЮ»</a> — экономия и этапы без сигарет
+                    <a href={localeHref(language, 'smoke')}>{t('TyagaPage.smokeCounter')}</a> — {t('TyagaPage.smokeNote')}
                   </li>
                   <li>
-                    <a href={ruLandingPages.drink}>Счётчик «НЕ ПЬЮ»</a> — календарь, дневник и восстановление
+                    <a href={localeHref(language, 'drink')}>{t('TyagaPage.drinkCounter')}</a> — {t('TyagaPage.drinkNote')}
                   </li>
                   <li>
-                    <a href={ruLandingPages.android}>Android-приложение</a> — виджет «Тяга сейчас» на экране телефона
+                    <a href={localeHref(language, 'android')}>{t('TyagaPage.android')}</a> — {t('TyagaPage.androidNote')}
                   </li>
                 </ul>
               </div>

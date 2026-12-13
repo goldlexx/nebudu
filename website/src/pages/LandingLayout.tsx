@@ -3,7 +3,7 @@ import { BrandMark } from '../components/BrandMark';
 import { DrinkTelegramDialog } from '../components/DrinkTelegramDialog';
 import { SkipLink } from '../components/SkipLink';
 import { type ThemeChoice } from '../content/siteContent';
-import { ruLandingPages, type LandingPageKey } from '../i18n/paths';
+import { alternateLanguage, localeHref, type LandingPageKey } from '../i18n/paths';
 import { metrica } from '../metrica';
 import { Footer } from '../sections/Footer';
 import { MobileDock } from '../sections/MobileDock';
@@ -11,12 +11,11 @@ import { SosDialog } from '../sections/SosDialog';
 import { loadPersonalSnapshot, mutatePersonalSnapshot } from '../storage/personalDb';
 import { createSenderId, subscribeTabSync } from '../storage/tabSync';
 import { applyTheme, getSystemTheme } from '../theme';
-import { t } from '../i18n/locale.ts';
+import { getCurrentLanguage, t } from '../i18n/locale.ts';
 
 interface LandingLayoutProps {
   currentPage: LandingPageKey;
   breadcrumbTitle: string;
-  onOpenDrinkTelegramRef?: (openFn: (trigger: HTMLElement) => void) => void;
   children: (helpers: {
     openSos: (trigger: HTMLElement) => void;
     openDrinkTelegram: (trigger: HTMLElement) => void;
@@ -24,12 +23,12 @@ interface LandingLayoutProps {
   }) => ReactNode;
 }
 
-const LANDING_NAV_ITEMS: readonly { key: LandingPageKey; href: string; label: string }[] = [
-  { key: 'smoke', href: ruLandingPages.smoke, label: 'НЕ КУРЮ' },
-  { key: 'drink', href: ruLandingPages.drink, label: 'НЕ ПЬЮ' },
-  { key: 'tyaga', href: ruLandingPages.tyaga, label: 'Тяга сейчас' },
-  { key: 'android', href: ruLandingPages.android, label: 'Android' },
-];
+const LANDING_NAV_ITEMS = [
+  { key: 'smoke', label: 'siteContent.smoke' },
+  { key: 'drink', label: 'siteContent.drink' },
+  { key: 'tyaga', label: 'LandingLayout.craving' },
+  { key: 'android', label: 'Header.android' },
+] as const;
 
 export function LandingLayout({
   currentPage,
@@ -43,6 +42,11 @@ export function LandingLayout({
   const drinkTelegramRef = useRef<HTMLDialogElement>(null);
   const senderIdRef = useRef<string>(createSenderId());
   const tabSyncRef = useRef<ReturnType<typeof subscribeTabSync> | null>(null);
+
+  const language = getCurrentLanguage();
+  const alternate = alternateLanguage(language);
+  const homeHref = localeHref(language);
+  const workspaceHref = localeHref(language, 'home', '#workspace');
 
   const effectiveTheme = themeOverride ?? systemTheme;
 
@@ -124,24 +128,32 @@ export function LandingLayout({
       <SkipLink target="top" />
       <header className="site-header">
         <div className="container header-inner">
-          <a href="/" className="logo-link" aria-label={t('Header.home')}>
+          <a href={homeHref} className="logo-link" aria-label={t('Header.home')}>
             <BrandMark theme={effectiveTheme} className="logo" />
           </a>
           <nav className="main-nav" aria-label={t('Header.nav')}>
             {LANDING_NAV_ITEMS.map((item) => (
               <a
                 key={item.key}
-                href={item.href}
+                href={localeHref(language, item.key)}
                 aria-current={item.key === currentPage ? 'page' : undefined}
               >
-                {item.label}
+                {t(item.label)}
               </a>
             ))}
-            <a href="/#workspace" onClick={() => metrica?.goal('start_on_site')}>
+            <a href={workspaceHref} onClick={() => metrica?.goal('start_on_site')}>
               {t('Header.workspace')}
             </a>
           </nav>
           <div className="header-actions">
+            <a
+              className="btn btn-round locale-switch"
+              href={localeHref(alternate, currentPage)}
+              hrefLang={alternate}
+              aria-label={alternate.toUpperCase() + ' — ' + t('LanguageSwitch.label') + ': ' + t(`LanguageSwitch.${alternate}`)}
+            >
+              {alternate.toUpperCase()}
+            </a>
             <button
               type="button"
               className="btn btn-round"
@@ -155,6 +167,7 @@ export function LandingLayout({
             <button
               type="button"
               className="btn btn-green btn-sos"
+              aria-haspopup="dialog"
               onClick={(e) => handleOpenSos(e.currentTarget)}
             >
               <span className="stop sm" aria-hidden="true" />
@@ -165,8 +178,8 @@ export function LandingLayout({
       </header>
       <div className="site-scroll" id="siteScroll">
         <main id="top" tabIndex={-1}>
-          <nav className="breadcrumbs container" aria-label="Хлебные крошки">
-            <a href="/">Главная</a>
+          <nav className="breadcrumbs container" aria-label={t('LandingLayout.breadcrumbs')}>
+            <a href={homeHref}>{t('LandingLayout.home')}</a>
             <span aria-hidden="true">/</span>
             <span aria-current="page">{breadcrumbTitle}</span>
           </nav>
@@ -176,12 +189,12 @@ export function LandingLayout({
             personalReasons: reasons,
           })}
         </main>
-        <Footer theme={effectiveTheme} isWorkspace={false} basePath="/" />
+        <Footer theme={effectiveTheme} isWorkspace={false} basePath={homeHref} />
       </div>
       <MobileDock
         onOpenSos={handleOpenSos}
-        homeHref="/"
-        workspaceHref="/#workspace"
+        homeHref={homeHref}
+        workspaceHref={workspaceHref}
         homeActive={false}
       />
       <DrinkTelegramDialog dialogRef={drinkTelegramRef} />
@@ -189,7 +202,7 @@ export function LandingLayout({
         open={sosOpen}
         onClose={() => setSosOpen(false)}
         personalReasons={reasons.length > 0 ? reasons : undefined}
-        workspaceBasePath="/"
+        workspaceBasePath={homeHref}
       />
     </>
   );

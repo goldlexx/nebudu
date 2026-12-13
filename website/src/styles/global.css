@@ -672,18 +672,18 @@ html:has(.workspace-short) { scroll-padding-block: 0; scroll-behavior: auto; }
 }
 
 @media (max-width: 680px) {
-  .seo-table-wrap--cards { overflow-x: visible; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
-  .seo-table-wrap--cards .seo-table { display: block; width: 100%; }
-  .seo-table-wrap--cards .seo-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  .seo-table-wrap--cards .seo-table tbody { display: grid; gap: 12px; }
-  .seo-table-wrap--cards .seo-table tbody tr { display: grid; padding: 18px 20px; border: 1px solid var(--outline); border-radius: 22px; background: var(--surface); box-shadow: var(--shadow); }
-  .seo-table-wrap--cards .seo-table tbody :is(th, td) { padding: 0; border: 0; min-width: 0; }
+  :is(.seo-table-wrap--cards, html:lang(en) .android-comparison) { overflow-x: visible; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+  :is(.seo-table-wrap--cards, html:lang(en) .android-comparison) .seo-table { display: block; width: 100%; }
+  :is(.seo-table-wrap--cards, html:lang(en) .android-comparison) .seo-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  :is(.seo-table-wrap--cards, html:lang(en) .android-comparison) .seo-table tbody { display: grid; gap: 12px; }
+  :is(.seo-table-wrap--cards, html:lang(en) .android-comparison) .seo-table tbody tr { display: grid; padding: 18px 20px; border: 1px solid var(--outline); border-radius: 22px; background: var(--surface); box-shadow: var(--shadow); }
+  :is(.seo-table-wrap--cards, html:lang(en) .android-comparison) .seo-table tbody :is(th, td) { padding: 0; border: 0; min-width: 0; }
 
-  .seo-table-wrap--formats .seo-table tbody tr { gap: 12px; }
-  .seo-table-wrap--formats .seo-table tbody :is(th, td) { display: grid; gap: 4px; }
-  .seo-table-wrap--formats .seo-table tbody :is(th, td)::before { content: attr(data-label); font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--on-surface-muted); }
-  .seo-table-wrap--formats .seo-table tbody th { font-size: 17px; font-weight: 800; line-height: 1.3; letter-spacing: -.01em; color: var(--on-surface); overflow-wrap: anywhere; }
-  .seo-table-wrap--formats .seo-table tbody td { padding-top: 12px; border-top: 1px solid var(--outline); font-size: 15px; line-height: 1.55; color: var(--on-surface-variant); }
+  :is(.seo-table-wrap--formats, html:lang(en) .android-comparison) .seo-table tbody tr { gap: 12px; }
+  :is(.seo-table-wrap--formats, html:lang(en) .android-comparison) .seo-table tbody :is(th, td) { display: grid; gap: 4px; }
+  :is(.seo-table-wrap--formats, html:lang(en) .android-comparison) .seo-table tbody :is(th, td)::before { content: attr(data-label); font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--on-surface-muted); }
+  :is(.seo-table-wrap--formats, html:lang(en) .android-comparison) .seo-table tbody th { font-size: 17px; font-weight: 800; line-height: 1.3; letter-spacing: -.01em; color: var(--on-surface); overflow-wrap: anywhere; }
+  :is(.seo-table-wrap--formats, html:lang(en) .android-comparison) .seo-table tbody td { padding-top: 12px; border-top: 1px solid var(--outline); font-size: 15px; line-height: 1.55; color: var(--on-surface-variant); }
 
   .seo-table-wrap--steps .seo-table tbody tr { gap: 8px; }
   .seo-table-wrap--steps .seo-table tbody th { display: flex; align-items: baseline; gap: 8px; font-size: 16px; font-weight: 800; line-height: 1.3; letter-spacing: -.01em; color: var(--on-surface); }
@@ -691,3 +691,6 @@ html:has(.workspace-short) { scroll-padding-block: 0; scroll-behavior: auto; }
   .seo-table-wrap--steps .step-title { min-width: 0; }
   .seo-table-wrap--steps .seo-table tbody td { display: block; font-size: 15px; line-height: 1.55; color: var(--on-surface-variant); }
 }
+
+html:lang(en) .main-nav:has([aria-current="page"]) { flex-wrap: wrap; gap: 4px 16px; }
+html:lang(en) .landing-hero .app-title { overflow-wrap: anywhere; }

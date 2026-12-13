@@ -10,10 +10,11 @@ import {
   TELEGRAM_SMOKE_BOT,
   type TrackId,
 } from '../content/siteContent';
-import { ruLandingPages } from '../i18n/paths';
+import { getCurrentLanguage, t } from '../i18n/locale';
+import { localeHref, type LandingPageKey } from '../i18n/paths';
 import { metrica } from '../metrica';
 import {
-  DEFAULT_DEMO_INPUT,
+  localizedDemoInput,
   calculateDemoProgress,
   normalizeDemoInput,
   type DemoInput,
@@ -32,91 +33,89 @@ interface TrackLandingCopy {
   formatsHeading: string;
   formatsAccent: string;
   faq: readonly { question: string; answer: string }[];
-  related: readonly { href: string; title: string; note: string }[];
+  related: readonly { page: LandingPageKey; title: string; note: string }[];
 }
 
 const TRACK_LANDING_COPY: Record<TrackId, TrackLandingCopy> = {
   smoke: {
-    badge: 'Направление «НЕ КУРЮ» · бесплатно и без рекламы',
-    h1Prefix: 'Счётчик дней без ',
-    h1Accent: 'сигарет',
-    lead: 'Посчитайте, сколько времени прошло без никотина, какая получилась экономия и сколько сигарет не выкурено. Для постоянных записей откройте локальное пространство в браузере, Telegram-бота или офлайн-виджеты Android.',
-    telegramLabel: 'НЕ КУРЮ в Telegram',
-    recoveryHeading: 'Этапы восстановления без ',
-    recoveryAccent: 'сигарет',
-    recoveryIntro: 'Ориентиры составлены по материалам ВОЗ, CDC и NHS. Индивидуальные сроки зависят от стажа и состояния здоровья.',
-    formatsHeading: 'Где удобно вести счётчик ',
-    formatsAccent: '«НЕ КУРЮ»',
+    badge: t('TrackLandingPage.smoke.badge'),
+    h1Prefix: t('TrackLandingPage.smoke.h1Prefix'),
+    h1Accent: t('TrackLandingPage.smoke.h1Accent'),
+    lead: t('TrackLandingPage.smoke.lead'),
+    telegramLabel: t('TrackLandingPage.smoke.telegramLabel'),
+    recoveryHeading: t('TrackLandingPage.smoke.recoveryHeading'),
+    recoveryAccent: t('TrackLandingPage.smoke.recoveryAccent'),
+    recoveryIntro: t('TrackLandingPage.smoke.recoveryIntro'),
+    formatsHeading: t('TrackLandingPage.smoke.formatsHeading'),
+    formatsAccent: t('TrackLandingPage.smoke.formatsAccent'),
     faq: [
       {
-        question: 'Как рассчитывается экономия и количество невыкуренных сигарет?',
-        answer: 'Счётчик умножает полные дни без сигарет на среднее число сигарет в день и делит на 20 сигарет в пачке, умножая на указанную цену пачки. Курсы валют не применяются.',
+        question: t('TrackLandingPage.smoke.calculationQuestion'),
+        answer: t('TrackLandingPage.smoke.calculationAnswer'),
       },
       {
-        question: 'Нужна ли регистрация, чтобы сохранять прогресс?',
-        answer: 'Нет. В личном пространстве на сайте записи и дневник хранятся только в IndexedDB вашего браузера. Для мобильных уведомлений и переписки есть отдельный Telegram-бот @ne_kuryu_progress_bot.',
+        question: t('TrackLandingPage.smoke.accountQuestion'),
+        answer: t('TrackLandingPage.smoke.accountAnswer'),
       },
       {
-        question: 'Что делать, если сейчас сильная тяга закурить?',
-        answer: 'Откройте инструмент помощи при тяге: дыхание 4 секунды на вдох и 6 секунд на спокойный выдох, а также пятиминутный таймер паузы помогают замедлиться и отложить импульсивное решение.',
+        question: t('TrackLandingPage.smoke.helpQuestion'),
+        answer: t('TrackLandingPage.smoke.helpAnswer'),
       },
     ],
     related: [
-      { href: ruLandingPages.tyaga, title: 'Помощь при тяге', note: 'Пятиминутный таймер и дыхание 4 на 6' },
-      { href: ruLandingPages.drink, title: 'Направление «НЕ ПЬЮ»', note: 'Отдельный трекер и календарь без алкоголя' },
-      { href: ruLandingPages.android, title: 'Android-приложение', note: 'Офлайн-виджеты на главный экран в RuStore' },
+      { page: 'tyaga', title: t('TrackLandingPage.smoke.cravingTitle'), note: t('TrackLandingPage.smoke.cravingNote') },
+      { page: 'drink', title: t('TrackLandingPage.smoke.drinkTitle'), note: t('TrackLandingPage.smoke.drinkNote') },
+      { page: 'android', title: t('TrackLandingPage.smoke.androidTitle'), note: t('TrackLandingPage.smoke.androidNote') },
     ],
   },
   drink: {
-    badge: 'Направление «НЕ ПЬЮ» · бесплатно и без рекламы',
-    h1Prefix: 'Счётчик дней без ',
-    h1Accent: 'алкоголя',
-    lead: 'Спокойный счётчик трезвых дней и примерной экономии без оценок и осуждения. Отмечайте самочувствие в личном дневнике на устройстве, используйте пятиминутную паузу при тяге или откройте бот «НЕ ПЬЮ» в Telegram.',
-    telegramLabel: 'НЕ ПЬЮ в Telegram',
-    recoveryHeading: 'Этапы восстановления без ',
-    recoveryAccent: 'алкоголя',
-    recoveryIntro: 'Собрано по материалам NHS, наблюдательного исследования Mehta и соавт., материалов Leeds NHS и обзоров IARC. Оценка не заменяет консультацию врача.',
-    formatsHeading: 'Форматы трекера ',
-    formatsAccent: '«НЕ ПЬЮ»',
+    badge: t('TrackLandingPage.drink.badge'),
+    h1Prefix: t('TrackLandingPage.drink.h1Prefix'),
+    h1Accent: t('TrackLandingPage.drink.h1Accent'),
+    lead: t('TrackLandingPage.drink.lead'),
+    telegramLabel: t('TrackLandingPage.drink.telegramLabel'),
+    recoveryHeading: t('TrackLandingPage.drink.recoveryHeading'),
+    recoveryAccent: t('TrackLandingPage.drink.recoveryAccent'),
+    recoveryIntro: t('TrackLandingPage.drink.recoveryIntro'),
+    formatsHeading: t('TrackLandingPage.drink.formatsHeading'),
+    formatsAccent: t('TrackLandingPage.drink.formatsAccent'),
     faq: [
       {
-        question: 'Безопасно ли резко прекращать употребление алкоголя самостоятельно?',
-        answer: 'При физической зависимости резкий отказ от алкоголя может быть опасен. Обсудите безопасный план отказа с врачом. При судорогах, галлюцинациях или сильной спутанности сознания немедленно звоните 112.',
+        question: t('TrackLandingPage.drink.withdrawalQuestion'),
+        answer: t('TrackLandingPage.drink.withdrawalAnswer'),
       },
       {
-        question: 'Перечёркивает ли срыв прошлые дни и достижения?',
-        answer: 'Нет. В личном пространстве «Не буду.» при перезапуске предыдущая попытка и открытые отметки сохраняются в истории направления.',
+        question: t('TrackLandingPage.drink.setbackQuestion'),
+        answer: t('TrackLandingPage.drink.setbackAnswer'),
       },
       {
-        question: 'Где хранятся дневник и личные причины?',
-        answer: 'На сайте они остаются только локально в IndexedDB вашего браузера. В Android-приложении — на устройстве без доступа в интернет. Данные Telegram-бота хранятся отдельно по правилам Telegram.',
+        question: t('TrackLandingPage.drink.storageQuestion'),
+        answer: t('TrackLandingPage.drink.storageAnswer'),
       },
     ],
     related: [
-      { href: ruLandingPages.tyaga, title: 'Помощь при тяге', note: 'Дыхание, 5-минутный таймер и 112' },
-      { href: ruLandingPages.smoke, title: 'Направление «НЕ КУРЮ»', note: 'Независимый счётчик и расчёт экономии сигарет' },
-      { href: ruLandingPages.android, title: 'Android-приложение', note: 'Офлайн-виджеты и резервная копия на устройстве' },
+      { page: 'tyaga', title: t('TrackLandingPage.drink.cravingTitle'), note: t('TrackLandingPage.drink.cravingNote') },
+      { page: 'smoke', title: t('TrackLandingPage.drink.smokeTitle'), note: t('TrackLandingPage.drink.smokeNote') },
+      { page: 'android', title: t('TrackLandingPage.drink.androidTitle'), note: t('TrackLandingPage.drink.androidNote') },
     ],
   },
 };
 
 export function TrackLandingPage({ track }: { track: TrackId }) {
+  const language = getCurrentLanguage();
   const isSmoke = track === 'smoke';
   const copy = TRACK_LANDING_COPY[track];
   const stages = RECOVERY_DATA[track];
   const sources = RECOVERY_SOURCES[track];
 
-  const [demoInput, setDemoInput] = useState<DemoInput>(() => ({
-    ...DEFAULT_DEMO_INPUT,
-    track,
-  }));
+  const [demoInput, setDemoInput] = useState<DemoInput>(() => localizedDemoInput(track));
   const demoCalc = useMemo(() => calculateDemoProgress(demoInput), [demoInput]);
   const updateDemoInput = (patch: Partial<DemoInput>) => {
     setDemoInput((prev) => normalizeDemoInput({ ...prev, ...patch, track }));
   };
 
   return (
-    <LandingLayout currentPage={track} breadcrumbTitle={isSmoke ? 'НЕ КУРЮ' : 'НЕ ПЬЮ'}>
+    <LandingLayout currentPage={track} breadcrumbTitle={t(isSmoke ? 'siteContent.smoke' : 'siteContent.drink')}>
       {({ openDrinkTelegram }) => (
         <>
           <section className="hero landing-hero container">
@@ -158,10 +157,10 @@ export function TrackLandingPage({ track }: { track: TrackId }) {
                     )}
                     <a
                       className="btn btn-green"
-                      href="/#workspace"
+                      href={localeHref(language, 'home', '#workspace')}
                       onClick={() => metrica?.goal('start_on_site')}
                     >
-                      Открыть на сайте
+                      {t('TrackLandingPage.open')}
                     </a>
                   </div>
                 </div>
@@ -193,8 +192,8 @@ export function TrackLandingPage({ track }: { track: TrackId }) {
                 <table className="seo-table">
                   <thead>
                     <tr>
-                      <th scope="col">Срок</th>
-                      <th scope="col">Что может меняться в организме</th>
+                      <th scope="col">{t('TrackLandingPage.time')}</th>
+                      <th scope="col">{t('TrackLandingPage.changes')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -208,13 +207,13 @@ export function TrackLandingPage({ track }: { track: TrackId }) {
                 </table>
               </div>
 
-              <p className="note recovery-note">Ориентиры восстановления. Сроки индивидуальны.</p>
+              <p className="note recovery-note">{t('TrackLandingPage.timelineNote')}</p>
 
               <details className="tune recovery-sources">
-                <summary>Проверенные источники ({sources.length})</summary>
+                <summary>{t('TrackLandingPage.sources', { count: sources.length })}</summary>
                 {!isSmoke && (
                   <p className="note">
-                    В месячном наблюдательном исследовании не участвовали люди с алкогольной зависимостью или диагностированной болезнью печени. Состояние печени влияет на сроки и степень восстановления.
+                    {t('TrackLandingPage.studyNote')}
                   </p>
                 )}
                 <ul className="sources-list">
@@ -243,28 +242,28 @@ export function TrackLandingPage({ track }: { track: TrackId }) {
                 <table className="seo-table">
                   <thead>
                     <tr>
-                      <th scope="col">Формат</th>
-                      <th scope="col">Где хранятся записи</th>
-                      <th scope="col">Ключевые возможности</th>
+                      <th scope="col">{t('TrackLandingPage.format')}</th>
+                      <th scope="col">{t('TrackLandingPage.storage')}</th>
+                      <th scope="col">{t('TrackLandingPage.features')}</th>
                     </tr>
                   </thead>
                   <tbody>
                     <tr>
-                      <th scope="row" data-label="Формат">Сайт небуду.рф</th>
-                      <td data-label="Где хранятся записи">Локально в IndexedDB браузера</td>
-                      <td data-label="Ключевые возможности">Живой счётчик, дневник, история попыток, личные причины, экспорт JSON</td>
+                      <th scope="row" data-label={t('TrackLandingPage.format')}>{t('TrackLandingPage.website')}</th>
+                      <td data-label={t('TrackLandingPage.storage')}>{t('TrackLandingPage.browserStorage')}</td>
+                      <td data-label={t('TrackLandingPage.features')}>{t('TrackLandingPage.websiteFeatures')}</td>
                     </tr>
                     <tr>
-                      <th scope="row" data-label="Формат">
+                      <th scope="row" data-label={t('TrackLandingPage.format')}>
                         Telegram {isSmoke ? TELEGRAM_SMOKE_BOT.handle : TELEGRAM_DRINK_BOT.handle}
                       </th>
-                      <td data-label="Где хранятся записи">Отдельно на стороне бота Telegram</td>
-                      <td data-label="Ключевые возможности">Быстрый запуск и отметки в привычном мессенджере</td>
+                      <td data-label={t('TrackLandingPage.storage')}>{t('TrackLandingPage.telegramStorage')}</td>
+                      <td data-label={t('TrackLandingPage.features')}>{t('TrackLandingPage.telegramFeatures')}</td>
                     </tr>
                     <tr>
-                      <th scope="row" data-label="Формат">Android (RuStore)</th>
-                      <td data-label="Где хранятся записи">Локально в телефоне без интернета</td>
-                      <td data-label="Ключевые возможности">Виджеты на рабочий стол, таймер при тяге, офлайн-напоминания</td>
+                      <th scope="row" data-label={t('TrackLandingPage.format')}>Android (RuStore)</th>
+                      <td data-label={t('TrackLandingPage.storage')}>{t('TrackLandingPage.androidStorage')}</td>
+                      <td data-label={t('TrackLandingPage.features')}>{t('TrackLandingPage.androidFeatures')}</td>
                     </tr>
                   </tbody>
                 </table>
@@ -276,19 +275,19 @@ export function TrackLandingPage({ track }: { track: TrackId }) {
             <div className="container about">
               <div>
                 <h2>
-                  Частые{' '}
+                  {t('TrackLandingPage.faqPrefix')}{' '}
                   <span className="nowrap">
-                    вопросы
+                    {t('TrackLandingPage.faqAccent')}
                     <i className="stop" aria-hidden="true" />
                   </span>
                 </h2>
                 <p className="lead">
-                  Все инструменты проекта «Не буду.» остаются бесплатными, без рекламы и продажи данных.
+                  {t('TrackLandingPage.pledge')}
                 </p>
                 <ul className="related-links">
                   {copy.related.map((item) => (
-                    <li key={item.href}>
-                      <a href={item.href}>{item.title}</a> — {item.note}
+                    <li key={item.page}>
+                      <a href={localeHref(language, item.page)}>{item.title}</a> — {item.note}
                     </li>
                   ))}
                 </ul>

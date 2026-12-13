@@ -1,4 +1,4 @@
-import { localeHref, ruLandingPages } from '../i18n/paths';
+import { localeHref } from '../i18n/paths';
 import { getCurrentLanguage, t } from '../i18n/locale.ts';
 import { BrandMark } from '../components/BrandMark';
 import { AnalyticsConsent } from '../components/AnalyticsConsent';
@@ -17,7 +17,6 @@ interface FooterProps {
 
 export function Footer({ theme, isWorkspace, basePath = '' }: FooterProps) {
   const language = getCurrentLanguage();
-  const isRu = language === 'ru';
 
   if (isWorkspace) {
     return (
@@ -42,18 +41,18 @@ export function Footer({ theme, isWorkspace, basePath = '' }: FooterProps) {
             <ExternalLink href={TELEGRAM_SMOKE_BOT.url}>
               <span className="footer-telegram"><TelegramIcon /><span className="footer-telegram-name">{t('siteContent.smoke')}</span>{' '}<span className="footer-telegram-platform"><span className="footer-telegram-connector">{t('Footer.telegramConnector')} </span>Telegram</span></span>
             </ExternalLink>
-            {isRu && <a href={ruLandingPages.smoke}>Трекер «НЕ КУРЮ»</a>}
+            <a href={localeHref(language, 'smoke')}>{t('Footer.smokeTracker')}</a>
           </div>
           <div className="footer-link-group">
             <a href={`${basePath}#direction-drink`}>
               <span className="footer-telegram"><TelegramIcon /><span className="footer-telegram-name">{t('siteContent.drink')}</span>{' '}<span className="footer-telegram-platform"><span className="footer-telegram-connector">{t('Footer.telegramConnector')} </span>Telegram</span></span>
             </a>
-            {isRu && <a href={ruLandingPages.drink}>Трекер «НЕ ПЬЮ»</a>}
+            <a href={localeHref(language, 'drink')}>{t('Footer.drinkTracker')}</a>
           </div>
           <div className="footer-link-group footer-link-group--services">
             <a href={`${basePath}${WORKSPACE_HREF}`} onClick={() => metrica?.goal('start_on_site')}>{t('Footer.workspace')}</a>
-            <a href={isRu ? ruLandingPages.tyaga : `${basePath}#support`}>{t('Footer.cravingHelp')}</a>
-            <a href={isRu ? ruLandingPages.android : `${basePath}#android`}>{t('Footer.android')}</a>
+            <a href={localeHref(language, 'tyaga')}>{t('Footer.cravingHelp')}</a>
+            <a href={localeHref(language, 'android')}>{t('Footer.android')}</a>
           </div>
           <div className="footer-link-group footer-link-group--privacy">
             <a className="privacy-link" href={localeHref(language, 'privacy')}>{t('Footer.privacy')}</a>

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { preview } from 'vite';
+import { landingPages } from '../src/i18n/paths.ts';
 
 const { SITE_URL, CHROME_CDP } = process.env;
 const server = SITE_URL ? null : await preview({ preview: { host: '127.0.0.1' } });
@@ -131,6 +132,133 @@ async function checkDirections(page) {
   assert.match(await telegram.innerText(), /НЕ КУРЮ/);
 }
 
+const landingTitles = {
+  smoke: 'Track your days without cigarettes',
+  drink: 'Track your days without alcohol',
+  tyaga: 'Help with cravings',
+  android: 'Android app and widgets',
+};
+
+async function checkEnglishLanding(page, route, width, colorScheme) {
+  const english = landingPages.en[route];
+  const russian = landingPages.ru[route];
+  const errors = [];
+  page.on('pageerror', recordError);
+  try {
+    const response = await page.goto(new URL(english, url).href);
+    assert.equal(response.status(), 200, english);
+    assert.equal((await page.reload()).status(), 200, english);
+    assert.equal(await page.locator('html').getAttribute('lang'), 'en');
+    await page.waitForFunction((theme) => document.documentElement.dataset.theme === theme, colorScheme);
+    assert.equal((await page.locator('h1').innerText()).trim(), landingTitles[route]);
+    assert.doesNotMatch((await page.locator('body').innerText()).replaceAll('небуду.рф', ''), /\p{Script=Cyrillic}/u, english);
+    await assertViewport(page);
+    for (const table of await page.locator('.seo-table-wrap').all()) {
+      assert(await table.evaluate((element) => element.scrollWidth <= element.clientWidth), english);
+    }
+    assert.equal(await page.locator('.logo-link').getAttribute('href'), '/en/');
+    assert.equal(await page.getByRole('link', { name: 'Privacy policy', exact: true }).getAttribute('href'), '/en/privacy/');
+    assert.equal(await page.locator('.footer a[href="/en/#workspace"]').count(), 1);
+    for (const path of Object.values(landingPages.en)) {
+      assert.equal(await page.locator(`.footer a[href="${path}"]`).count(), 1);
+    }
+
+    if (width <= 920) {
+      await page.locator('.dock').waitFor();
+      assert.equal(await page.locator('.dock a').first().getAttribute('href'), '/en/');
+    }
+    const help = width <= 920 ? page.locator('.dock .go') : page.locator('.site-header .btn-sos');
+    await help.focus();
+    await page.keyboard.press('Enter');
+    const helpDialog = page.locator('dialog[open]');
+    await helpDialog.waitFor();
+    assert.match(await helpDialog.innerText(), /Breathe in gently for 4 seconds/);
+    assert(await helpDialog.evaluate((element) => element.scrollWidth <= element.clientWidth));
+    await page.keyboard.press('Escape');
+    await helpDialog.waitFor({ state: 'hidden' });
+    assert(await help.evaluate((element) => element === document.activeElement));
+
+    if (route === 'smoke' || route === 'drink') {
+      assert.equal(await page.locator('.recovery-sources').count(), 1);
+      assert.equal(await page.locator('.seo-table').first().locator('tbody tr').count(), 6);
+      await page.locator('.recovery-sources summary').click();
+      assert.equal(await page.locator('.recovery-sources a').count(), route === 'smoke' ? 3 : 4);
+      assert.match(await page.locator('.dot-stats').innerText(), route === 'smoke' ? /\$112/ : /\$70/);
+      const telegram = page.locator('.hero-telegram');
+      if (route === 'smoke') {
+        assert.equal(await telegram.getAttribute('href'), smokeBot);
+      } else {
+        await telegram.click();
+        await helpDialog.waitFor();
+        assert.equal(await helpDialog.locator('a').getAttribute('href'), drinkBot);
+        assert.match(await helpDialog.innerText(), /stopping alcohol suddenly can be dangerous/);
+        await page.keyboard.press('Escape');
+      }
+    }
+    if (route === 'android') {
+      assert.equal(await page.locator('.hero-ctas a').first().getAttribute('href'),
+        'https://www.rustore.ru/catalog/app/ru.nebudu.app');
+      await page.getByRole('button', { name: "I DON'T DRINK" }).click();
+      assert.equal(await page.locator('#widgetTrackLabel').innerText(), "I DON'T DRINK");
+      assert.match(await page.locator('#wSaved').innerText(), /\$70/);
+    }
+    if (route === 'tyaga') {
+      assert.equal(await page.locator('.seo-table tbody tr').count(), 4);
+      assert.match(await page.locator('.hero-tail').innerText(), /call 112/);
+      assert.equal(await page.locator('.inline-sos-card a').getAttribute('href'), '/en/#workspace/settings');
+      if (width === 390 && colorScheme === 'light') {
+        await checkEnglishExercises(page);
+        const reason = 'More energy for walking';
+        await page.locator('.inline-sos-card a').click();
+        await page.locator('#reasonInput').fill(reason);
+        await page.locator('#addReasonBtn').click();
+        await page.getByText('Your reason was saved for this track.').waitFor();
+        await page.goto(new URL(english, url).href);
+        const reasonItem = page.locator('.inline-sos-card .reasons').getByText(reason);
+        await reasonItem.waitFor();
+      }
+    }
+    const faq = page.locator('.faq details').first();
+    await faq.locator('summary').click();
+    assert(await faq.locator('p').isVisible());
+    await assertViewport(page);
+    await page.locator('.locale-switch').click();
+    assert.equal(new URL(page.url()).pathname, russian);
+    assert.equal(await page.locator('html').getAttribute('lang'), 'ru');
+    assert.match(await page.locator('h1').innerText(), /\p{Script=Cyrillic}/u);
+    await page.locator('.locale-switch').click();
+    assert.equal(new URL(page.url()).pathname, english);
+    assert.deepEqual(errors, [], english);
+  } finally {
+    page.off('pageerror', recordError);
+  }
+
+  function recordError(error) {
+    errors.push(error.message);
+  }
+}
+
+async function checkEnglishExercises(page) {
+  const timer = page.locator('#page-sosTimer');
+  const breath = page.locator('#page-breathCircle');
+  assert.equal(await timer.innerText(), '05:00');
+  await page.locator('#page-startTimerBtn').click();
+  await page.locator('#page-breathToggleBtn').click();
+  assert.match(await breath.innerText(), /Breathe in/);
+  await page.waitForFunction(() => document.querySelector('#page-sosTimer').textContent !== '05:00');
+  await page.locator('#page-pauseTimerBtn').click();
+  const paused = await timer.innerText();
+  assert.equal(await page.locator('#page-startTimerBtn').innerText(), 'Resume');
+  await page.waitForFunction(() => document.querySelector('#page-breathCircle').textContent === 'Breathe out');
+  assert.equal(await timer.innerText(), paused);
+  await page.locator('#page-startTimerBtn').click();
+  await page.waitForFunction((time) => document.querySelector('#page-sosTimer').textContent !== time, paused);
+  await page.locator('#page-resetTimerBtn').click();
+  assert.equal(await timer.innerText(), '05:00');
+  await page.locator('#page-breathToggleBtn').click();
+  assert.equal(await breath.innerText(), 'Pause');
+}
+
 try {
   browser = CHROME_CDP ? await chromium.connectOverCDP(CHROME_CDP) : await chromium.launch();
   for (const colorScheme of ['light', 'dark']) {
@@ -147,6 +275,11 @@ try {
         await checkHelp(page, width);
         await checkManifest(page, width);
         await checkDirections(page);
+        if ([320, 390, 768, 1440].includes(width)) {
+          for (const route of Object.keys(landingPages.en)) {
+            await checkEnglishLanding(page, route, width, colorScheme);
+          }
+        }
         await assertViewport(page);
         console.log(`Mobile UX ${width}×${height} ${colorScheme}: passed`);
       }

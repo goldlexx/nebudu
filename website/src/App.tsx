@@ -1,9 +1,9 @@
-import { getCurrentLanguage, t } from './i18n/locale.ts';
+import { t } from './i18n/locale.ts';
 import { metrica } from './metrica';
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ThemeChoice, TrackId } from './content/siteContent';
 import {
-  DEFAULT_DEMO_INPUT,
+  localizedDemoInput,
   calculateDemoProgress,
   normalizeDemoInput,
   type DemoInput,
@@ -69,9 +69,7 @@ export function App() {
   const [systemTheme, setSystemTheme] = useState<ThemeChoice>();
 
   // Демонстрационное состояние хранится только в памяти и сбрасывается при перезагрузке.
-  const [demoInput, setDemoInput] = useState<DemoInput>(() => getCurrentLanguage() === 'en'
-    ? { ...DEFAULT_DEMO_INPUT, currency: 'USD', packPriceRub: 8, weeklySpendRub: 35 }
-    : DEFAULT_DEMO_INPUT);
+  const [demoInput, setDemoInput] = useState<DemoInput>(localizedDemoInput);
   const demoCalc = useMemo(() => calculateDemoProgress(demoInput), [demoInput]);
 
   // Личное состояние загружается из IndexedDB и строго отделено от демонстрации.
