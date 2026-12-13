@@ -62,7 +62,14 @@ function RecoveryTimeline({ track, active }: { track: TrackId; active: boolean }
           if (!expanded) metrica?.goal('recovery_expand');
           if (expanded) {
             const button = event.currentTarget;
-            requestAnimationFrame(() => button.scrollIntoView({ block: 'nearest', behavior: 'instant' }));
+            requestAnimationFrame(() => {
+              button.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+              const headerBottom = document.querySelector('.site-header')?.getBoundingClientRect().bottom ?? 0;
+              const top = button.getBoundingClientRect().top;
+              if (headerBottom > 0 && top < headerBottom + 16) {
+                window.scrollBy({ top: top - (headerBottom + 16), behavior: 'instant' });
+              }
+            });
           }
         }}
       >

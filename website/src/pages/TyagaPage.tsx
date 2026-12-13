@@ -8,19 +8,23 @@ import { LandingLayout } from './LandingLayout';
 
 const WAVE_STEPS = [
   {
-    step: '1. Пятиминутная пауза',
+    number: '1',
+    title: 'Пятиминутная пауза',
     detail: 'Запустите таймер на 5 минут, чтобы сделать паузу и не принимать решение импульсивно. Если после сигнала всё ещё тяжело, паузу можно запустить снова.',
   },
   {
-    step: '2. Дыхание 4 и 6 секунд',
+    number: '2',
+    title: 'Дыхание 4 и 6 секунд',
     detail: 'Мягкий вдох на 4 секунды и спокойный длинный выдох на 6 секунд без задержки дыхания.',
   },
   {
-    step: '3. Опора на свои причины',
+    number: '3',
+    title: 'Опора на свои причины',
     detail: 'Откройте список личных причин, которые вы сохранили ранее в личном пространстве браузера.',
   },
   {
-    step: '4. Оценка безопасности',
+    number: '4',
+    title: 'Оценка безопасности',
     detail: 'Спокойно оцените самочувствие. Если симптомы кажутся опасными, обратитесь за срочной помощью (112).',
   },
 ] as const;
@@ -121,7 +125,7 @@ export function TyagaPage() {
                 </h2>
                 <p>Четыре простых действия на время сильной тяги к сигаретам или алкоголю.</p>
               </div>
-              <div className="seo-table-wrap">
+              <div className="seo-table-wrap seo-table-wrap--cards seo-table-wrap--steps">
                 <table className="seo-table">
                   <thead>
                     <tr>
@@ -131,8 +135,11 @@ export function TyagaPage() {
                   </thead>
                   <tbody>
                     {WAVE_STEPS.map((row) => (
-                      <tr key={row.step}>
-                        <th scope="row">{row.step}</th>
+                      <tr key={row.number}>
+                        <th scope="row">
+                          <span className="step-num">{row.number}.</span>{' '}
+                          <span className="step-title">{row.title}</span>
+                        </th>
                         <td>{row.detail}</td>
                       </tr>
                     ))}

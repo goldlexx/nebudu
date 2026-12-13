@@ -239,7 +239,7 @@ export function TrackLandingPage({ track }: { track: TrackId }) {
                   </span>
                 </h2>
               </div>
-              <div className="seo-table-wrap">
+              <div className="seo-table-wrap seo-table-wrap--cards seo-table-wrap--formats">
                 <table className="seo-table">
                   <thead>
                     <tr>
@@ -250,21 +250,21 @@ export function TrackLandingPage({ track }: { track: TrackId }) {
                   </thead>
                   <tbody>
                     <tr>
-                      <th scope="row">Сайт небуду.рф</th>
-                      <td>Локально в IndexedDB браузера</td>
-                      <td>Живой счётчик, дневник, история попыток, личные причины, экспорт JSON</td>
+                      <th scope="row" data-label="Формат">Сайт небуду.рф</th>
+                      <td data-label="Где хранятся записи">Локально в IndexedDB браузера</td>
+                      <td data-label="Ключевые возможности">Живой счётчик, дневник, история попыток, личные причины, экспорт JSON</td>
                     </tr>
                     <tr>
-                      <th scope="row">
+                      <th scope="row" data-label="Формат">
                         Telegram {isSmoke ? TELEGRAM_SMOKE_BOT.handle : TELEGRAM_DRINK_BOT.handle}
                       </th>
-                      <td>Отдельно на стороне бота Telegram</td>
-                      <td>Быстрый запуск и отметки в привычном мессенджере</td>
+                      <td data-label="Где хранятся записи">Отдельно на стороне бота Telegram</td>
+                      <td data-label="Ключевые возможности">Быстрый запуск и отметки в привычном мессенджере</td>
                     </tr>
                     <tr>
-                      <th scope="row">Android (RuStore)</th>
-                      <td>Локально в телефоне без интернета</td>
-                      <td>Виджеты на рабочий стол, таймер при тяге, офлайн-напоминания</td>
+                      <th scope="row" data-label="Формат">Android (RuStore)</th>
+                      <td data-label="Где хранятся записи">Локально в телефоне без интернета</td>
+                      <td data-label="Ключевые возможности">Виджеты на рабочий стол, таймер при тяге, офлайн-напоминания</td>
                     </tr>
                   </tbody>
                 </table>
