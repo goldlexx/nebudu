@@ -69,7 +69,8 @@ async function checkHelp(page, width) {
   assert(scroll.y + scroll.height <= notice.y + 0.5);
   if (width <= 430) {
     const heading = await summary.boundingBox();
-    assert(heading.y + heading.height <= scroll.y + scroll.height, 'The initial information row is clipped');
+    assert(heading.y + heading.height <= scroll.y + scroll.height,
+      `The initial information row is clipped at ${width}px (row ends at ${heading.y + heading.height}, body ends at ${scroll.y + scroll.height})`);
   }
   await page.waitForFunction(() => document.activeElement?.id === 'closeSos');
   for (let index = 0; index < 5; index++) {
