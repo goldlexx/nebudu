@@ -67,6 +67,7 @@ export function MobileDock({
       <button
         type="button"
         className="btn btn-green go"
+        aria-haspopup="dialog"
         onClick={(e) => onOpenSos(e.currentTarget)}
       >
         <span className="stop sm" aria-hidden="true" />

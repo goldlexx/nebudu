@@ -64,7 +64,8 @@ export function AndroidPhoneMockup({ track, calc, onOpenSos }: AndroidSectionPro
           <button
             type="button"
             className="w-btn"
-            aria-label={t('AndroidSection.pause')}
+            aria-label={`${t('AndroidSection.pause')}. ${t('SupportSection.open')}`}
+            aria-haspopup="dialog"
             onClick={(e) => onOpenSos(e.currentTarget)}
           >
             {t('AndroidSection.pause')}
@@ -106,7 +107,7 @@ export function AndroidSection({ track, calc, onOpenSos }: AndroidSectionProps) 
               height={64}
             />
             <div>
-              <span className="tag">{t('AndroidSection.availability')}</span>
+              <span className="tag">{t('AndroidSection.compatibility')}</span>
               <h2 className="app-title">
                 {t('AndroidSection.title')}<span className="nowrap">{t('AndroidSection.widgets')}<i className="stop" aria-hidden="true" /></span>
               </h2>

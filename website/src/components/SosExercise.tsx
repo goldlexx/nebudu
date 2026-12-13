@@ -177,20 +177,10 @@ export function SosExercise({
         <button
           type="button"
           className="btn btn-green"
-          id={makeId('startBreathBtn')}
-          onClick={handleStartBreath}
-          disabled={isBreathing}
+          id={makeId('breathToggleBtn')}
+          onClick={isBreathing ? () => stopBreath('paused') : handleStartBreath}
         >
-          {t('SosDialog.startBreathing')}
-        </button>
-        <button
-          type="button"
-          className="btn"
-          id={makeId('stopBreathBtn')}
-          onClick={() => stopBreath('paused')}
-          disabled={!isBreathing}
-        >
-          {t('SosDialog.pause')}
+          {isBreathing ? t('SosDialog.pauseBreathing') : t('SosDialog.startBreathing')}
         </button>
       </div>
 
@@ -210,7 +200,7 @@ export function SosExercise({
             onClick={timerRunning ? handlePauseTimer : handleStartTimer}
           >
             {timerRunning
-              ? t('SosDialog.pause')
+              ? t('SosDialog.pauseTimer')
               : remainingSec > 0 && remainingSec < INITIAL_SOS_TIMER_SECONDS
                 ? t('SosDialog.resume')
                 : t('SosDialog.startTimer')}

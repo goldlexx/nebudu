@@ -26,20 +26,21 @@ export function SupportSection({ onOpenSos }: SupportSectionProps) {
             <button
               type="button"
               className="btn btn-green"
+              aria-haspopup="dialog"
               onClick={(e) => onOpenSos(e.currentTarget)}
             >
               {t('SupportSection.open')}
             </button>
             {isRu && (
               <p className="section-more section-more--dark">
-                <a href={ruLandingPages.tyaga}>Открыть отдельную страницу помощи при тяге</a>
+                <a href={ruLandingPages.tyaga}>Подробная инструкция: что делать при тяге</a>
               </p>
             )}
           </div>
           <button
             type="button"
             className="sos-dot"
-            aria-label={t('SupportSection.buttonLabel')}
+            aria-haspopup="dialog"
             onClick={(e) => onOpenSos(e.currentTarget)}
           >
             <span>{t('SupportSection.craving')}<br />{' '}{t('SupportSection.now')}</span>{' '}

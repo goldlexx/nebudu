@@ -37,29 +37,28 @@ export function Footer({ theme, isWorkspace, basePath = '' }: FooterProps) {
             <strong>{t('Footer.motto')}</strong>{t('Footer.about')}
           </p>
         </div>
-        <nav className={isRu ? 'footer-links footer-links--ru' : 'footer-links'} aria-label={t('Footer.links')}>
-          <ExternalLink className="footer-link-tg-smoke" href={TELEGRAM_SMOKE_BOT.url}>
-            <span className="footer-telegram"><TelegramIcon /><span className="footer-telegram-name">{t('siteContent.smoke')}</span>{' '}<span className="footer-telegram-platform"><span className="footer-telegram-connector">{t('Footer.telegramConnector')} </span>Telegram</span></span>
-          </ExternalLink>
-          <a className="footer-link-tg-drink" href={`${basePath}#direction-drink`}>
-            <span className="footer-telegram"><TelegramIcon /><span className="footer-telegram-name">{t('siteContent.drink')}</span>{' '}<span className="footer-telegram-platform"><span className="footer-telegram-connector">{t('Footer.telegramConnector')} </span>Telegram</span></span>
-          </a>
-          {isRu ? (
-            <>
-              <a className="footer-link-track-smoke" href={ruLandingPages.smoke}>Трекер «НЕ КУРЮ»</a>
-              <a className="footer-link-track-drink" href={ruLandingPages.drink}>Трекер «НЕ ПЬЮ»</a>
-              <a className="footer-link-workspace" href={`${basePath}${WORKSPACE_HREF}`} onClick={() => metrica?.goal('start_on_site')}>{t('Footer.workspace')}</a>
-              <a className="footer-link-tyaga" href={ruLandingPages.tyaga}>Помощь при тяге</a>
-              <a className="footer-link-android" href={ruLandingPages.android}>{t('Footer.android')}</a>
-            </>
-          ) : (
-            <>
-              <a className="footer-link-workspace" href={`${basePath}${WORKSPACE_HREF}`} onClick={() => metrica?.goal('start_on_site')}>{t('Footer.workspace')}</a>
-              <a className="footer-link-android" href={`${basePath}#android`}>{t('Footer.android')}</a>
-            </>
-          )}
-          <a className="privacy-link footer-link-privacy" href={localeHref(language, 'privacy')}>{t('Footer.privacy')}</a>
-          <AnalyticsConsent />
+        <nav className="footer-links footer-links--site" aria-label={t('Footer.links')}>
+          <div className="footer-link-group">
+            <ExternalLink href={TELEGRAM_SMOKE_BOT.url}>
+              <span className="footer-telegram"><TelegramIcon /><span className="footer-telegram-name">{t('siteContent.smoke')}</span>{' '}<span className="footer-telegram-platform"><span className="footer-telegram-connector">{t('Footer.telegramConnector')} </span>Telegram</span></span>
+            </ExternalLink>
+            {isRu && <a href={ruLandingPages.smoke}>Трекер «НЕ КУРЮ»</a>}
+          </div>
+          <div className="footer-link-group">
+            <a href={`${basePath}#direction-drink`}>
+              <span className="footer-telegram"><TelegramIcon /><span className="footer-telegram-name">{t('siteContent.drink')}</span>{' '}<span className="footer-telegram-platform"><span className="footer-telegram-connector">{t('Footer.telegramConnector')} </span>Telegram</span></span>
+            </a>
+            {isRu && <a href={ruLandingPages.drink}>Трекер «НЕ ПЬЮ»</a>}
+          </div>
+          <div className="footer-link-group footer-link-group--services">
+            <a href={`${basePath}${WORKSPACE_HREF}`} onClick={() => metrica?.goal('start_on_site')}>{t('Footer.workspace')}</a>
+            <a href={isRu ? ruLandingPages.tyaga : `${basePath}#support`}>{t('Footer.cravingHelp')}</a>
+            <a href={isRu ? ruLandingPages.android : `${basePath}#android`}>{t('Footer.android')}</a>
+          </div>
+          <div className="footer-link-group footer-link-group--privacy">
+            <a className="privacy-link" href={localeHref(language, 'privacy')}>{t('Footer.privacy')}</a>
+            <AnalyticsConsent />
+          </div>
         </nav>
       </div>
       <section className="footer-support" aria-labelledby="footer-support-title">

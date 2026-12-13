@@ -59,6 +59,7 @@ export function Header({ theme, isWorkspace, hash, hasDiaryDraft, onToggleTheme,
           <button
             type="button"
             className="btn btn-green btn-sos"
+            aria-haspopup="dialog"
             onClick={(e) => onOpenSos(e.currentTarget)}
           >
             <span className="stop sm" aria-hidden="true" />
