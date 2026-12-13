@@ -115,10 +115,14 @@ export function TrackLandingPage({ track }: { track: TrackId }) {
   };
 
   return (
-    <LandingLayout currentPage={track} breadcrumbTitle={t(isSmoke ? 'siteContent.smoke' : 'siteContent.drink')}>
-      {({ openDrinkTelegram }) => (
+    <LandingLayout
+      currentPage={track}
+      breadcrumbTitle={t(isSmoke ? 'LandingLayout.smokeNav' : 'LandingLayout.drinkNav')}
+      sectionIds={['recovery', 'formats', 'faq']}
+    >
+      {({ openDrinkTelegram, onWorkspaceNavigate }) => (
         <>
-          <section className="hero landing-hero container">
+          <section className="hero landing-hero container" id="tracker">
             <div className="hero-grid">
               <div className="hero-copy">
                 <div className="hero-head">
@@ -158,7 +162,10 @@ export function TrackLandingPage({ track }: { track: TrackId }) {
                     <a
                       className="btn btn-green"
                       href={localeHref(language, 'home', '#workspace')}
-                      onClick={() => metrica?.goal('start_on_site')}
+                      onClick={() => {
+                        onWorkspaceNavigate();
+                        metrica?.goal('start_on_site');
+                      }}
                     >
                       {t('TrackLandingPage.open')}
                     </a>
@@ -175,7 +182,7 @@ export function TrackLandingPage({ track }: { track: TrackId }) {
             </div>
           </section>
 
-          <section className="section">
+          <section className="section" id="recovery">
             <div className="container">
               <div className="section-head">
                 <h2>
@@ -189,18 +196,18 @@ export function TrackLandingPage({ track }: { track: TrackId }) {
               </div>
 
               <div className="seo-table-wrap">
-                <table className="seo-table">
-                  <thead>
-                    <tr>
-                      <th scope="col">{t('TrackLandingPage.time')}</th>
-                      <th scope="col">{t('TrackLandingPage.changes')}</th>
+                <table className="seo-table" role="table">
+                  <thead role="rowgroup">
+                    <tr role="row">
+                      <th scope="col" role="columnheader">{t('TrackLandingPage.time')}</th>
+                      <th scope="col" role="columnheader">{t('TrackLandingPage.changes')}</th>
                     </tr>
                   </thead>
-                  <tbody>
+                  <tbody role="rowgroup">
                     {stages.map((stage) => (
-                      <tr key={stage.title}>
-                        <th scope="row">{stage.title}</th>
-                        <td>{stage.text}</td>
+                      <tr key={stage.title} role="row">
+                        <th scope="row" role="rowheader">{stage.title}</th>
+                        <td role="cell">{stage.text}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -227,7 +234,7 @@ export function TrackLandingPage({ track }: { track: TrackId }) {
             </div>
           </section>
 
-          <section className="section">
+          <section className="section" id="formats">
             <div className="container">
               <div className="section-head">
                 <h2>
@@ -239,31 +246,56 @@ export function TrackLandingPage({ track }: { track: TrackId }) {
                 </h2>
               </div>
               <div className="seo-table-wrap seo-table-wrap--cards seo-table-wrap--formats">
-                <table className="seo-table">
-                  <thead>
-                    <tr>
-                      <th scope="col">{t('TrackLandingPage.format')}</th>
-                      <th scope="col">{t('TrackLandingPage.storage')}</th>
-                      <th scope="col">{t('TrackLandingPage.features')}</th>
+                <table className="seo-table" role="table">
+                  <thead role="rowgroup">
+                    <tr role="row">
+                      <th scope="col" role="columnheader">{t('TrackLandingPage.format')}</th>
+                      <th scope="col" role="columnheader">{t('TrackLandingPage.storage')}</th>
+                      <th scope="col" role="columnheader">{t('TrackLandingPage.features')}</th>
                     </tr>
                   </thead>
-                  <tbody>
-                    <tr>
-                      <th scope="row" data-label={t('TrackLandingPage.format')}>{t('TrackLandingPage.website')}</th>
-                      <td data-label={t('TrackLandingPage.storage')}>{t('TrackLandingPage.browserStorage')}</td>
-                      <td data-label={t('TrackLandingPage.features')}>{t('TrackLandingPage.websiteFeatures')}</td>
+                  <tbody role="rowgroup">
+                    <tr role="row">
+                      <th scope="row" role="rowheader">
+                        <span className="table-cell-label" aria-hidden="true">{t('TrackLandingPage.format')}</span>
+                        {t('TrackLandingPage.website')}
+                      </th>
+                      <td role="cell">
+                        <span className="table-cell-label" aria-hidden="true">{t('TrackLandingPage.storage')}</span>
+                        {t('TrackLandingPage.browserStorage')}
+                      </td>
+                      <td role="cell">
+                        <span className="table-cell-label" aria-hidden="true">{t('TrackLandingPage.features')}</span>
+                        {t('TrackLandingPage.websiteFeatures')}
+                      </td>
                     </tr>
-                    <tr>
-                      <th scope="row" data-label={t('TrackLandingPage.format')}>
+                    <tr role="row">
+                      <th scope="row" role="rowheader">
+                        <span className="table-cell-label" aria-hidden="true">{t('TrackLandingPage.format')}</span>
                         Telegram {isSmoke ? TELEGRAM_SMOKE_BOT.handle : TELEGRAM_DRINK_BOT.handle}
                       </th>
-                      <td data-label={t('TrackLandingPage.storage')}>{t('TrackLandingPage.telegramStorage')}</td>
-                      <td data-label={t('TrackLandingPage.features')}>{t('TrackLandingPage.telegramFeatures')}</td>
+                      <td role="cell">
+                        <span className="table-cell-label" aria-hidden="true">{t('TrackLandingPage.storage')}</span>
+                        {t('TrackLandingPage.telegramStorage')}
+                      </td>
+                      <td role="cell">
+                        <span className="table-cell-label" aria-hidden="true">{t('TrackLandingPage.features')}</span>
+                        {t('TrackLandingPage.telegramFeatures')}
+                      </td>
                     </tr>
-                    <tr>
-                      <th scope="row" data-label={t('TrackLandingPage.format')}>Android (RuStore)</th>
-                      <td data-label={t('TrackLandingPage.storage')}>{t('TrackLandingPage.androidStorage')}</td>
-                      <td data-label={t('TrackLandingPage.features')}>{t('TrackLandingPage.androidFeatures')}</td>
+                    <tr role="row">
+                      <th scope="row" role="rowheader">
+                        <span className="table-cell-label" aria-hidden="true">{t('TrackLandingPage.format')}</span>
+                        Android (RuStore)
+                      </th>
+                      <td role="cell">
+                        <span className="table-cell-label" aria-hidden="true">{t('TrackLandingPage.storage')}</span>
+                        {t('TrackLandingPage.androidStorage')}
+                      </td>
+                      <td role="cell">
+                        <span className="table-cell-label" aria-hidden="true">{t('TrackLandingPage.features')}</span>
+                        {t('TrackLandingPage.androidFeatures')}
+                      </td>
                     </tr>
                   </tbody>
                 </table>
@@ -271,7 +303,7 @@ export function TrackLandingPage({ track }: { track: TrackId }) {
             </div>
           </section>
 
-          <section className="section faq-section">
+          <section className="section faq-section" id="faq">
             <div className="container about">
               <div>
                 <h2>

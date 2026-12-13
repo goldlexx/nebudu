@@ -37,6 +37,15 @@ import {
   type StorageMeta,
 } from './storage/personalDb';
 import { createSenderId, subscribeTabSync } from './storage/tabSync';
+import { useSectionLanguageHash } from './i18n/sectionAnchor';
+import { SectionStrip } from './components/SectionStrip';
+import {
+  consumeDemoTrackIntent,
+  consumePendingWorkspaceTrack,
+  setContextTrack,
+  setDemoTrackIntent,
+  setPendingWorkspaceTrack,
+} from './storage/trackIntent';
 import { AndroidSection } from './sections/AndroidSection';
 import { DrinkTelegramDialog } from './components/DrinkTelegramDialog';
 import { DirectionsSection } from './sections/DirectionsSection';
@@ -96,7 +105,12 @@ export function App() {
 
   const [sosOpen, setSosOpen] = useState(false);
   const { hash, isWorkspace, tab } = useSiteRoute();
+  const isWorkspaceRef = useRef(isWorkspace);
+  isWorkspaceRef.current = isWorkspace;
   const previousPageRef = useRef<boolean | null>(null);
+  const hasExplicitDemoTrackRef = useRef(false);
+  const pendingWorkspaceTrackRef = useRef<TrackId | null>(null);
+  const languageHash = useSectionLanguageHash(['directions', 'support', 'recovery', 'android', 'faq'], hash);
   const drinkTelegramRef = useRef<HTMLDialogElement>(null);
   const openDrinkTelegram = (trigger: HTMLButtonElement) => {
     trigger.focus({ preventScroll: true });
@@ -107,6 +121,13 @@ export function App() {
   const tabSyncRef = useRef<ReturnType<typeof subscribeTabSync> | null>(null);
 
   const effectiveTheme = resolveTheme(personalSnapshot.settings.theme, systemTheme);
+
+  const resolvePendingTrack = useCallback((): TrackId | null => {
+    if (!pendingWorkspaceTrackRef.current) {
+      pendingWorkspaceTrackRef.current = consumePendingWorkspaceTrack();
+    }
+    return pendingWorkspaceTrackRef.current;
+  }, []);
 
   const reloadFromStorage = useCallback(async () => {
     const seq = ++loadSeqRef.current;
@@ -121,11 +142,37 @@ export function App() {
 
     if (result.status === 'ready') {
       const prevEpoch = storageMetaRef.current.resetEpoch;
-      acceptStoredSnapshot(result.snapshot, result.meta);
+      const pendingTrack = isWorkspaceRef.current ? resolvePendingTrack() : null;
+      let nextSnapshot = result.snapshot;
+      let nextMeta = result.meta;
+
+      if (pendingTrack && result.snapshot.settings.activeTrack !== pendingTrack) {
+        nextSnapshot = {
+          ...result.snapshot,
+          settings: { ...result.snapshot.settings, activeTrack: pendingTrack },
+        };
+        acceptStoredSnapshot(nextSnapshot, nextMeta);
+        const saved = await mutatePersonalSnapshot(
+          (cur) => ({ ...cur, settings: { ...cur.settings, activeTrack: pendingTrack } }),
+          Date.now(),
+          { expectedResetEpoch: result.meta.resetEpoch },
+        );
+        if (seq === loadSeqRef.current && saved.status === 'saved') {
+          nextSnapshot = saved.snapshot;
+          nextMeta = saved.meta;
+          tabSyncRef.current?.publish('updated', saved.meta.resetEpoch, saved.meta.revision);
+        }
+      }
+
+      if (isWorkspaceRef.current) {
+        pendingWorkspaceTrackRef.current = null;
+      }
+
+      acceptStoredSnapshot(nextSnapshot, nextMeta);
       setCorruptRawData(undefined);
       setStorageStatus('ready');
 
-      const isCrossTabReset = wasInitialized && prevEpoch !== result.meta.resetEpoch;
+      const isCrossTabReset = wasInitialized && prevEpoch !== nextMeta.resetEpoch;
 
       if (isCrossTabReset) {
         setResetGeneration((g) => g + 1);
@@ -146,7 +193,7 @@ export function App() {
       setStorageStatus('corrupt');
       setStorageError(result.reason);
     }
-  }, [acceptStoredSnapshot]);
+  }, [acceptStoredSnapshot, resolvePendingTrack]);
 
   // Отслеживание системной темы
   useEffect(() => {
@@ -160,6 +207,14 @@ export function App() {
   useLayoutEffect(() => {
     if (effectiveTheme) applyTheme(effectiveTheme);
   }, [effectiveTheme]);
+
+  useEffect(() => {
+    const restoredTrack = consumeDemoTrackIntent();
+    if (restoredTrack) {
+      hasExplicitDemoTrackRef.current = true;
+      setDemoInput((prev) => normalizeDemoInput({ ...prev, track: restoredTrack }));
+    }
+  }, []);
 
   const activeTrack = personalSnapshot.settings.activeTrack;
   useEffect(() => {
@@ -353,7 +408,9 @@ export function App() {
     }
   };
 
-  const handlePersonalTrackChange = async (nextTrack: TrackId) => {
+  const handlePersonalTrackChange = useCallback(async (nextTrack: TrackId) => {
+    pendingWorkspaceTrackRef.current = null;
+    setContextTrack(nextTrack);
     setSaveStatusMessage(null);
     if (storageStatus === 'ready') {
       await commitPersonalMutation((cur) => ({
@@ -369,7 +426,31 @@ export function App() {
         },
       }));
     }
-  };
+  }, [commitPersonalMutation, storageStatus]);
+
+  useLayoutEffect(() => {
+    if (!isWorkspace) return;
+    const pendingTrack = resolvePendingTrack();
+    if (!pendingTrack) return;
+    if (personalSnapshot.settings.activeTrack !== pendingTrack) {
+      setPersonalState((cur) => ({
+        ...cur,
+        snapshot: {
+          ...cur.snapshot,
+          settings: { ...cur.snapshot.settings, activeTrack: pendingTrack },
+        },
+      }));
+    }
+    if (storageStatus === 'ready') {
+      pendingWorkspaceTrackRef.current = null;
+      if (personalSnapshot.settings.activeTrack !== pendingTrack) {
+        void commitPersonalMutation((cur) => ({
+          ...cur,
+          settings: { ...cur.settings, activeTrack: pendingTrack },
+        }));
+      }
+    }
+  }, [commitPersonalMutation, isWorkspace, personalSnapshot.settings.activeTrack, resolvePendingTrack, storageStatus]);
 
   const handleStartCounter = async (
     track: TrackId,
@@ -774,11 +855,33 @@ export function App() {
   };
 
   const updateDemoInput = (patch: Partial<DemoInput>) => {
+    if (patch.track) {
+      hasExplicitDemoTrackRef.current = true;
+      setContextTrack(patch.track);
+    }
     setDemoInput((prev) => normalizeDemoInput({ ...prev, ...patch }));
   };
 
   const handleDemoTrackChange = (track: TrackId) => {
     updateDemoInput({ track });
+  };
+
+  const prepareWorkspaceEntry = () => {
+    if (!hasExplicitDemoTrackRef.current) return;
+    const intended = demoInput.track;
+    pendingWorkspaceTrackRef.current = intended;
+    setPendingWorkspaceTrack(intended);
+    setContextTrack(intended);
+  };
+
+  const handleLanguageSwitch = () => {
+    if (isWorkspace) {
+      setPendingWorkspaceTrack(activeTrack);
+      setContextTrack(activeTrack);
+    } else if (hasExplicitDemoTrackRef.current) {
+      setDemoTrackIntent(demoInput.track);
+      setContextTrack(demoInput.track);
+    }
   };
 
   const handleOpenSos = (trigger: HTMLElement) => {
@@ -799,12 +902,15 @@ export function App() {
       <Header
         theme={effectiveTheme}
         isWorkspace={isWorkspace}
-        hash={hash}
+        hash={languageHash}
         hasDiaryDraft={Object.keys(journalDrafts).length > 0}
         onToggleTheme={handleToggleTheme}
         onOpenSos={handleOpenSos}
+        onOpenWorkspace={prepareWorkspaceEntry}
+        onLanguageSwitch={handleLanguageSwitch}
       />
       <div className={isWorkspace ? 'site-scroll workspace-scroll' : 'site-scroll'} id="siteScroll">
+        {!isWorkspace && <SectionStrip variant="home" />}
         <main id="top" tabIndex={-1}>
           {isWorkspace ? (
             <Suspense fallback={<p className="container" role="status">{t('App.workspaceLoading')}</p>}>
@@ -843,6 +949,7 @@ export function App() {
                 calc={demoCalc}
                 onUpdateInput={updateDemoInput}
                 onOpenDrinkTelegram={openDrinkTelegram}
+                onOpenWorkspace={prepareWorkspaceEntry}
               />
               <ManifestSection />
               <DirectionsSection onOpenDrinkTelegram={openDrinkTelegram} />
@@ -852,13 +959,24 @@ export function App() {
                 onTrackChange={handleDemoTrackChange}
               />
               <AndroidSection track={demoInput.track} calc={demoCalc} onOpenSos={handleOpenSos} />
-              <FaqSection />
+              <FaqSection onOpenDrinkTelegram={openDrinkTelegram} />
             </>
           )}
         </main>
-        <Footer theme={effectiveTheme} isWorkspace={isWorkspace} />
+        <Footer
+          theme={effectiveTheme}
+          isWorkspace={isWorkspace}
+          onOpenDrinkTelegram={openDrinkTelegram}
+          onOpenWorkspace={prepareWorkspaceEntry}
+        />
       </div>
-      {!isWorkspace && <MobileDock onOpenSos={handleOpenSos} hideDuringDemo />}
+      {!isWorkspace && (
+        <MobileDock
+          onOpenSos={handleOpenSos}
+          hideDuringDemo
+          onOpenWorkspace={prepareWorkspaceEntry}
+        />
+      )}
       {!isWorkspace && <DrinkTelegramDialog dialogRef={drinkTelegramRef} />}
       <SosDialog
         open={sosOpen}

@@ -19,9 +19,16 @@ interface HeroSectionProps {
   calc: DemoCalculation;
   onUpdateInput: (patch: Partial<DemoInput>) => void;
   onOpenDrinkTelegram: (trigger: HTMLButtonElement) => void;
+  onOpenWorkspace?: () => void;
 }
 
-export function HeroSection({ input, calc, onUpdateInput, onOpenDrinkTelegram }: HeroSectionProps) {
+export function HeroSection({
+  input,
+  calc,
+  onUpdateInput,
+  onOpenDrinkTelegram,
+  onOpenWorkspace,
+}: HeroSectionProps) {
   const isSmoke = input.track === 'smoke';
   const bot = isSmoke ? TELEGRAM_SMOKE_BOT : TELEGRAM_DRINK_BOT;
   const telegramLabel = <><TelegramIcon /><span>{t('HeroSection.telegram', { track: t(isSmoke ? 'siteContent.smoke' : 'siteContent.drink') })}</span></>;
@@ -56,7 +63,14 @@ export function HeroSection({ input, calc, onUpdateInput, onOpenDrinkTelegram }:
                   {telegramLabel}
                 </button>
               )}
-              <a className="btn btn-ink" href={WORKSPACE_HREF} onClick={() => metrica?.goal('start_on_site')}>
+              <a
+                className="btn btn-ink"
+                href={WORKSPACE_HREF}
+                onClick={() => {
+                  onOpenWorkspace?.();
+                  metrica?.goal('start_on_site');
+                }}
+              >
                 {t('HeroSection.start')}
               </a>
             </div>

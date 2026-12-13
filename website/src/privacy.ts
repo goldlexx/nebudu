@@ -1,15 +1,28 @@
+import { detectVisibleSectionHash } from './i18n/sectionAnchor';
 import type { ThemePreference } from './model/personal';
 import { loadPersonalSnapshot, mutatePersonalSnapshot } from './storage/personalDb';
 import { createSenderId, subscribeTabSync } from './storage/tabSync';
 import { applyTheme, getSystemTheme } from './theme';
 
+const PRIVACY_SECTIONS = ['general', 'local-data', 'network', 'analytics', 'permissions', 'backups', 'medical', 'resources'] as const;
 const languageLink = document.querySelector<HTMLAnchorElement>('#privacyLanguage')!;
 const alternatePath = languageLink.pathname;
-function updateLanguageLink() {
-  languageLink.href = alternatePath + window.location.hash;
+function updateLanguageLink(useScroll = false) {
+  const hash = useScroll
+    ? detectVisibleSectionHash(PRIVACY_SECTIONS, window.location.hash)
+    : window.location.hash;
+  languageLink.href = alternatePath + hash;
 }
-window.addEventListener('hashchange', updateLanguageLink);
-updateLanguageLink();
+window.addEventListener('hashchange', () => updateLanguageLink(false));
+let scrollRaf = 0;
+window.addEventListener('scroll', () => {
+  if (scrollRaf) return;
+  scrollRaf = window.requestAnimationFrame(() => {
+    scrollRaf = 0;
+    updateLanguageLink(true);
+  });
+}, { passive: true });
+updateLanguageLink(false);
 
 const button = document.querySelector<HTMLButtonElement>('#themeToggle')!;
 const icon = button.querySelector('span')!;

@@ -7,13 +7,13 @@ export const privacyEn = `<p class="badge">
 </h1>
 <p class="lead">
   Version dated 3 December 2026. This document describes how data is handled in the
-  «Не буду.» Android app (<code>ru.nebudu.app</code>) and on the project website, <code>небуду.рф</code>.
+  I Won't. Android app (originally «Не буду.», package ID <code>ru.nebudu.app</code>) and on the project website, <code>небуду.рф</code>.
 </p>
 
-<section class="privacy-section">
+<section class="privacy-section" id="general">
   <h2>1. General provisions</h2>
   <p>
-    «Не буду.» is a free community project that helps people overcome nicotine and alcohol dependence.
+    I Won't. is a free community project that helps people overcome nicotine and alcohol dependence.
     The project has no backend server of its own, no registration and no user database.
   </p>
   <p>
@@ -28,12 +28,12 @@ export const privacyEn = `<p class="badge">
   </p>
 </section>
 
-<section class="privacy-section">
+<section class="privacy-section" id="local-data">
   <h2>2. What data is stored locally</h2>
   <p>All information you enter stays on your device:</p>
   <ul class="privacy-list">
     <li>
-      <strong>Android app («Не буду.»):</strong> the local SQLite database (Room) and the local settings
+      <strong>Android app (I Won't.):</strong> the local SQLite database (Room) and the local settings
       store (DataStore) keep selected tracks (“I DON'T SMOKE”, “I DON'T DRINK”), start dates and
       completed attempts, inputs for estimated calculations, diary check-ins and notes, personal reasons,
       local reminder settings and home screen widget configurations. Android’s system cloud backup
@@ -42,12 +42,12 @@ export const privacyEn = `<p class="badge">
     <li>
       <strong>Website (небуду.рф):</strong> the demo counter runs only in memory until you reload the page.
       Your diary, notes, reasons, dates and progress in your personal space are stored locally in your
-      browser’s <code>IndexedDB</code>. Your analytics preference is stored separately in <code>localStorage</code>.
+      browser’s <code>IndexedDB</code>. Anyone using the same browser profile can see these entries. Your analytics preference is stored separately in <code>localStorage</code>.
     </li>
   </ul>
 </section>
 
-<section class="privacy-section">
+<section class="privacy-section" id="network">
   <h2>3. Network access and optional analytics</h2>
   <ul class="privacy-list">
     <li>
@@ -90,7 +90,7 @@ export const privacyEn = `<p class="badge">
   </p>
 </section>
 
-<section class="privacy-section">
+<section class="privacy-section" id="permissions">
   <h2>4. Android app permissions</h2>
   <ul class="privacy-list">
     <li>
@@ -113,7 +113,7 @@ export const privacyEn = `<p class="badge">
   </ul>
 </section>
 
-<section class="privacy-section">
+<section class="privacy-section" id="backups">
   <h2>5. Backups and data deletion</h2>
   <p>
     You can manually export your saved data from the website. The JSON file contains personal data
@@ -127,17 +127,17 @@ export const privacyEn = `<p class="badge">
   </p>
 </section>
 
-<section class="privacy-section">
+<section class="privacy-section" id="medical">
   <h2>6. Medical disclaimer</h2>
   <p>
-    «Не буду.» provides information and support. It is not a medical device, does not diagnose
+    I Won't. provides information and support. It is not a medical device, does not diagnose
     conditions and does not replace a consultation with a doctor. If you have seizures,
-    hallucinations or severe confusion, or if there is a threat to life, call <strong>112</strong>
-    immediately for emergency medical help.
+    hallucinations or severe confusion, or if there is a threat to life, call your local emergency number
+    immediately for emergency medical help (EU — <strong>112</strong>, US — <strong>911</strong>).
   </p>
 </section>
 
-<section class="privacy-section">
+<section class="privacy-section" id="resources">
   <h2>7. Project resources</h2>
   <p>
     Official website: <a href="/en/">небуду.рф</a>. Links to the project’s Telegram bots,

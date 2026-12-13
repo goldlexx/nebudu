@@ -135,7 +135,7 @@ async function checkDirections(page) {
 const landingTitles = {
   smoke: 'Track your days without cigarettes',
   drink: 'Track your days without alcohol',
-  tyaga: 'Help with cravings',
+  tyaga: 'Craving support',
   android: 'Android app and widgets',
 };
 
@@ -166,13 +166,14 @@ async function checkEnglishLanding(page, route, width, colorScheme) {
     if (width <= 920) {
       await page.locator('.dock').waitFor();
       assert.equal(await page.locator('.dock a').first().getAttribute('href'), '/en/');
+      await page.locator('.section-strip').waitFor();
     }
     const help = width <= 920 ? page.locator('.dock .go') : page.locator('.site-header .btn-sos');
     await help.focus();
     await page.keyboard.press('Enter');
     const helpDialog = page.locator('dialog[open]');
     await helpDialog.waitFor();
-    assert.match(await helpDialog.innerText(), /Breathe in gently for 4 seconds/);
+    assert.match(await helpDialog.innerText(), /Breathe in for 4 seconds, out for 6/);
     assert(await helpDialog.evaluate((element) => element.scrollWidth <= element.clientWidth));
     await page.keyboard.press('Escape');
     await helpDialog.waitFor({ state: 'hidden' });
@@ -198,13 +199,13 @@ async function checkEnglishLanding(page, route, width, colorScheme) {
     if (route === 'android') {
       assert.equal(await page.locator('.hero-ctas a').first().getAttribute('href'),
         'https://www.rustore.ru/catalog/app/ru.nebudu.app');
-      await page.getByRole('button', { name: "I DON'T DRINK" }).click();
+      await page.getByRole('button', { name: "I DON'T DRINK", exact: true }).click();
       assert.equal(await page.locator('#widgetTrackLabel').innerText(), "I DON'T DRINK");
       assert.match(await page.locator('#wSaved').innerText(), /\$70/);
     }
     if (route === 'tyaga') {
       assert.equal(await page.locator('.seo-table tbody tr').count(), 4);
-      assert.match(await page.locator('.hero-tail').innerText(), /call 112/);
+      assert.match(await page.locator('.inline-sos-emergency').innerText(), /local emergency number.*EU — 112.*US — 911/);
       assert.equal(await page.locator('.inline-sos-card a').getAttribute('href'), '/en/#workspace/settings');
       if (width === 390 && colorScheme === 'light') {
         await checkEnglishExercises(page);
@@ -259,6 +260,89 @@ async function checkEnglishExercises(page) {
   assert.equal(await breath.innerText(), 'Pause');
 }
 
+async function checkAuditScenarios(context) {
+  const page = await context.newPage();
+  const pageErrors = [];
+  page.on('pageerror', (err) => pageErrors.push(err.message));
+
+  // 1. Direct index.html routes + reload without hydration errors
+  const indexRoutes = [
+    ['/en/quit-smoking/index.html', 'en', 'Track your days without cigarettes'],
+    ['/en/android/index.html', 'en', 'Android app and widgets'],
+    ['/ne-kuryu/index.html', 'ru', 'Счётчик дней без сигарет'],
+    ['/android/index.html', 'ru', 'Android-приложение и виджеты'],
+  ];
+  for (const [routePath, expectedLang, expectedH1] of indexRoutes) {
+    await page.goto(new URL(routePath, url).href);
+    assert.equal(await page.locator('html').getAttribute('lang'), expectedLang, routePath);
+    assert.equal((await page.locator('h1').innerText()).trim(), expectedH1, routePath);
+    await page.reload();
+    assert.equal((await page.locator('h1').innerText()).trim(), expectedH1, `Reload ${routePath}`);
+  }
+
+  // 2. RU craving page diary link goes directly to #workspace/diary
+  await page.goto(new URL('/tyaga/', url).href);
+  assert.equal(await page.getByRole('link', { name: 'Перейти в дневник' }).getAttribute('href'), '/#workspace/diary');
+  await page.getByRole('link', { name: 'Перейти в дневник' }).click();
+  await page.waitForURL(/#workspace\/diary$/);
+  assert.equal(await page.locator('#tab-diary').getAttribute('aria-selected'), 'true');
+
+  // 3. Footer drink Telegram opens confirmation dialog in RU and EN
+  for (const homePath of ['/', '/en/']) {
+    await page.goto(new URL(homePath, url).href);
+    await page.locator('.footer .footer-link-btn').click();
+    const dlg = page.locator('.telegram-dialog[open]');
+    await dlg.waitFor();
+    assert.equal(await dlg.locator('a').getAttribute('href'), drinkBot);
+    await page.keyboard.press('Escape');
+    await dlg.waitFor({ state: 'hidden' });
+  }
+
+  // 4. Shared SOS timer across inline card, SOS dialog, and RU/EN switch
+  await page.goto(new URL('/en/craving-support/', url).href);
+  await page.locator('#page-startTimerBtn').click();
+  await page.waitForFunction(() => document.querySelector('#page-sosTimer')?.textContent !== '05:00');
+  await page.locator('.site-header .btn-sos').click();
+  const sosDlg = page.locator('#sosDialog[open]');
+  await sosDlg.waitFor();
+  const dialogTime = await sosDlg.locator('#sosTimer').innerText();
+  assert.notEqual(dialogTime, '05:00');
+  await sosDlg.locator('#pauseTimerBtn').click();
+  const pausedTime = await sosDlg.locator('#sosTimer').innerText();
+  await page.keyboard.press('Escape');
+  await sosDlg.waitFor({ state: 'hidden' });
+  assert.equal(await page.locator('#page-sosTimer').innerText(), pausedTime);
+  await page.locator('.locale-switch').click();
+  await page.waitForURL(/\/tyaga\/$/);
+  assert.equal(await page.locator('#page-sosTimer').innerText(), pausedTime);
+  await page.locator('#page-resetTimerBtn').click();
+
+  // 5. Track preservation across /ne-pyu/ -> personal space -> even with saved smoke data
+  await page.goto(new URL('/#workspace', url).href);
+  const startForm = page.locator('#personalStartForm');
+  await startForm.locator('input[type=date]').fill('2026-12-01');
+  await startForm.locator('input[type=time]').fill('09:00');
+  await page.locator('#startCounterBtn').click();
+  await page.locator('#personalActiveCounter').waitFor();
+  await page.goto(new URL('/ne-pyu/', url).href);
+  await page.getByRole('link', { name: 'Открыть на сайте' }).click();
+  await page.waitForURL(/#workspace$/);
+  await page.waitForFunction(() => document.documentElement.dataset.track === 'drink');
+  assert.equal(await page.locator('#workspace .seg button[aria-pressed="true"]').innerText(), 'НЕ ПЬЮ');
+
+  // 6. EN header at 921px & 944px stays single-line with no overflow
+  for (const w of [921, 944]) {
+    await page.setViewportSize({ width: w, height: 900 });
+    await page.goto(new URL('/en/quit-smoking/', url).href);
+    const headerBox = await page.locator('.site-header').boundingBox();
+    assert(headerBox.height <= 80, `Header wrapped at ${w}px: height=${headerBox.height}`);
+    await assertViewport(page);
+  }
+
+  assert.deepEqual(pageErrors, [], `Page errors: ${pageErrors.join('; ')}`);
+  await page.close();
+}
+
 try {
   browser = CHROME_CDP ? await chromium.connectOverCDP(CHROME_CDP) : await chromium.launch();
   for (const colorScheme of ['light', 'dark']) {
@@ -282,6 +366,10 @@ try {
         }
         await assertViewport(page);
         console.log(`Mobile UX ${width}×${height} ${colorScheme}: passed`);
+      }
+      if (colorScheme === 'light') {
+        await checkAuditScenarios(context);
+        console.log('Audit scenarios (index.html, shared timer, track intent, RU diary, footer Telegram, EN header): passed');
       }
     } finally {
       await context.close();

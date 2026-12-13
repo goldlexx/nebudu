@@ -17,9 +17,21 @@ export function workspaceTabHref(tab: WorkspaceTab): string {
   return tab === 'counter' ? WORKSPACE_HREF : `${WORKSPACE_HREF}/${tab}`;
 }
 
+const hashListeners = new Set<() => void>();
+
+export function navigateToHash(nextHash: string) {
+  if (window.location.hash === nextHash) return;
+  window.location.hash = nextHash;
+  for (const listener of hashListeners) listener();
+}
+
 function subscribe(onChange: () => void) {
+  hashListeners.add(onChange);
   window.addEventListener('hashchange', onChange);
-  return () => window.removeEventListener('hashchange', onChange);
+  return () => {
+    hashListeners.delete(onChange);
+    window.removeEventListener('hashchange', onChange);
+  };
 }
 
 function getHash() {

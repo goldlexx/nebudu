@@ -9,6 +9,7 @@ interface MobileDockProps {
   workspaceHref?: string;
   homeActive?: boolean;
   hideDuringDemo?: boolean;
+  onOpenWorkspace?: () => void;
 }
 
 export function MobileDock({
@@ -17,6 +18,7 @@ export function MobileDock({
   workspaceHref = WORKSPACE_HREF,
   homeActive = true,
   hideDuringDemo = false,
+  onOpenWorkspace,
 }: MobileDockProps) {
   const [keyboardOpen, setKeyboardOpen] = useState(false);
   const [demoVisible, setDemoVisible] = useState(hideDuringDemo);
@@ -105,7 +107,10 @@ export function MobileDock({
       <a
         className="item"
         href={workspaceHref}
-        onClick={() => metrica?.goal('start_on_site')}
+        onClick={() => {
+          onOpenWorkspace?.();
+          metrica?.goal('start_on_site');
+        }}
       >
         <span className="sd" aria-hidden="true" />
         {t('MobileDock.progress')}

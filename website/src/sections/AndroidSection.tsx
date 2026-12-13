@@ -31,7 +31,7 @@ export function AndroidPhoneMockup({ track, calc, onOpenSos }: AndroidSectionPro
         <div className="phone-status">
           <span className="tabular">{t('AndroidSection.clock')}</span>
           <span id="widgetTrackLabel">{t(isSmoke ? 'siteContent.smoke' : 'siteContent.drink')}</span>
-          <span>{t('Header.android')}</span>
+          <span>{t('AndroidSection.platform')}</span>
         </div>
 
         <div className="w-row">

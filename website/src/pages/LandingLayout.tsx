@@ -1,31 +1,37 @@
 import { type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { BrandMark } from '../components/BrandMark';
 import { DrinkTelegramDialog } from '../components/DrinkTelegramDialog';
+import { SectionStrip } from '../components/SectionStrip';
 import { SkipLink } from '../components/SkipLink';
-import { type ThemeChoice } from '../content/siteContent';
+import { type ThemeChoice, type TrackId } from '../content/siteContent';
 import { alternateLanguage, localeHref, type LandingPageKey } from '../i18n/paths';
+import { useSectionLanguageHash } from '../i18n/sectionAnchor';
 import { metrica } from '../metrica';
 import { Footer } from '../sections/Footer';
 import { MobileDock } from '../sections/MobileDock';
 import { SosDialog } from '../sections/SosDialog';
 import { loadPersonalSnapshot, mutatePersonalSnapshot } from '../storage/personalDb';
 import { createSenderId, subscribeTabSync } from '../storage/tabSync';
+import { getContextTrack, setContextTrack, setPendingWorkspaceTrack } from '../storage/trackIntent';
 import { applyTheme, getSystemTheme } from '../theme';
 import { getCurrentLanguage, t } from '../i18n/locale.ts';
 
 interface LandingLayoutProps {
   currentPage: LandingPageKey;
   breadcrumbTitle: string;
+  sectionIds?: readonly string[];
+  explicitWorkspaceTrack?: TrackId | null;
   children: (helpers: {
     openSos: (trigger: HTMLElement) => void;
     openDrinkTelegram: (trigger: HTMLElement) => void;
+    onWorkspaceNavigate: () => void;
     personalReasons: readonly string[];
   }) => ReactNode;
 }
 
 const LANDING_NAV_ITEMS = [
-  { key: 'smoke', label: 'siteContent.smoke' },
-  { key: 'drink', label: 'siteContent.drink' },
+  { key: 'smoke', label: 'LandingLayout.smokeNav' },
+  { key: 'drink', label: 'LandingLayout.drinkNav' },
   { key: 'tyaga', label: 'LandingLayout.craving' },
   { key: 'android', label: 'Header.android' },
 ] as const;
@@ -33,12 +39,15 @@ const LANDING_NAV_ITEMS = [
 export function LandingLayout({
   currentPage,
   breadcrumbTitle,
+  sectionIds = [],
+  explicitWorkspaceTrack = null,
   children,
 }: LandingLayoutProps) {
   const [systemTheme, setSystemTheme] = useState<ThemeChoice | undefined>();
   const [themeOverride, setThemeOverride] = useState<ThemeChoice | undefined>();
   const [sosOpen, setSosOpen] = useState(false);
   const [reasons, setReasons] = useState<readonly string[]>([]);
+  const [currentHash, setCurrentHash] = useState('');
   const drinkTelegramRef = useRef<HTMLDialogElement>(null);
   const senderIdRef = useRef<string>(createSenderId());
   const tabSyncRef = useRef<ReturnType<typeof subscribeTabSync> | null>(null);
@@ -47,8 +56,23 @@ export function LandingLayout({
   const alternate = alternateLanguage(language);
   const homeHref = localeHref(language);
   const workspaceHref = localeHref(language, 'home', '#workspace');
+  const languageHash = useSectionLanguageHash(sectionIds, currentHash);
 
   const effectiveTheme = themeOverride ?? systemTheme;
+
+  const resolveWorkspaceTrack = useCallback((): TrackId | null => {
+    if (currentPage === 'smoke' || currentPage === 'drink') return currentPage;
+    if (explicitWorkspaceTrack) return explicitWorkspaceTrack;
+    return getContextTrack();
+  }, [currentPage, explicitWorkspaceTrack]);
+
+  const prepareWorkspaceNavigation = useCallback(() => {
+    const track = resolveWorkspaceTrack();
+    if (track) {
+      setPendingWorkspaceTrack(track);
+      setContextTrack(track);
+    }
+  }, [resolveWorkspaceTrack]);
 
   const syncFromStorage = useCallback(async () => {
     try {
@@ -56,16 +80,34 @@ export function LandingLayout({
       if (result.status !== 'ready') return;
       const pref = result.snapshot.settings.theme;
       setThemeOverride(pref === 'light' || pref === 'dark' ? pref : undefined);
+      const contextTrack = currentPage === 'tyaga' ? getContextTrack() : null;
       const trackReasons = currentPage === 'drink'
         ? result.snapshot.tracks.drink.reasons
         : currentPage === 'smoke'
           ? result.snapshot.tracks.smoke.reasons
-          : [...result.snapshot.tracks.smoke.reasons, ...result.snapshot.tracks.drink.reasons];
+          : contextTrack === 'drink'
+            ? result.snapshot.tracks.drink.reasons
+            : contextTrack === 'smoke'
+              ? result.snapshot.tracks.smoke.reasons
+              : [...result.snapshot.tracks.smoke.reasons, ...result.snapshot.tracks.drink.reasons];
       setReasons(trackReasons);
     } catch {
       // Игнорируем ошибку чтения необязательного локального контекста на публичной странице.
     }
   }, [currentPage]);
+
+  useEffect(() => {
+    if (currentPage === 'smoke' || currentPage === 'drink') {
+      setContextTrack(currentPage);
+    }
+  }, [currentPage]);
+
+  useEffect(() => {
+    const syncHash = () => setCurrentHash(window.location.hash);
+    syncHash();
+    window.addEventListener('hashchange', syncHash);
+    return () => window.removeEventListener('hashchange', syncHash);
+  }, []);
 
   useEffect(() => {
     const mq = window.matchMedia('(prefers-color-scheme: dark)');
@@ -126,7 +168,7 @@ export function LandingLayout({
   return (
     <>
       <SkipLink target="top" />
-      <header className="site-header">
+      <header className="site-header site-header--landing">
         <div className="container header-inner">
           <a href={homeHref} className="logo-link" aria-label={t('Header.home')}>
             <BrandMark theme={effectiveTheme} className="logo" />
@@ -141,14 +183,20 @@ export function LandingLayout({
                 {t(item.label)}
               </a>
             ))}
-            <a href={workspaceHref} onClick={() => metrica?.goal('start_on_site')}>
+            <a
+              href={workspaceHref}
+              onClick={() => {
+                prepareWorkspaceNavigation();
+                metrica?.goal('start_on_site');
+              }}
+            >
               {t('Header.workspace')}
             </a>
           </nav>
           <div className="header-actions">
             <a
               className="btn btn-round locale-switch"
-              href={localeHref(alternate, currentPage)}
+              href={localeHref(alternate, currentPage, languageHash)}
               hrefLang={alternate}
               aria-label={alternate.toUpperCase() + ' — ' + t('LanguageSwitch.label') + ': ' + t(`LanguageSwitch.${alternate}`)}
             >
@@ -177,6 +225,12 @@ export function LandingLayout({
         </div>
       </header>
       <div className="site-scroll" id="siteScroll">
+        <SectionStrip
+          currentPage={currentPage}
+          variant="landing"
+          workspaceHref={workspaceHref}
+          onWorkspaceClick={prepareWorkspaceNavigation}
+        />
         <main id="top" tabIndex={-1}>
           <nav className="breadcrumbs container" aria-label={t('LandingLayout.breadcrumbs')}>
             <a href={homeHref}>{t('LandingLayout.home')}</a>
@@ -186,16 +240,24 @@ export function LandingLayout({
           {children({
             openSos: handleOpenSos,
             openDrinkTelegram: handleOpenDrinkTelegram,
+            onWorkspaceNavigate: prepareWorkspaceNavigation,
             personalReasons: reasons,
           })}
         </main>
-        <Footer theme={effectiveTheme} isWorkspace={false} basePath={homeHref} />
+        <Footer
+          theme={effectiveTheme}
+          isWorkspace={false}
+          basePath={homeHref}
+          onOpenDrinkTelegram={handleOpenDrinkTelegram}
+          onOpenWorkspace={prepareWorkspaceNavigation}
+        />
       </div>
       <MobileDock
         onOpenSos={handleOpenSos}
         homeHref={homeHref}
         workspaceHref={workspaceHref}
         homeActive={false}
+        onOpenWorkspace={prepareWorkspaceNavigation}
       />
       <DrinkTelegramDialog dialogRef={drinkTelegramRef} />
       <SosDialog
@@ -203,6 +265,7 @@ export function LandingLayout({
         onClose={() => setSosOpen(false)}
         personalReasons={reasons.length > 0 ? reasons : undefined}
         workspaceBasePath={homeHref}
+        onNavigateWorkspace={prepareWorkspaceNavigation}
       />
     </>
   );

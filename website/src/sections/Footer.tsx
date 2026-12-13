@@ -13,9 +13,17 @@ interface FooterProps {
   theme?: ThemeChoice;
   isWorkspace: boolean;
   basePath?: string;
+  onOpenDrinkTelegram?: (trigger: HTMLButtonElement) => void;
+  onOpenWorkspace?: () => void;
 }
 
-export function Footer({ theme, isWorkspace, basePath = '' }: FooterProps) {
+export function Footer({
+  theme,
+  isWorkspace,
+  basePath = '',
+  onOpenDrinkTelegram,
+  onOpenWorkspace,
+}: FooterProps) {
   const language = getCurrentLanguage();
 
   if (isWorkspace) {
@@ -44,13 +52,32 @@ export function Footer({ theme, isWorkspace, basePath = '' }: FooterProps) {
             <a href={localeHref(language, 'smoke')}>{t('Footer.smokeTracker')}</a>
           </div>
           <div className="footer-link-group">
-            <a href={`${basePath}#direction-drink`}>
-              <span className="footer-telegram"><TelegramIcon /><span className="footer-telegram-name">{t('siteContent.drink')}</span>{' '}<span className="footer-telegram-platform"><span className="footer-telegram-connector">{t('Footer.telegramConnector')} </span>Telegram</span></span>
-            </a>
+            {onOpenDrinkTelegram ? (
+              <button
+                type="button"
+                className="footer-link-btn"
+                aria-haspopup="dialog"
+                onClick={(event) => onOpenDrinkTelegram(event.currentTarget)}
+              >
+                <span className="footer-telegram"><TelegramIcon /><span className="footer-telegram-name">{t('siteContent.drink')}</span>{' '}<span className="footer-telegram-platform"><span className="footer-telegram-connector">{t('Footer.telegramConnector')} </span>Telegram</span></span>
+              </button>
+            ) : (
+              <a href={`${basePath}#direction-drink`}>
+                <span className="footer-telegram"><TelegramIcon /><span className="footer-telegram-name">{t('siteContent.drink')}</span>{' '}<span className="footer-telegram-platform"><span className="footer-telegram-connector">{t('Footer.telegramConnector')} </span>Telegram</span></span>
+              </a>
+            )}
             <a href={localeHref(language, 'drink')}>{t('Footer.drinkTracker')}</a>
           </div>
           <div className="footer-link-group footer-link-group--services">
-            <a href={`${basePath}${WORKSPACE_HREF}`} onClick={() => metrica?.goal('start_on_site')}>{t('Footer.workspace')}</a>
+            <a
+              href={`${basePath}${WORKSPACE_HREF}`}
+              onClick={() => {
+                onOpenWorkspace?.();
+                metrica?.goal('start_on_site');
+              }}
+            >
+              {t('Footer.workspace')}
+            </a>
             <a href={localeHref(language, 'tyaga')}>{t('Footer.cravingHelp')}</a>
             <a href={localeHref(language, 'android')}>{t('Footer.android')}</a>
           </div>

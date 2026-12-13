@@ -61,16 +61,27 @@ const ANDROID_FAQ = [
 export function AndroidPage() {
   const language = getCurrentLanguage();
   const [track, setTrack] = useState<TrackId>('smoke');
+  const [explicitTrack, setExplicitTrack] = useState<TrackId | null>(null);
   const calc = useMemo(
     () => calculateDemoProgress(localizedDemoInput(track)),
     [track],
   );
 
+  const handleTrackChange = (next: TrackId) => {
+    setTrack(next);
+    setExplicitTrack(next);
+  };
+
   return (
-    <LandingLayout currentPage="android" breadcrumbTitle={t('Header.android')}>
-      {({ openSos }) => (
+    <LandingLayout
+      currentPage="android"
+      breadcrumbTitle={t('Header.android')}
+      sectionIds={['comparison', 'faq']}
+      explicitWorkspaceTrack={explicitTrack}
+    >
+      {({ openSos, onWorkspaceNavigate }) => (
         <>
-          <section className="hero landing-hero container">
+          <section className="hero landing-hero container" id="android">
             <div className="android">
               <div>
                 <div className="app-head">
@@ -102,7 +113,7 @@ export function AndroidPage() {
                 <div className="android-controls">
                   <TrackSwitch
                     track={track}
-                    onChange={setTrack}
+                    onChange={handleTrackChange}
                     ariaLabel={t('AndroidPage.demoTrack')}
                   />
                 </div>
@@ -113,7 +124,10 @@ export function AndroidPage() {
                   <a
                     className="btn btn-ink"
                     href={localeHref(language, 'home', '#workspace')}
-                    onClick={() => metrica?.goal('start_on_site')}
+                    onClick={() => {
+                      onWorkspaceNavigate();
+                      metrica?.goal('start_on_site');
+                    }}
                   >
                     {t('AndroidPage.websiteLink')}
                   </a>
@@ -124,7 +138,7 @@ export function AndroidPage() {
             </div>
           </section>
 
-          <section className="section">
+          <section className="section" id="comparison">
             <div className="container">
               <div className="section-head">
                 <h2>
@@ -137,22 +151,31 @@ export function AndroidPage() {
                 <p>{t('AndroidPage.comparisonIntro')}</p>
               </div>
               <div className="seo-table-wrap android-comparison">
-                <table className="seo-table">
-                  <thead>
-                    <tr>
-                      <th scope="col">{t('AndroidPage.feature')}</th>
-                      <th scope="col">{t('AndroidPage.androidPlatform')}</th>
-                      <th scope="col">{t('AndroidPage.website')}</th>
-                      <th scope="col">{t('AndroidPage.telegram')}</th>
+                <table className="seo-table" role="table">
+                  <thead role="rowgroup">
+                    <tr role="row">
+                      <th scope="col" role="columnheader">{t('AndroidPage.feature')}</th>
+                      <th scope="col" role="columnheader">{t('AndroidPage.androidPlatform')}</th>
+                      <th scope="col" role="columnheader">{t('AndroidPage.website')}</th>
+                      <th scope="col" role="columnheader">{t('AndroidPage.telegram')}</th>
                     </tr>
                   </thead>
-                  <tbody>
+                  <tbody role="rowgroup">
                     {ANDROID_COMPARISON.map((row) => (
-                      <tr key={row.feature}>
-                        <th scope="row">{row.feature}</th>
-                        <td data-label={t('AndroidPage.androidPlatform')}>{row.android}</td>
-                        <td data-label={t('AndroidPage.website')}>{row.web}</td>
-                        <td data-label={t('AndroidPage.telegram')}>{row.telegram}</td>
+                      <tr key={row.feature} role="row">
+                        <th scope="row" role="rowheader">{row.feature}</th>
+                        <td role="cell">
+                          <span className="table-cell-label" aria-hidden="true">{t('AndroidPage.androidPlatform')}</span>
+                          {row.android}
+                        </td>
+                        <td role="cell">
+                          <span className="table-cell-label" aria-hidden="true">{t('AndroidPage.website')}</span>
+                          {row.web}
+                        </td>
+                        <td role="cell">
+                          <span className="table-cell-label" aria-hidden="true">{t('AndroidPage.telegram')}</span>
+                          {row.telegram}
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -166,7 +189,7 @@ export function AndroidPage() {
             </div>
           </section>
 
-          <section className="section faq-section">
+          <section className="section faq-section" id="faq">
             <div className="container about">
               <div>
                 <h2>

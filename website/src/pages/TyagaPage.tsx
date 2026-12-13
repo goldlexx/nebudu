@@ -56,12 +56,16 @@ export function TyagaPage() {
   };
 
   return (
-    <LandingLayout currentPage="tyaga" breadcrumbTitle={t('LandingLayout.craving')}>
-      {({ personalReasons }) => (
+    <LandingLayout
+      currentPage="tyaga"
+      breadcrumbTitle={t('LandingLayout.craving')}
+      sectionIds={['steps', 'faq']}
+    >
+      {({ personalReasons, onWorkspaceNavigate }) => (
         <>
-          <section className="hero landing-hero container">
+          <section className="hero landing-hero container" id="support">
             <div className="inline-sos-grid">
-              <div className="hero-copy">
+              <div className="inline-sos-head">
                 <div className="hero-head">
                   <span className="badge">
                     <span className="stop sm" aria-hidden="true" />
@@ -75,48 +79,53 @@ export function TyagaPage() {
                     </span>
                   </h1>
                 </div>
-
-                <div className="hero-tail">
-                  <p className="lead">
-                    {t('TyagaPage.lead')}
-                  </p>
-                  <p className="note">{EMERGENCY_HELP}</p>
-                  <details className="tune">
-                    <summary>{t('TyagaPage.urgent')}</summary>
-                    <div className="tune-body">
-                      <AlcoholSafety />
-                      <p className="note">{EMERGENCY_DETAILS}</p>
-                    </div>
-                  </details>
-                  <div className="hero-ctas">
-                    <a
-                      className="btn btn-ink"
-                      href={localeHref(language, 'home', language === 'ru' ? '#workspace' : '#workspace/diary')}
-                      onClick={() => metrica?.goal('start_on_site')}
-                    >
-                      {t('TyagaPage.diary')}
-                    </a>
-                    <a className="btn" href={localeHref(language, 'smoke')}>
-                      {t('TyagaPage.smokeTracker')}
-                    </a>
-                  </div>
-                </div>
+                <p className="lead">
+                  {t('TyagaPage.lead')}
+                </p>
+                <p className="note inline-sos-emergency">{EMERGENCY_HELP}</p>
               </div>
 
-              <div className="stage inline-sos-card" aria-label={t('TyagaPage.interactive')}>
+              <section className="stage inline-sos-card" aria-labelledby="inline-sos-heading">
+                <h2 id="inline-sos-heading" className="sr-only">{t('TyagaPage.interactive')}</h2>
                 <SosExercise
                   idPrefix="page"
                   personalReasons={personalReasons}
                   workspaceBasePath={homeHref}
+                  onNavigateWorkspace={onWorkspaceNavigate}
                   onStartActivity={trackSosActivity}
                   showEmergencyDetails={false}
-                  reasonsHeadingTag="h2"
+                  reasonsHeadingTag="h3"
                 />
+              </section>
+
+              <div className="inline-sos-tail hero-tail">
+                <details className="tune">
+                  <summary>{t('TyagaPage.urgent')}</summary>
+                  <div className="tune-body">
+                    <AlcoholSafety />
+                    <p className="note">{EMERGENCY_DETAILS}</p>
+                  </div>
+                </details>
+                <div className="hero-ctas">
+                  <a
+                    className="btn btn-ink"
+                    href={localeHref(language, 'home', '#workspace/diary')}
+                    onClick={() => {
+                      onWorkspaceNavigate();
+                      metrica?.goal('start_on_site');
+                    }}
+                  >
+                    {t('TyagaPage.diary')}
+                  </a>
+                  <a className="btn" href={localeHref(language, 'smoke')}>
+                    {t('TyagaPage.smokeTracker')}
+                  </a>
+                </div>
               </div>
             </div>
           </section>
 
-          <section className="section">
+          <section className="section" id="steps">
             <div className="container">
               <div className="section-head">
                 <h2>
@@ -129,21 +138,21 @@ export function TyagaPage() {
                 <p>{t('TyagaPage.stepsIntro')}</p>
               </div>
               <div className="seo-table-wrap seo-table-wrap--cards seo-table-wrap--steps">
-                <table className="seo-table">
-                  <thead>
-                    <tr>
-                      <th scope="col">{t('TyagaPage.step')}</th>
-                      <th scope="col">{t('TyagaPage.action')}</th>
+                <table className="seo-table" role="table">
+                  <thead role="rowgroup">
+                    <tr role="row">
+                      <th scope="col" role="columnheader">{t('TyagaPage.step')}</th>
+                      <th scope="col" role="columnheader">{t('TyagaPage.action')}</th>
                     </tr>
                   </thead>
-                  <tbody>
+                  <tbody role="rowgroup">
                     {WAVE_STEPS.map((row) => (
-                      <tr key={row.number}>
-                        <th scope="row">
+                      <tr key={row.number} role="row">
+                        <th scope="row" role="rowheader">
                           <span className="step-num">{row.number}.</span>{' '}
                           <span className="step-title">{row.title}</span>
                         </th>
-                        <td>{row.detail}</td>
+                        <td role="cell">{row.detail}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -152,7 +161,7 @@ export function TyagaPage() {
             </div>
           </section>
 
-          <section className="section faq-section">
+          <section className="section faq-section" id="faq">
             <div className="container about">
               <div>
                 <h2>

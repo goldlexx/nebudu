@@ -3,7 +3,11 @@ import { ExternalLink } from '../components/ExternalLink';
 import { metrica } from '../metrica';
 import { FAQ_ITEMS, RUSTORE_APP_URL, TELEGRAM_SMOKE_BOT } from '../content/siteContent';
 
-export function FaqSection() {
+export function FaqSection({
+  onOpenDrinkTelegram,
+}: {
+  onOpenDrinkTelegram?: (trigger: HTMLButtonElement) => void;
+}) {
   return (
     <section className="section faq-section" id="faq">
       <div className="container about">
@@ -34,7 +38,19 @@ export function FaqSection() {
                         {t('FaqSection.smokeTelegram')}
                       </ExternalLink>
                     ),
-                    drink: <a key="drink" href="#direction-drink">{t('FaqSection.drinkTelegram')}</a>,
+                    drink: onOpenDrinkTelegram ? (
+                      <button
+                        key="drink"
+                        type="button"
+                        className="inline-link-btn"
+                        aria-haspopup="dialog"
+                        onClick={(event) => onOpenDrinkTelegram(event.currentTarget)}
+                      >
+                        {t('FaqSection.drinkTelegram')}
+                      </button>
+                    ) : (
+                      <a key="drink" href="#direction-drink">{t('FaqSection.drinkTelegram')}</a>
+                    ),
                   })}
                 </p>
               ) : (

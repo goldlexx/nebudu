@@ -1,7 +1,7 @@
 import { format } from '../i18n/format';
 import { getCurrentLanguage, messageParts, t } from '../i18n/locale.ts';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type Dispatch, type KeyboardEvent, type SetStateAction } from 'react';
-import { HOME_HREF, WORKSPACE_TABS, workspaceTabHref, type WorkspaceTab } from '../navigation';
+import { HOME_HREF, WORKSPACE_TABS, navigateToHash, workspaceTabHref, type WorkspaceTab } from '../navigation';
 import { PersonalReasons, type PersonalReasonActions } from './PersonalReasons';
 import type { StorageMeta } from '../storage/personalDb';
 import { CurrencyField } from '../components/CurrencyField';
@@ -433,7 +433,7 @@ export default function WorkspaceSection({
 
     event.preventDefault();
     const next = WORKSPACE_TABS[nextIndex].id;
-    window.location.hash = workspaceTabHref(next);
+    navigateToHash(workspaceTabHref(next));
     tabsRef.current?.querySelector<HTMLButtonElement>(`#tab-${next}`)?.focus();
   };
 
@@ -809,7 +809,7 @@ export default function WorkspaceSection({
                 aria-selected={activeTab === id}
                 aria-controls={`panel-${id}`}
                 tabIndex={activeTab === id ? 0 : -1}
-                onClick={() => { window.location.hash = workspaceTabHref(id); }}
+                onClick={() => { navigateToHash(workspaceTabHref(id)); }}
                 onKeyDown={(event) => handleTabKeyDown(event, index)}
               >
                 {label}

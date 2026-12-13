@@ -2,9 +2,14 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { EMERGENCY_DETAILS } from '../content/siteContent';
 import { format } from '../i18n/format';
 import { t } from '../i18n/locale.ts';
+import {
+  INITIAL_SOS_TIMER_SECONDS,
+  hydrateSosTimer,
+  useSharedSosTimer,
+} from '../model/sosTimer';
 import { workspaceTabHref } from '../navigation';
 
-export const INITIAL_SOS_TIMER_SECONDS = 300;
+export { INITIAL_SOS_TIMER_SECONDS };
 const INHALE_MS = 4000;
 const EXHALE_MS = 6000;
 
@@ -37,10 +42,7 @@ export function SosExercise({
   const breathTimerRef = useRef<number | null>(null);
   const [reduceMotion, setReduceMotion] = useState(false);
 
-  const [remainingSec, setRemainingSec] = useState(INITIAL_SOS_TIMER_SECONDS);
-  const [timerRunning, setTimerRunning] = useState(false);
-  const [timerNote, setTimerNote] = useState('');
-  const timerEndMsRef = useRef<number | null>(null);
+  const timer = useSharedSosTimer();
 
   const stopBreath = useCallback((phase: 'idle' | 'paused' = 'idle') => {
     if (breathTimerRef.current !== null) {
@@ -62,20 +64,8 @@ export function SosExercise({
     }, delay);
   }, []);
 
-  const stopTimer = useCallback(() => {
-    timerEndMsRef.current = null;
-    setTimerRunning(false);
-  }, []);
-
-  const syncTimerFromEnd = useCallback(() => {
-    if (timerEndMsRef.current === null) return;
-    const nextRemaining = Math.max(0, Math.ceil((timerEndMsRef.current - Date.now()) / 1000));
-    setRemainingSec(nextRemaining);
-    if (nextRemaining === 0) {
-      timerEndMsRef.current = null;
-      setTimerRunning(false);
-      setTimerNote(t('SosDialog.timerDone'));
-    }
+  useEffect(() => {
+    hydrateSosTimer();
   }, []);
 
   useEffect(() => {
@@ -89,28 +79,8 @@ export function SosExercise({
   useEffect(() => {
     if (!active) {
       stopBreath();
-      syncTimerFromEnd();
-      stopTimer();
     }
-  }, [active, stopBreath, stopTimer, syncTimerFromEnd]);
-
-  useEffect(() => {
-    if (!timerRunning) return;
-
-    syncTimerFromEnd();
-    const interval = window.setInterval(syncTimerFromEnd, 250);
-    const onVisibility = () => {
-      if (document.visibilityState === 'visible') syncTimerFromEnd();
-    };
-    document.addEventListener('visibilitychange', onVisibility);
-    window.addEventListener('focus', syncTimerFromEnd);
-
-    return () => {
-      window.clearInterval(interval);
-      document.removeEventListener('visibilitychange', onVisibility);
-      window.removeEventListener('focus', syncTimerFromEnd);
-    };
-  }, [timerRunning, syncTimerFromEnd]);
+  }, [active, stopBreath]);
 
   useEffect(() => () => stopBreath(), [stopBreath]);
 
@@ -121,22 +91,15 @@ export function SosExercise({
 
   const handleStartTimer = () => {
     onStartActivity?.();
-    setTimerNote('');
-    const baseSec = remainingSec <= 0 ? INITIAL_SOS_TIMER_SECONDS : remainingSec;
-    setRemainingSec(baseSec);
-    timerEndMsRef.current = Date.now() + baseSec * 1000;
-    setTimerRunning(true);
+    timer.start();
   };
 
   const handlePauseTimer = () => {
-    syncTimerFromEnd();
-    stopTimer();
+    timer.pause();
   };
 
   const handleResetTimer = () => {
-    stopTimer();
-    setRemainingSec(INITIAL_SOS_TIMER_SECONDS);
-    setTimerNote('');
+    timer.reset();
   };
 
   const isBreathing = breathPhase === 'inhale' || breathPhase === 'exhale';
@@ -155,6 +118,7 @@ export function SosExercise({
         : '4s';
 
   const makeId = (base: string) => (idPrefix ? `${idPrefix}-${base}` : base);
+  const timerNoteText = timer.isDone ? t('SosDialog.timerDone') : '';
 
   return (
     <>
@@ -187,21 +151,21 @@ export function SosExercise({
       <div className="d-sec">
         <div className="note">{t('SosDialog.timer')}</div>
         <div className="timer tabular" role="timer" aria-label={t('SosDialog.timeLeft')} id={makeId('sosTimer')}>
-          {format.timer(remainingSec)}
+          {format.timer(timer.remainingSec)}
         </div>
-        <p className={timerNote ? 'status-ok' : 'sr-only'} id={makeId('timerNote')} role="status">
-          {timerNote}
+        <p className={timerNoteText ? 'status-ok' : 'sr-only'} id={makeId('timerNote')} role="status">
+          {active ? timerNoteText : ''}
         </p>
         <div className="btns">
           <button
             type="button"
             className="btn btn-ink"
-            id={timerRunning ? makeId('pauseTimerBtn') : makeId('startTimerBtn')}
-            onClick={timerRunning ? handlePauseTimer : handleStartTimer}
+            id={timer.isRunning ? makeId('pauseTimerBtn') : makeId('startTimerBtn')}
+            onClick={timer.isRunning ? handlePauseTimer : handleStartTimer}
           >
-            {timerRunning
+            {timer.isRunning
               ? t('SosDialog.pauseTimer')
-              : remainingSec > 0 && remainingSec < INITIAL_SOS_TIMER_SECONDS
+              : timer.isPaused
                 ? t('SosDialog.resume')
                 : t('SosDialog.startTimer')}
           </button>
@@ -210,7 +174,7 @@ export function SosExercise({
             className="btn"
             id={makeId('resetTimerBtn')}
             onClick={handleResetTimer}
-            disabled={!timerRunning && remainingSec === INITIAL_SOS_TIMER_SECONDS}
+            disabled={timer.status === 'idle'}
           >
             {t('SosDialog.reset')}
           </button>

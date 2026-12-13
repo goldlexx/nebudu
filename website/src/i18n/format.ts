@@ -39,7 +39,8 @@ export function createFormatters(locale: string, dictionary: Dictionary) {
     },
     pieces(count: number) {
       const safe = Number.isFinite(count) ? Math.max(0, Math.round(count)) : 0;
-      return translate('format.pieces', { value: number.format(safe) });
+      const key = plurals.select(safe) === 'one' ? 'format.piecesOne' : 'format.pieces';
+      return translate(key, { value: number.format(safe) });
     },
     daysWord(days: number) {
       const value = Number.isFinite(days) ? Math.floor(Math.abs(days)) : 0;

@@ -10,7 +10,7 @@ export const privacyRu = `<p class="badge">
   «Не буду.» (<code>ru.nebudu.app</code>) и на сайте проекта <code>небуду.рф</code>.
 </p>
 
-<section class="privacy-section">
+<section class="privacy-section" id="general">
   <h2>1. Общие положения</h2>
   <p>
     «Не буду.» — бесплатный социальный проект помощи в преодолении никотиновой и
@@ -30,7 +30,7 @@ export const privacyRu = `<p class="badge">
   </p>
 </section>
 
-<section class="privacy-section">
+<section class="privacy-section" id="local-data">
   <h2>2. Какие данные сохраняются локально</h2>
   <p>Все сведения, которые вы вводите, остаются исключительно на вашем устройстве:</p>
   <ul class="privacy-list">
@@ -46,12 +46,12 @@ export const privacyRu = `<p class="badge">
       <strong>Сайт (небуду.рф):</strong> демонстрационный счётчик работает только в
       оперативной памяти до перезагрузки страницы; дневник, заметки, причины, даты и
       прогресс личного пространства сохраняются локально в <code>IndexedDB</code> вашего
-      браузера. Выбор настроек аналитики сохраняется отдельно в <code>localStorage</code>.
+      браузера. Их могут увидеть другие люди, использующие тот же профиль браузера. Выбор настроек аналитики сохраняется отдельно в <code>localStorage</code>.
     </li>
   </ul>
 </section>
 
-<section class="privacy-section">
+<section class="privacy-section" id="network">
   <h2>3. Подключение к сети и необязательная аналитика</h2>
   <ul class="privacy-list">
     <li>
@@ -77,7 +77,7 @@ export const privacyRu = `<p class="badge">
   </p>
   <p>
     Личные записи из личного пространства в Метрику не передаются: дневник, заметки,
-    причины, выбранное направление, даты и прогресс остаются только у вас в браузере, а
+    причины, выбранное направление, даты и прогресс остаются в этом браузере, а
     счётчик не работает в личном пространстве. Вебвизор, карта скроллинга, карты кликов и
     аналитика форм отключены.
   </p>
@@ -97,7 +97,7 @@ export const privacyRu = `<p class="badge">
   </p>
 </section>
 
-<section class="privacy-section">
+<section class="privacy-section" id="permissions">
   <h2>4. Разрешения Android-приложения</h2>
   <ul class="privacy-list">
     <li>
@@ -124,7 +124,7 @@ export const privacyRu = `<p class="badge">
   </ul>
 </section>
 
-<section class="privacy-section">
+<section class="privacy-section" id="backups">
   <h2>5. Резервные копии и удаление данных</h2>
   <p>
     На сайте вы можете вручную экспортировать сохранённые данные. JSON-файл содержит личные данные и автоматически не шифруется. Загрузить его обратно на сайт пока нельзя.
@@ -138,7 +138,7 @@ export const privacyRu = `<p class="badge">
   </p>
 </section>
 
-<section class="privacy-section">
+<section class="privacy-section" id="medical">
   <h2>6. Медицинская оговорка</h2>
   <p>
     Проект «Не буду.» носит информационный и поддерживающий характер, не является
@@ -148,7 +148,7 @@ export const privacyRu = `<p class="badge">
   </p>
 </section>
 
-<section class="privacy-section">
+<section class="privacy-section" id="resources">
   <h2>7. Ресурсы проекта</h2>
   <p>
     Официальный сайт: <a href="/">небуду.рф</a>. Переходы в Telegram-боты проекта

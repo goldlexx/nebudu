@@ -23,9 +23,15 @@ export const landingPages = {
   },
 } as const satisfies Record<Language, Record<LandingPageKey, string>>;
 
+export function normalizeRoutePath(path: string): string {
+  const clean = path.split(/[?#]/)[0] || '/';
+  const withoutIndex = clean.replace(/(?:^|\/)index\.html$/i, '/');
+  return withoutIndex.endsWith('/') ? withoutIndex : withoutIndex + '/';
+}
+
 export function landingPageForPath(path: string) {
-  const normalizedPath = path.endsWith('/') ? path : path + '/';
-  const routes = landingPages[languageForPath(path)];
+  const normalizedPath = normalizeRoutePath(path);
+  const routes = landingPages[languageForPath(normalizedPath)];
   return (Object.keys(routes) as LandingPageKey[]).find((page) => routes[page] === normalizedPath);
 }
 
@@ -35,9 +41,10 @@ export const publicAnalyticsPaths = [
 ] as const;
 
 export function languageForPath(path: string): Language {
+  const normalizedPath = normalizeRoutePath(path);
   const match = Object.keys(languageRoots).find((key) => {
     const root = languageRoots[key as Language];
-    return key !== defaultLanguage && (path === root.slice(0, -1) || path.startsWith(root));
+    return key !== defaultLanguage && (normalizedPath === root.slice(0, -1) || normalizedPath.startsWith(root));
   });
   return (match as Language | undefined) ?? defaultLanguage;
 }

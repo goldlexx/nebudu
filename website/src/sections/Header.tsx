@@ -13,9 +13,20 @@ interface HeaderProps {
   hasDiaryDraft: boolean;
   onToggleTheme: () => void;
   onOpenSos: (trigger: HTMLElement) => void;
+  onOpenWorkspace?: () => void;
+  onLanguageSwitch?: () => void;
 }
 
-export function Header({ theme, isWorkspace, hash, hasDiaryDraft, onToggleTheme, onOpenSos }: HeaderProps) {
+export function Header({
+  theme,
+  isWorkspace,
+  hash,
+  hasDiaryDraft,
+  onToggleTheme,
+  onOpenSos,
+  onOpenWorkspace,
+  onLanguageSwitch,
+}: HeaderProps) {
   const language = alternateLanguage(getCurrentLanguage());
   const languageName = t(`LanguageSwitch.${language}`);
   return (
@@ -30,7 +41,15 @@ export function Header({ theme, isWorkspace, hash, hasDiaryDraft, onToggleTheme,
             <a href="#recovery">{t('Header.recovery')}</a>
             <a href="#android">{t('Header.android')}</a>
             <a href="#faq">{t('Header.faq')}</a>
-            <a href={WORKSPACE_HREF} onClick={() => metrica?.goal('start_on_site')}>{t('Header.workspace')}</a>
+            <a
+              href={WORKSPACE_HREF}
+              onClick={() => {
+                onOpenWorkspace?.();
+                metrica?.goal('start_on_site');
+              }}
+            >
+              {t('Header.workspace')}
+            </a>
           </nav>
         )}
         <div className="header-actions">
@@ -41,7 +60,11 @@ export function Header({ theme, isWorkspace, hash, hasDiaryDraft, onToggleTheme,
             aria-label={`${language.toUpperCase()} — ${t('LanguageSwitch.label')}: ${languageName}`}
             onClick={(event) => {
               if (hasDiaryDraft && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey
-                && !window.confirm(t('LanguageSwitch.confirm'))) event.preventDefault();
+                && !window.confirm(t('LanguageSwitch.confirm'))) {
+                event.preventDefault();
+                return;
+              }
+              onLanguageSwitch?.();
             }}
           >
             {language.toUpperCase()}

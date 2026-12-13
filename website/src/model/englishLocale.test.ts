@@ -41,3 +41,37 @@ test('language follows the directory and switching preserves home and policy anc
   }
   assert.equal(localeHref('en', 'privacy', '#analytics'), '/en/privacy/#analytics');
 });
+
+test('English pieces pluralize cigarettes and emergency copy includes regional numbers', () => {
+  const enFmt = createFormatters('en-GB', en);
+  assert.equal(enFmt.pieces(0), '0 cigarettes');
+  assert.equal(enFmt.pieces(1), '1 cigarette');
+  assert.equal(enFmt.pieces(2), '2 cigarettes');
+  assert.equal(enFmt.pieces(280), '280 cigarettes');
+
+  const ruFmt = createFormatters('ru-RU', ru);
+  assert.equal(ruFmt.pieces(1), '1 шт.');
+  assert.equal(ruFmt.pieces(280), '280 шт.');
+
+  for (const [key, value] of Object.entries(en)) {
+    if (value.includes('112')) {
+      assert.match(value, /EU — 112/, `Bare 112 without EU region in ${key}`);
+      assert.match(value, /US — 911/, `Missing US — 911 alongside 112 in ${key}`);
+    }
+  }
+});
+
+test('English terminology glossary is consistent across UI keys', () => {
+  assert.equal(en['HeroSection.start'], 'Start tracking');
+  assert.equal(en['FaqSection.title'] + en['FaqSection.questions'], 'Frequently asked questions');
+  assert.equal(en['SosDialog.startTimer'], 'Start 5-minute timer');
+  assert.equal(en['AndroidSection.savings'], 'Estimated savings');
+  assert.equal(en['AndroidPage.androidInternet'], 'Works offline');
+  assert.equal(en['Footer.smokeTracker'], 'Smoke-free tracker');
+  assert.equal(en['Footer.drinkTracker'], 'Alcohol-free tracker');
+  assert.equal(en['Footer.cravingHelp'], 'Craving support');
+  assert.equal(en['Header.android'], 'Android app');
+  assert.equal(en['MobileDock.progress'], 'My progress');
+  assert.equal(en['Header.workspace'], 'Personal space');
+  assert.equal(en['Header.sos'], 'Craving now');
+});

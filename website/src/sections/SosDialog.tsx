@@ -8,6 +8,7 @@ interface SosDialogProps {
   onClose: () => void;
   personalReasons?: readonly string[];
   workspaceBasePath?: string;
+  onNavigateWorkspace?: () => void;
 }
 
 export function SosDialog({
@@ -15,6 +16,7 @@ export function SosDialog({
   onClose,
   personalReasons,
   workspaceBasePath = '',
+  onNavigateWorkspace,
 }: SosDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
@@ -71,7 +73,10 @@ export function SosDialog({
           active={open}
           personalReasons={personalReasons}
           workspaceBasePath={workspaceBasePath}
-          onNavigateWorkspace={onClose}
+          onNavigateWorkspace={() => {
+            onNavigateWorkspace?.();
+            onClose();
+          }}
         />
       </div>
       <p className="note d-emergency">{EMERGENCY_HELP}</p>
