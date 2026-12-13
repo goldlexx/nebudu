@@ -106,6 +106,28 @@ async function checkManifest(page, width) {
   assert.equal(rows.reduce((total, row) => total + row, 0), 5);
 }
 
+async function checkFooterAlignment(page, width) {
+  if (width > 920) return;
+  const groups = await page.locator('.footer-link-group').filter({ has: page.locator('.footer-telegram') }).evaluateAll(items => items.map(group => {
+    const center = el => { const r = el.getBoundingClientRect(); return r.left + r.width / 2; };
+    const icon = group.querySelector('.telegram-icon').getBoundingClientRect();
+    const name = group.querySelector('.footer-telegram-name');
+    const platform = group.querySelector('.footer-telegram-platform');
+    const top = name.getBoundingClientRect().top;
+    const bottom = platform.getBoundingClientRect().bottom;
+    return {
+      name: center(name) - center(group),
+      platform: center(platform) - center(group),
+      tracker: center(group.lastElementChild) - center(group),
+      icon: icon.top + icon.height / 2 - (top + bottom) / 2,
+    };
+  }));
+  assert.equal(groups.length, 2);
+  for (const group of groups) for (const [part, offset] of Object.entries(group)) {
+    assert(Math.abs(offset) <= 1, `Footer ${part} off-center at ${width}px: ${offset}`);
+  }
+}
+
 async function checkDirections(page) {
   const stage = page.locator('#tracker .stage');
   const smoke = stage.getByRole('button', { name: 'НЕ КУРЮ', exact: true });
@@ -358,6 +380,7 @@ try {
         await checkDemoAndDock(page, width);
         await checkHelp(page, width);
         await checkManifest(page, width);
+        await checkFooterAlignment(page, width);
         await checkDirections(page);
         if ([320, 390, 768, 1440].includes(width)) {
           for (const route of Object.keys(landingPages.en)) {

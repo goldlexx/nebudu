@@ -514,7 +514,9 @@ dialog::backdrop { background: rgba(25, 25, 25, .74); }
   .footer-support { flex-direction: column; justify-content: center; gap: 14px; }
   .footer-support-copy { justify-items: center; }
   .footer-support p { margin-inline: auto; }
-  .footer-telegram { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 4px; row-gap: 2px; align-items: start; }
+  .footer-telegram { display: grid; grid-template-columns: 16px minmax(0, 1fr) 16px; column-gap: 4px; row-gap: 2px; align-items: start; max-width: 100%; }
+  .footer-link-group:has(> :first-child .footer-telegram) { align-self: start; }
+  .footer-link-group:has(> :first-child .footer-telegram) > * { width: 100%; justify-content: center; }
   .footer-telegram .telegram-icon { grid-column: 1; grid-row: 1 / span 2; align-self: center; }
   .footer-telegram-name { grid-column: 2; grid-row: 1; }
   .footer-telegram-platform { grid-column: 2; grid-row: 2; }
