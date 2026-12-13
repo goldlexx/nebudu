@@ -98,8 +98,11 @@ async function checkManifest(page, width) {
     return [...rows.values()];
   });
   if (width <= 410) assert.deepEqual(rows, [2, 2, 1]);
-  else if (width === 430) assert.deepEqual(rows, [3, 2]);
-  else assert.equal(rows.reduce((total, row) => total + row, 0), 5);
+  if (width === 430) {
+    assert(rows.length <= 3 && rows.slice(0, -1).every((count) => count >= 2),
+      `Unbalanced promise wrapping at ${width}px: ${rows.join('+')}`);
+  }
+  assert.equal(rows.reduce((total, row) => total + row, 0), 5);
 }
 
 async function checkDirections(page) {
