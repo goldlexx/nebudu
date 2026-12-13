@@ -102,7 +102,7 @@ h3 { font-size: 1.15rem; font-weight: 700; line-height: 1.25; letter-spacing: -.
 .locale-switch { font-size: .75rem; text-decoration: none; flex: none; }
 
 .section-strip { display: none; border-bottom: 1px solid var(--outline); background: var(--background); }
-.section-strip-inner { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding-block: 6px; }
+.section-strip-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; padding-block: 6px; }
 .section-strip-link { display: inline-flex; align-items: center; min-height: 32px; padding: 4px 11px; border-radius: var(--r-pill); border: 1px solid var(--outline); background: var(--surface); font-size: 12.5px; font-weight: 600; color: var(--on-surface-variant); text-decoration: none; line-height: 1.2; }
 .section-strip-link:hover { background: var(--surface-sunken); color: var(--on-surface); }
 .section-strip-link[aria-current="page"] { border-color: var(--green); background: var(--primary-soft); color: var(--on-surface); font-weight: 700; }
