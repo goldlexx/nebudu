@@ -860,7 +860,7 @@ export function App() {
         </main>
         <Footer theme={effectiveTheme} isWorkspace={isWorkspace} />
       </div>
-      {!isWorkspace && <MobileDock onOpenSos={handleOpenSos} />}
+      {!isWorkspace && <MobileDock onOpenSos={handleOpenSos} hideDuringDemo />}
       {!isWorkspace && <DrinkTelegramDialog dialogRef={drinkTelegramRef} />}
       <SosDialog
         open={sosOpen}

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { t } from '../i18n/locale.ts';
 import { metrica } from '../metrica';
 import { HOME_HREF, WORKSPACE_HREF } from '../navigation';
@@ -8,6 +8,7 @@ interface MobileDockProps {
   homeHref?: string;
   workspaceHref?: string;
   homeActive?: boolean;
+  hideDuringDemo?: boolean;
 }
 
 export function MobileDock({
@@ -15,8 +16,36 @@ export function MobileDock({
   homeHref = HOME_HREF,
   workspaceHref = WORKSPACE_HREF,
   homeActive = true,
+  hideDuringDemo = false,
 }: MobileDockProps) {
   const [keyboardOpen, setKeyboardOpen] = useState(false);
+  const [demoVisible, setDemoVisible] = useState(hideDuringDemo);
+  const dockRef = useRef<HTMLElement>(null);
+  const focusAfterHide = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (!hideDuringDemo) return;
+    const demo = document.getElementById('tracker');
+    if (!demo) return;
+
+    const observer = new IntersectionObserver(([entry]) => {
+      const visible = entry.isIntersecting;
+      const active = document.activeElement;
+      if (visible && active && dockRef.current?.contains(active)) {
+        const target = active.matches('.go') ? '.btn-sos' : '.logo-link';
+        focusAfterHide.current = document.querySelector<HTMLElement>(`.site-header ${target}`);
+      }
+      setDemoVisible(visible);
+    });
+    observer.observe(demo);
+    return () => observer.disconnect();
+  }, [hideDuringDemo]);
+
+  useLayoutEffect(() => {
+    if (!demoVisible) return;
+    focusAfterHide.current?.focus({ preventScroll: true });
+    focusAfterHide.current = null;
+  }, [demoVisible]);
 
   useEffect(() => {
     const viewport = window.visualViewport;
@@ -55,7 +84,7 @@ export function MobileDock({
   }, []);
 
   return (
-    <nav className="dock" hidden={keyboardOpen} aria-label={t('MobileDock.label')}>
+    <nav ref={dockRef} className="dock" hidden={keyboardOpen} data-demo-visible={demoVisible} aria-label={t('MobileDock.label')}>
       <a
         className="item"
         href={homeHref}

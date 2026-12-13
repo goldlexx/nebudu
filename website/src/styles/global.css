@@ -368,6 +368,13 @@ input[type=range] { width: 100%; accent-color: var(--green); height: 28px; margi
 /* ---------- Окно помощи ---------- */
 dialog { --dialog-pad: clamp(14px, 4vw, 22px); border: 1px solid var(--outline-strong); border-radius: var(--r-card); background: var(--surface); color: var(--on-surface); padding: 0; width: min(480px, calc(100% - 24px)); max-height: 92dvh; overflow: clip; text-align: start; }
 dialog[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+#sosDialog {
+  max-block-size: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 24px);
+  inset-block: env(safe-area-inset-top) env(safe-area-inset-bottom);
+}
+#sosDialog[open] { display: flex; flex-direction: column; }
+#sosDialog > :is(.d-head, .d-emergency) { flex: none; }
+#sosDialog > .d-body { flex: 1 1 auto; min-block-size: 0; padding-bottom: 12px; }
 dialog::backdrop { background: rgba(25, 25, 25, .74); }
 .d-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px var(--dialog-pad) 4px; }
 .d-head :is(h2, h3) { font-size: 1.5rem; font-weight: 800; letter-spacing: -.04em; }
@@ -427,14 +434,16 @@ dialog::backdrop { background: rgba(25, 25, 25, .74); }
   #root:has(> .workspace-scroll) { height: 100vh; height: 100dvh; display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); overflow: clip; }
   .workspace-scroll { overflow-y: auto; overscroll-behavior-y: contain; scroll-padding-block: 76px 16px; }
   .workspace-header { position: relative; }
-  html:has(.dock:not([hidden])) {
+  html:has(.dock:not([hidden], [data-demo-visible="true"])) {
     --dock-h: calc(59px + max(10px, env(safe-area-inset-bottom, 0px)));
     scroll-padding-block: calc(var(--header-h) + 16px) calc(var(--dock-h) + 16px);
   }
-  html:has(.dock:not([hidden])) :where(a, button, summary, input, textarea, select, details, .recovery-toggle, main section[id]) { scroll-margin-bottom: 8px; }
+  html:has(.dock:not([hidden], [data-demo-visible="true"])) :where(a, button, summary, input, textarea, select, details, .recovery-toggle, main section[id]) { scroll-margin-bottom: 8px; }
   .manifest ul { justify-content: center; text-align: center; column-gap: 18px; }
   .manifest li { white-space: nowrap; }
   .main-nav, .site-header:not(.workspace-header) .btn-sos { display: none; }
+  #root:has(> .dock[data-demo-visible="true"]) > .site-header .btn-sos,
+  .site-header:not(.workspace-header) .btn-sos:focus { display: inline-flex; }
   .workspace-tabs-bar { top: 0; }
   #workspace :is([role="tabpanel"], [role="tabpanel"] :focus) { scroll-margin-block-start: 72px; }
   /* На мобильном сохраняем естественный порядок чтения и фокуса:
@@ -488,6 +497,7 @@ dialog::backdrop { background: rgba(25, 25, 25, .74); }
     border-top: 1px solid var(--outline);
   }
   .dock[hidden] { display: none; }
+  .dock[data-demo-visible="true"] { visibility: hidden; }
   .dock a.item { display: grid; justify-items: center; gap: 3px; min-height: 48px; align-content: center; text-align: center; overflow-wrap: anywhere; font-size: 12px; font-weight: 700; text-decoration: none; color: var(--on-surface-variant); }
   .dock a.item .sd { width: 9px; height: 9px; border-width: 1.5px; transition: background-color .2s, border-color .2s; }
   .dock a.item[aria-current="page"] { color: var(--on-surface); }
@@ -536,11 +546,12 @@ html:has(.workspace-short) { scroll-padding-block: 0; scroll-behavior: auto; }
   .personal-dot-num { font-size: 1.8rem; }
   .personal-dot-word { font-size: 11px; }
   .workspace-header .header-inner { gap: 10px; }
-  .workspace-header .btn-sos { font-size: 13px; padding: 6px 12px; white-space: nowrap; }
+  .site-header .btn-sos { font-size: 13px; padding: 6px 12px; white-space: nowrap; }
   .workspace-tabs-bar { margin-bottom: 8px; }
   .tabs { grid-template-columns: repeat(4, auto); justify-content: space-between; gap: 2px; }
   .tabs button { padding-inline: 10px; font-size: 12px; }
-  .manifest ul { padding-block: 18px; }
+  .manifest ul { display: block; padding-block: 18px; line-height: 1.9; text-wrap: balance; }
+  .manifest li { margin-inline: 5px; }
 }
 
 @media (max-width: 430px) {
@@ -558,15 +569,28 @@ html:has(.workspace-short) { scroll-padding-block: 0; scroll-behavior: auto; }
   .dock { padding-inline: max(8px, env(safe-area-inset-left), env(safe-area-inset-right)); }
   .dock .go { font-size: 13px; }
   .workspace-header .btn-sos { font-size: 13px; padding-inline: 10px; white-space: nowrap; }
+  .site-header:not(.workspace-header) .btn-sos { max-inline-size: 78px; padding-inline: 8px; gap: 4px; white-space: normal; text-align: center; }
   :is(.dot-stats, .personal-stats):has(.money-value[data-long="true"]) { grid-template-columns: minmax(0, 1fr); }
-  :is(.workspace-header, .privacy-header) .header-inner { gap: 8px; }
-  :is(.workspace-header, .privacy-header) .header-actions { gap: 6px; }
+  :is(.site-header, .privacy-header) .header-inner { gap: 8px; }
+  :is(.site-header, .privacy-header) .header-actions { gap: 6px; }
   .privacy-header .btn-compact { padding-inline: 10px; white-space: nowrap; }
   .footer-links { gap: 10px 8px; font-size: 13px; }
 }
 
+@media (max-width: 410px) {
+  .manifest ul {
+    display: grid;
+    grid-template-columns: repeat(2, max-content);
+    gap: 0 10px;
+  }
+  .manifest li { margin-inline: 0; font-size: clamp(.9rem, 4.5vw, 1.05rem); }
+  .manifest li:nth-child(odd) { justify-self: end; }
+  .manifest li:nth-child(even) { justify-self: start; }
+  .manifest li:last-child { grid-column: 1 / -1; justify-self: center; }
+}
+
 @media (max-width: 340px) {
-  html:lang(en) .workspace-header .btn-sos { white-space: normal; line-height: 1.15; }
+  html:lang(en) .site-header .btn-sos { white-space: normal; line-height: 1.15; }
 }
 
 :is(.dot-stats, .personal-stats) > div, .w { container-type: inline-size; }
