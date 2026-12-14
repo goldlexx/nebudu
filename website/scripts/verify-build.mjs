@@ -42,14 +42,16 @@ export async function verifyBuild() {
       const title = getMessage(page === 'home' ? 'App.homeTitle' : 'static.privacyTitle', language);
       const escapedTitle = escapeHtml(title);
       const description = getMessage(page === 'home' ? 'static.homeDescription' : 'static.privacyDescription', language);
+      const escapedDescription = escapeHtml(description);
       assert.ok(html.includes(`<html lang="${language}" translate="no"`), path);
       if (page === 'privacy') assert.ok(html.includes('id="telegram-bots"'), `Missing Telegram privacy section on ${path}`);
       if (page === 'home') assert.doesNotMatch(html, /id="telegram-bots"/, `Telegram privacy section must stay off the homepage: ${path}`);
       assert.ok(html.includes(`<title>${escapedTitle}</title>`), path);
-      assert.ok(html.includes(`name="description" content="${description}"`), path);
+      assert.ok(html.includes(`name="description" content="${escapedDescription}"`), path);
       assert.ok(html.includes(`rel="canonical" href="${canonical}"`), path);
       assert.ok(html.includes(`property="og:url" content="${canonical}"`), path);
       assert.ok(html.includes(`name="twitter:title" content="${escapedTitle}"`), path);
+      assert.ok(html.includes(`name="twitter:description" content="${escapedDescription}"`), path);
       assert.ok(sitemap.includes(`<loc>${canonical}</loc>`), path);
       seenTitles.add(title);
       for (const tag of [...keys, 'x-default']) {
