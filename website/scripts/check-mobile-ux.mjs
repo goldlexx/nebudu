@@ -158,7 +158,7 @@ const landingTitles = {
   smoke: 'Track your days without cigarettes',
   drink: 'Track your days without alcohol',
   tyaga: 'Craving support',
-  android: 'Track smoke-free and alcohol-free days',
+  android: 'Android app and widgets',
 };
 
 async function checkEnglishLanding(page, route, width, colorScheme) {
