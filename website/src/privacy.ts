@@ -4,7 +4,7 @@ import { loadPersonalSnapshot, mutatePersonalSnapshot } from './storage/personal
 import { createSenderId, subscribeTabSync } from './storage/tabSync';
 import { applyTheme, getSystemTheme } from './theme';
 
-const PRIVACY_SECTIONS = ['general', 'local-data', 'network', 'analytics', 'permissions', 'backups', 'medical', 'resources'] as const;
+const PRIVACY_SECTIONS = ['general', 'telegram-bots', 'local-data', 'network', 'analytics', 'permissions', 'backups', 'medical', 'resources'] as const;
 const languageLink = document.querySelector<HTMLAnchorElement>('#privacyLanguage')!;
 const alternatePath = languageLink.pathname;
 function updateLanguageLink(useScroll = false) {
