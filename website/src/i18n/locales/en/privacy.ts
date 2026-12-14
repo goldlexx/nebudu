@@ -74,7 +74,7 @@ export const privacyEn = `<p class="badge">
 
 <section class="privacy-section" id="local-data">
   <h2>3. What data is stored locally</h2>
-  <p>All information you enter stays on your device:</p>
+  <p>Information you enter in the website and Android app stays on your device:</p>
   <ul class="privacy-list">
     <li>
       <strong>Android app (I Won't.):</strong> the local SQLite database (Room) and the local settings
