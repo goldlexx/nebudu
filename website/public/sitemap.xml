@@ -1,35 +1,88 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
     <loc>https://xn--90agb5a6ab.xn--p1ai/</loc>
     <lastmod>2026-12-12</lastmod>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://xn--90agb5a6ab.xn--p1ai/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://xn--90agb5a6ab.xn--p1ai/en/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://xn--90agb5a6ab.xn--p1ai/" />
   </url>
   <url>
     <loc>https://xn--90agb5a6ab.xn--p1ai/ne-kuryu/</loc>
-    <lastmod>2026-12-12</lastmod>
+    <lastmod>2026-12-14</lastmod>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://xn--90agb5a6ab.xn--p1ai/ne-kuryu/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://xn--90agb5a6ab.xn--p1ai/en/quit-smoking/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://xn--90agb5a6ab.xn--p1ai/ne-kuryu/" />
   </url>
   <url>
     <loc>https://xn--90agb5a6ab.xn--p1ai/ne-pyu/</loc>
-    <lastmod>2026-12-12</lastmod>
+    <lastmod>2026-12-14</lastmod>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://xn--90agb5a6ab.xn--p1ai/ne-pyu/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://xn--90agb5a6ab.xn--p1ai/en/sober-day-counter/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://xn--90agb5a6ab.xn--p1ai/ne-pyu/" />
   </url>
   <url>
     <loc>https://xn--90agb5a6ab.xn--p1ai/tyaga/</loc>
-    <lastmod>2026-12-12</lastmod>
+    <lastmod>2026-12-14</lastmod>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://xn--90agb5a6ab.xn--p1ai/tyaga/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://xn--90agb5a6ab.xn--p1ai/en/craving-support/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://xn--90agb5a6ab.xn--p1ai/tyaga/" />
   </url>
   <url>
     <loc>https://xn--90agb5a6ab.xn--p1ai/android/</loc>
-    <lastmod>2026-12-12</lastmod>
+    <lastmod>2026-12-14</lastmod>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://xn--90agb5a6ab.xn--p1ai/android/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://xn--90agb5a6ab.xn--p1ai/en/android/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://xn--90agb5a6ab.xn--p1ai/android/" />
   </url>
   <url>
     <loc>https://xn--90agb5a6ab.xn--p1ai/privacy/</loc>
     <lastmod>2026-12-06</lastmod>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://xn--90agb5a6ab.xn--p1ai/privacy/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://xn--90agb5a6ab.xn--p1ai/en/privacy/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://xn--90agb5a6ab.xn--p1ai/privacy/" />
   </url>
   <url>
     <loc>https://xn--90agb5a6ab.xn--p1ai/en/</loc>
     <lastmod>2026-12-12</lastmod>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://xn--90agb5a6ab.xn--p1ai/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://xn--90agb5a6ab.xn--p1ai/en/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://xn--90agb5a6ab.xn--p1ai/" />
+  </url>
+  <url>
+    <loc>https://xn--90agb5a6ab.xn--p1ai/en/quit-smoking/</loc>
+    <lastmod>2026-12-14</lastmod>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://xn--90agb5a6ab.xn--p1ai/ne-kuryu/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://xn--90agb5a6ab.xn--p1ai/en/quit-smoking/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://xn--90agb5a6ab.xn--p1ai/ne-kuryu/" />
+  </url>
+  <url>
+    <loc>https://xn--90agb5a6ab.xn--p1ai/en/sober-day-counter/</loc>
+    <lastmod>2026-12-14</lastmod>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://xn--90agb5a6ab.xn--p1ai/ne-pyu/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://xn--90agb5a6ab.xn--p1ai/en/sober-day-counter/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://xn--90agb5a6ab.xn--p1ai/ne-pyu/" />
+  </url>
+  <url>
+    <loc>https://xn--90agb5a6ab.xn--p1ai/en/craving-support/</loc>
+    <lastmod>2026-12-14</lastmod>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://xn--90agb5a6ab.xn--p1ai/tyaga/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://xn--90agb5a6ab.xn--p1ai/en/craving-support/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://xn--90agb5a6ab.xn--p1ai/tyaga/" />
+  </url>
+  <url>
+    <loc>https://xn--90agb5a6ab.xn--p1ai/en/android/</loc>
+    <lastmod>2026-12-14</lastmod>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://xn--90agb5a6ab.xn--p1ai/android/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://xn--90agb5a6ab.xn--p1ai/en/android/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://xn--90agb5a6ab.xn--p1ai/android/" />
   </url>
   <url>
     <loc>https://xn--90agb5a6ab.xn--p1ai/en/privacy/</loc>
     <lastmod>2026-12-06</lastmod>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://xn--90agb5a6ab.xn--p1ai/privacy/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://xn--90agb5a6ab.xn--p1ai/en/privacy/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://xn--90agb5a6ab.xn--p1ai/privacy/" />
   </url>
 </urlset>
