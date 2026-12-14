@@ -77,7 +77,7 @@ export const privacyRu = `<p class="badge">
 
 <section class="privacy-section" id="local-data">
   <h2>3. Какие данные сохраняются локально</h2>
-  <p>Все сведения, которые вы вводите, остаются исключительно на вашем устройстве:</p>
+  <p>Сведения, которые вы вводите на сайте и в Android-приложении, остаются на вашем устройстве:</p>
   <ul class="privacy-list">
     <li>
       <strong>Android-приложение («Не буду.»):</strong> в локальной базе SQLite (Room) и
