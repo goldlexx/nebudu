@@ -8,7 +8,7 @@ import { englishLandingSeo } from '../src/i18n/landingSeo.ts';
 
 function getHead(html, path) {
   const [, head] = html.match(/<head\b[^>]*>([\s\S]*?)<\/head>/i) ?? [];
-  assert.ok(head, \`Missing document head on \${path}\`);
+  assert.ok(head, `Missing document head on ${path}`);
   return head;
 }
 
@@ -82,9 +82,9 @@ export async function verifyBuild() {
     assert.ok(head.includes(`rel="canonical" href="${canonical}"`), path);
     assert.ok(head.includes(`property="og:url" content="${canonical}"`), path);
     assert.ok(sitemap.includes(`<loc>${canonical}</loc>`), path);
-    assert.ok(head.includes(\`hreflang="ru" href="\${canonical}"\`), \`Missing RU hreflang in head on \${path}\`);
-    assert.ok(head.includes(\`hreflang="en" href="\${englishCanonical}"\`), \`Missing EN hreflang in head on \${path}\`);
-    assert.ok(head.includes(\`hreflang="x-default" href="\${canonical}"\`), \`Missing x-default hreflang in head on \${path}\`);
+    assert.ok(head.includes(`hreflang="ru" href="${canonical}"`), `Missing RU hreflang in head on ${path}`);
+    assert.ok(head.includes(`hreflang="en" href="${englishCanonical}"`), `Missing EN hreflang in head on ${path}`);
+    assert.ok(head.includes(`hreflang="x-default" href="${canonical}"`), `Missing x-default hreflang in head on ${path}`);
     const nodes = parseJsonLdNodes(head, path);
     assert.ok(nodes.some((node) => node.url === canonical && node.inLanguage === 'ru'), `WebPage JSON-LD missing for ${path}`);
     assert.ok(nodes.some((node) => node['@type'] === 'BreadcrumbList'), `BreadcrumbList JSON-LD missing for ${path}`);
@@ -113,33 +113,33 @@ export async function verifyBuild() {
     const ruHtml = await readFile('dist' + ruPath + 'index.html', 'utf8');
     const ruHead = getHead(ruHtml, ruPath);
     assert.ok(html.includes('<html lang="en" translate="no"'), path);
-    assert.ok(title && !seenTitles.has(title), \`Duplicate or missing English landing title on \${path}\`);
+    assert.ok(title && !seenTitles.has(title), `Duplicate or missing English landing title on ${path}`);
     seenTitles.add(title);
-    assert.ok(description.length <= 160, \`English meta description is too long on \${path}\`);
-    assert.ok(head.includes(\`<title>\${title}</title>\`), path);
-    assert.ok(head.includes(\`name="description" content="\${description}"\`), path);
-    assert.ok(head.includes(\`rel="canonical" href="\${canonical}"\`), path);
-    assert.ok(head.includes(\`property="og:title" content="\${title}"\`), path);
-    assert.ok(head.includes(\`property="og:description" content="\${description}"\`), path);
-    assert.ok(head.includes(\`property="og:url" content="\${canonical}"\`), path);
-    assert.ok(head.includes(\`property="og:image" content="\${image}"\`), path);
+    assert.ok(description.length <= 160, `English meta description is too long on ${path}`);
+    assert.ok(head.includes(`<title>${title}</title>`), path);
+    assert.ok(head.includes(`name="description" content="${description}"`), path);
+    assert.ok(head.includes(`rel="canonical" href="${canonical}"`), path);
+    assert.ok(head.includes(`property="og:title" content="${title}"`), path);
+    assert.ok(head.includes(`property="og:description" content="${description}"`), path);
+    assert.ok(head.includes(`property="og:url" content="${canonical}"`), path);
+    assert.ok(head.includes(`property="og:image" content="${image}"`), path);
     assert.ok(head.includes('property="og:locale" content="en_GB"'), path);
     assert.ok(head.includes('property="og:locale:alternate" content="ru_RU"'), path);
-    assert.ok(head.includes(\`name="twitter:title" content="\${title}"\`), path);
-    assert.ok(head.includes(\`name="twitter:description" content="\${description}"\`), path);
-    assert.ok(head.includes(\`name="twitter:image" content="\${image}"\`), path);
-    assert.ok(head.includes(\`hreflang="en" href="\${canonical}"\`), path);
-    assert.ok(head.includes(\`hreflang="ru" href="\${siteOrigin + ruPath}"\`), path);
-    assert.ok(head.includes(\`hreflang="x-default" href="\${siteOrigin + ruPath}"\`), path);
-    assert.ok(ruHead.includes(\`hreflang="en" href="\${canonical}"\`), ruPath);
-    assert.ok(sitemap.includes(\`<loc>\${canonical}</loc>\`), path);
+    assert.ok(head.includes(`name="twitter:title" content="${title}"`), path);
+    assert.ok(head.includes(`name="twitter:description" content="${description}"`), path);
+    assert.ok(head.includes(`name="twitter:image" content="${image}"`), path);
+    assert.ok(head.includes(`hreflang="en" href="${canonical}"`), path);
+    assert.ok(head.includes(`hreflang="ru" href="${siteOrigin + ruPath}"`), path);
+    assert.ok(head.includes(`hreflang="x-default" href="${siteOrigin + ruPath}"`), path);
+    assert.ok(ruHead.includes(`hreflang="en" href="${canonical}"`), ruPath);
+    assert.ok(sitemap.includes(`<loc>${canonical}</loc>`), path);
     assert.ok(html.includes('<h1') && html.includes('<table class="seo-table"'), path);
     assert.match(html, new RegExp('href="' + ruPath + '" hreflang="ru"', 'i'), path);
     assert.match(ruHtml, new RegExp('href="' + path + '" hreflang="en"', 'i'), ruPath);
     assert.ok(html.includes('<noscript>') && html.includes('</noscript>'), path);
     const nodes = parseJsonLdNodes(head, path);
-    assert.ok(nodes.some((node) => node.url === canonical && node.inLanguage === 'en'), \`WebPage JSON-LD missing on \${path}\`);
-    assert.ok(nodes.some((node) => node['@type'] === 'BreadcrumbList'), \`BreadcrumbList JSON-LD missing on \${path}\`);
+    assert.ok(nodes.some((node) => node.url === canonical && node.inLanguage === 'en'), `WebPage JSON-LD missing on ${path}`);
+    assert.ok(nodes.some((node) => node['@type'] === 'BreadcrumbList'), `BreadcrumbList JSON-LD missing on ${path}`);
     if (page === 'android') {
       assert.ok(nodes.some((node) => node['@type'] === 'SoftwareApplication' && node.installUrl), path);
     }
