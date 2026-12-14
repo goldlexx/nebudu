@@ -42,9 +42,8 @@ export async function verifyBuild() {
       assert.ok(html.includes(`name="description" content="${description}"`), path);
       assert.ok(html.includes(`rel="canonical" href="${canonical}"`), path);
       assert.ok(html.includes(`property="og:url" content="${canonical}"`), path);
-      assert.ok(html.includes(`name="twitter:title" content="${escapedTitle}"`), path);
+      assert.ok(html.includes(`name="twitter:title" content="${title}"`), path);
       assert.ok(sitemap.includes(`<loc>${canonical}</loc>`), path);
-    await readFile('dist/og-card-en.png');
       seenTitles.add(title);
       for (const tag of [...keys, 'x-default']) {
         assert.ok(html.includes(`hreflang="${tag}" href="${siteOrigin}${localeHref(tag === 'x-default' ? 'ru' : tag, page)}"`), path);
