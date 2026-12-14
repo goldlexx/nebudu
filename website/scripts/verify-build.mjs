@@ -4,6 +4,13 @@ import { readFile } from 'node:fs/promises';
 import { landingPages, languageRoots, localeHref, ruLandingPages, siteOrigin } from '../src/i18n/paths.ts';
 import { getMessage } from '../src/i18n/locale.ts';
 import { RECOVERY_DATA } from '../src/content/siteContent.ts';
+import { englishLandingSeo } from '../src/i18n/landingSeo.ts';
+
+function getHead(html, path) {
+  const [, head] = html.match(/<head\b[^>]*>([\s\S]*?)<\/head>/i) ?? [];
+  assert.ok(head, \`Missing document head on \${path}\`);
+  return head;
+}
 
 function parseJsonLdNodes(html, path) {
   const [, schema] = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/) ?? [];
@@ -60,7 +67,9 @@ export async function verifyBuild() {
 
   for (const [landingKey, path] of Object.entries(ruLandingPages)) {
     const html = await readFile('dist' + path + 'index.html', 'utf8');
+    const head = getHead(html, path);
     const canonical = siteOrigin + path;
+    const englishCanonical = siteOrigin + landingPages.en[landingKey];
     assert.ok(html.includes('<html lang="ru" translate="no"'), path);
     if (landingPages.en[landingKey] !== '/en' + path) {
       assert.equal(existsSync('dist/en' + path + 'index.html'), false, `Unexpected EN clone for ${path}`);
@@ -70,11 +79,13 @@ export async function verifyBuild() {
     assert.ok(title && !seenTitles.has(title), `Duplicate or missing title on ${path}`);
     seenTitles.add(title);
     assert.ok(description && description.length <= 160, `Description missing or too long on ${path}`);
-    assert.ok(html.includes(`rel="canonical" href="${canonical}"`), path);
-    assert.ok(html.includes(`property="og:url" content="${canonical}"`), path);
+    assert.ok(head.includes(`rel="canonical" href="${canonical}"`), path);
+    assert.ok(head.includes(`property="og:url" content="${canonical}"`), path);
     assert.ok(sitemap.includes(`<loc>${canonical}</loc>`), path);
-    assert.doesNotMatch(html, /hreflang=/, `Unexpected hreflang on RU landing ${path}`);
-    const nodes = parseJsonLdNodes(html, path);
+    assert.ok(head.includes(\`hreflang="ru" href="\${canonical}"\`), \`Missing RU hreflang in head on \${path}\`);
+    assert.ok(head.includes(\`hreflang="en" href="\${englishCanonical}"\`), \`Missing EN hreflang in head on \${path}\`);
+    assert.ok(head.includes(\`hreflang="x-default" href="\${canonical}"\`), \`Missing x-default hreflang in head on \${path}\`);
+    const nodes = parseJsonLdNodes(head, path);
     assert.ok(nodes.some((node) => node.url === canonical && node.inLanguage === 'ru'), `WebPage JSON-LD missing for ${path}`);
     assert.ok(nodes.some((node) => node['@type'] === 'BreadcrumbList'), `BreadcrumbList JSON-LD missing for ${path}`);
     assert.ok(html.includes('<h1'), `Missing H1 on ${path}`);
@@ -93,13 +104,45 @@ export async function verifyBuild() {
 
   for (const [page, path] of Object.entries(landingPages.en)) {
     const html = await readFile('dist' + path + 'index.html', 'utf8');
+    const head = getHead(html, path);
     const ruPath = localeHref('ru', page);
+    const canonical = siteOrigin + path;
+    const title = getMessage('static.landing.' + page + 'Title', 'en');
+    const description = englishLandingSeo[page].description;
+    const image = siteOrigin + '/og-card-en.png';
     const ruHtml = await readFile('dist' + ruPath + 'index.html', 'utf8');
+    const ruHead = getHead(ruHtml, ruPath);
     assert.ok(html.includes('<html lang="en" translate="no"'), path);
+    assert.ok(title && !seenTitles.has(title), \`Duplicate or missing English landing title on \${path}\`);
+    seenTitles.add(title);
+    assert.ok(description.length <= 160, \`English meta description is too long on \${path}\`);
+    assert.ok(head.includes(\`<title>\${title}</title>\`), path);
+    assert.ok(head.includes(\`name="description" content="\${description}"\`), path);
+    assert.ok(head.includes(\`rel="canonical" href="\${canonical}"\`), path);
+    assert.ok(head.includes(\`property="og:title" content="\${title}"\`), path);
+    assert.ok(head.includes(\`property="og:description" content="\${description}"\`), path);
+    assert.ok(head.includes(\`property="og:url" content="\${canonical}"\`), path);
+    assert.ok(head.includes(\`property="og:image" content="\${image}"\`), path);
+    assert.ok(head.includes('property="og:locale" content="en_GB"'), path);
+    assert.ok(head.includes('property="og:locale:alternate" content="ru_RU"'), path);
+    assert.ok(head.includes(\`name="twitter:title" content="\${title}"\`), path);
+    assert.ok(head.includes(\`name="twitter:description" content="\${description}"\`), path);
+    assert.ok(head.includes(\`name="twitter:image" content="\${image}"\`), path);
+    assert.ok(head.includes(\`hreflang="en" href="\${canonical}"\`), path);
+    assert.ok(head.includes(\`hreflang="ru" href="\${siteOrigin + ruPath}"\`), path);
+    assert.ok(head.includes(\`hreflang="x-default" href="\${siteOrigin + ruPath}"\`), path);
+    assert.ok(ruHead.includes(\`hreflang="en" href="\${canonical}"\`), ruPath);
+    assert.ok(sitemap.includes(\`<loc>\${canonical}</loc>\`), path);
     assert.ok(html.includes('<h1') && html.includes('<table class="seo-table"'), path);
     assert.match(html, new RegExp('href="' + ruPath + '" hreflang="ru"', 'i'), path);
     assert.match(ruHtml, new RegExp('href="' + path + '" hreflang="en"', 'i'), ruPath);
     assert.ok(html.includes('<noscript>') && html.includes('</noscript>'), path);
+    const nodes = parseJsonLdNodes(head, path);
+    assert.ok(nodes.some((node) => node.url === canonical && node.inLanguage === 'en'), \`WebPage JSON-LD missing on \${path}\`);
+    assert.ok(nodes.some((node) => node['@type'] === 'BreadcrumbList'), \`BreadcrumbList JSON-LD missing on \${path}\`);
+    if (page === 'android') {
+      assert.ok(nodes.some((node) => node['@type'] === 'SoftwareApplication' && node.installUrl), path);
+    }
     assert.doesNotMatch(html.replace(/Русский|небуду\.рф/g, ''), /\p{Script=Cyrillic}/u, path);
     assert.doesNotMatch(html, /\{\{[\w.]+\}\}/, path);
   }
@@ -108,7 +151,9 @@ export async function verifyBuild() {
   assert.equal(indexNowKey.trim(), 'c6823a862b875edebf3c2b42c5e47fe5', 'IndexNow key mismatch');
 
   const lastmodValues = [...sitemap.matchAll(/<lastmod>([^<]+)<\/lastmod>/g)].map((m) => m[1]);
-  assert.equal(lastmodValues.length, 8, 'Expected 8 lastmod tags in sitemap.xml');
+  assert.equal(lastmodValues.length, 12, 'Expected 12 lastmod tags in sitemap.xml');
+  assert.equal((sitemap.match(/<loc>/g) ?? []).length, 12, 'Expected 12 canonical URLs in sitemap.xml');
+  assert.ok(sitemap.includes('xmlns:xhtml="http://www.w3.org/1999/xhtml"'), 'Missing XHTML namespace in sitemap.xml');
   for (const date of lastmodValues) {
     assert.match(date, /^\d{4}-\d{2}-\d{2}$/, `Invalid sitemap lastmod date: ${date}`);
   }
