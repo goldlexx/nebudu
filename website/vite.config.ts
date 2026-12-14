@@ -4,6 +4,7 @@ import { getLocale, getMessage } from './src/i18n/locale';
 import { alternateLanguage, defaultLanguage, landingPageForPath, landingPages, languageForPath, languageRoots, localeHref, siteOrigin, type LandingPageKey, type Language, type LocalizedPage } from './src/i18n/paths';
 import { privacyRu } from './src/i18n/locales/ru/privacy';
 import { privacyEn } from './src/i18n/locales/en/privacy';
+import { englishLandingSeo } from './src/i18n/landingSeo';
 import { RUSTORE_APP_URL, TELEGRAM_SMOKE_BOT } from './src/content/siteContent';
 
 const privacyDocuments = { ru: privacyRu, en: privacyEn } satisfies Record<Language, string>;
@@ -60,17 +61,90 @@ function localizeHtml(html: string, language: Language, page: LocalizedPage) {
   });
 }
 
+function landingAlternateLinks(page: LandingPageKey) {
+  const russian = siteOrigin + landingPages.ru[page];
+  const english = siteOrigin + landingPages.en[page];
+  return [
+    '<link rel="alternate" hreflang="ru" href="' + russian + '" />',
+    '<link rel="alternate" hreflang="en" href="' + english + '" />',
+    '<link rel="alternate" hreflang="x-default" href="' + russian + '" />',
+  ].join('\n    ');
+}
+
+function localizeRussianLanding(html: string, page: LandingPageKey) {
+  return html.replace('</head>', landingAlternateLinks(page) + '\n  </head>');
+}
+
 function localizeEnglishLanding(html: string, page: LandingPageKey) {
   const title = getMessage('static.landing.' + page + 'Title', 'en')!;
   const notice = getMessage('static.landing.' + page + 'Notice', 'en')!;
+  const seo = englishLandingSeo[page];
+  const canonical = siteOrigin + landingPages.en[page];
+  const socialImage = siteOrigin + '/og-card-en.png';
   const extraLink = page === 'android'
     ? '<a href="' + RUSTORE_APP_URL + '">' + escapeHtml(getMessage('AndroidSection.download', 'en')!) + '</a>.'
     : page === 'smoke' ? '<a href="' + TELEGRAM_SMOKE_BOT.url + '">' + TELEGRAM_SMOKE_BOT.handle + '</a>.'
     : '';
+  const graph: Record<string, unknown>[] = [
+    {
+      '@type': 'WebPage',
+      '@id': canonical + '#webpage',
+      url: canonical,
+      name: title,
+      description: seo.description,
+      inLanguage: 'en',
+      isPartOf: { '@id': siteOrigin + '/#website' },
+    },
+    {
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Home', item: siteOrigin + '/en/' },
+        { '@type': 'ListItem', position: 2, name: seo.breadcrumb, item: canonical },
+      ],
+    },
+  ];
+  if (page === 'android') {
+    graph.push({
+      '@type': 'SoftwareApplication',
+      '@id': canonical + '#app',
+      name: "I Won't.",
+      url: canonical,
+      operatingSystem: 'Android 8.0+',
+      installUrl: RUSTORE_APP_URL,
+      isAccessibleForFree: true,
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'RUB' },
+    });
+  }
+  const jsonLd = JSON.stringify({ '@context': 'https://schema.org', '@graph': graph })
+    .replace(/</g, '\\u003c');
+  const metadata = [
+    '<meta name="description" content="' + escapeHtml(seo.description) + '" />',
+    '<link rel="canonical" href="' + canonical + '" />',
+    landingAlternateLinks(page),
+    '<meta property="og:type" content="website" />',
+    '<meta property="og:locale" content="' + getLocale('en').replace('-', '_') + '" />',
+    '<meta property="og:locale:alternate" content="' + getLocale('ru').replace('-', '_') + '" />',
+    '<meta property="og:site_name" content="I Won&#39;t." />',
+    '<meta property="og:title" content="' + escapeHtml(title) + '" />',
+    '<meta property="og:description" content="' + escapeHtml(seo.description) + '" />',
+    '<meta property="og:url" content="' + canonical + '" />',
+    '<meta property="og:image" content="' + socialImage + '" />',
+    '<meta property="og:image:type" content="image/png" />',
+    '<meta property="og:image:width" content="1200" />',
+    '<meta property="og:image:height" content="630" />',
+    '<meta property="og:image:alt" content="' + escapeHtml(seo.imageAlt) + '" />',
+    '<meta name="twitter:card" content="summary_large_image" />',
+    '<meta name="twitter:title" content="' + escapeHtml(title) + '" />',
+    '<meta name="twitter:description" content="' + escapeHtml(seo.description) + '" />',
+    '<meta name="twitter:image" content="' + socialImage + '" />',
+    '<meta name="twitter:image:alt" content="' + escapeHtml(seo.imageAlt) + '" />',
+    '<script type="application/ld+json">' + jsonLd + '</script>',
+  ].join('\n    ');
   return html
     .replace('{{track}}', page === 'drink' ? 'drink' : 'smoke')
     .replace('{{landingTitle}}', escapeHtml(title))
-    .replace('{{landingNotice}}', escapeHtml(notice) + (extraLink ? ' ' + extraLink : ''));
+    .replace('{{landingNotice}}', escapeHtml(notice) + (extraLink ? ' ' + extraLink : ''))
+    .replace('</title>', '</title>\n    ' + metadata);
 }
 
 function localizedPages(): Plugin {
@@ -103,7 +177,7 @@ function localizedPages(): Plugin {
         const pathname = (context.originalUrl ?? context.path).split('?')[0];
         const language = languageForPath(pathname);
         const landing = landingPageForPath(pathname);
-        if (landing) return language === 'en' ? localizeEnglishLanding(html, landing) : html;
+        if (landing) return language === 'en' ? localizeEnglishLanding(html, landing) : localizeRussianLanding(html, landing);
         return localizeHtml(html, language, pathname.includes('/privacy') ? 'privacy' : 'home');
       },
     },
@@ -122,6 +196,13 @@ function localizedPages(): Plugin {
               fileName: `${localeHref(language, page).slice(1)}index.html`,
               source: localizeHtml(source, language, page),
             });
+          }
+        }
+        for (const [page, path] of Object.entries(landingPages.ru)) {
+          const fileName = path.slice(1) + 'index.html';
+          const asset = bundle[fileName];
+          if (asset?.type === 'asset' && typeof asset.source === 'string') {
+            asset.source = localizeRussianLanding(asset.source, page as LandingPageKey);
           }
         }
         const englishLanding = bundle[englishLandingEntry];
