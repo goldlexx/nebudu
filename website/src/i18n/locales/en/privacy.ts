@@ -6,7 +6,7 @@ export const privacyEn = `<p class="badge">
   Privacy <span class="nowrap">policy<i class="stop" aria-hidden="true"></i></span>
 </h1>
 <p class="lead">
-  Version dated 3 December 2026. This document describes how data is handled in the
+  Version dated 15 December 2026. This document describes how data is handled in the
   I Won't. Android app (originally «Не буду.», package ID <code>ru.nebudu.app</code>) and on the project website, <code>небуду.рф</code>.
 </p>
 
@@ -14,7 +14,8 @@ export const privacyEn = `<p class="badge">
   <h2>1. General provisions</h2>
   <p>
     I Won't. is a free community project that helps people overcome nicotine and alcohol dependence.
-    The project has no backend server of its own, no registration and no user database.
+    The website and Android app do not use registration or a shared user account. The project's
+    Telegram bots are separate services; their data handling is described in Section 2.
   </p>
   <p>
     On the website, your diary, notes, reasons, dates and progress are stored locally in your browser
@@ -28,9 +29,52 @@ export const privacyEn = `<p class="badge">
   </p>
 </section>
 
+<section class="privacy-section" id="telegram-bots">
+  <h2>2. Project Telegram bots</h2>
+  <p>
+    The “I DON'T SMOKE” and “I DON'T DRINK” Telegram bots are separate project services.
+    Data you send to the bots is processed by Telegram and Cloudflare infrastructure. The bots
+    run on Cloudflare Workers, while profiles and progress history are stored in Cloudflare D1.
+  </p>
+  <p>To operate, the bots receive your Telegram ID and the messages you send them. Depending on the bot, the following information is stored:</p>
+  <ul class="privacy-list">
+    <li>
+      <strong>“I DON'T SMOKE”:</strong> your Telegram ID and chat ID, smoking settings, streak
+      dates, the time and number of cigarettes entered when logging a lapse, achievements,
+      delivery records and unfinished dialog state.
+    </li>
+    <li>
+      <strong>“I DON'T DRINK”:</strong> your Telegram ID, language and settings, dates and
+      history of alcohol-free periods, episodes, previous-habit and spending details,
+      achievements, notification schedules, delivery records and unfinished form state.
+      The text of answers to symptom questions is not stored; safety-related notes used to
+      choose more cautious content may be saved in your profile.
+    </li>
+  </ul>
+  <p>
+    The bots do not store a full chat transcript, your name or your phone number. Telegram
+    processes messages under its own policies; the bot's name may appear in notifications
+    on your lock screen.
+  </p>
+  <p>
+    The website and Android app do not automatically send your personal entries to the bots.
+    Using a bot does not sync data with your personal space on the website or in the app.
+  </p>
+  <p>
+    You can delete your profile and related records by sending <code>/delete</code> to the
+    relevant bot and confirming the request. The bot removes these records from the active
+    Cloudflare D1 database. Your Telegram message history is not deleted and must be cleared
+    separately in Telegram. A technical marker remains to prevent old updates from recreating
+    a deleted profile: for “I DON'T SMOKE”, the current code does not set an automatic expiry
+    for this marker; for “I DON'T DRINK”, it remains for up to 7 days. Cloudflare D1 backups
+    may remain for the retention period set by Cloudflare and the account configuration;
+    <code>/delete</code> does not remove them immediately.
+  </p>
+</section>
+
 <section class="privacy-section" id="local-data">
-  <h2>2. What data is stored locally</h2>
-  <p>All information you enter stays on your device:</p>
+  <h2>3. What data is stored locally</h2>
+  <p>Information you enter in the website and Android app stays on your device:</p>
   <ul class="privacy-list">
     <li>
       <strong>Android app (I Won't.):</strong> the local SQLite database (Room) and the local settings
@@ -48,7 +92,7 @@ export const privacyEn = `<p class="badge">
 </section>
 
 <section class="privacy-section" id="network">
-  <h2>3. Network access and optional analytics</h2>
+  <h2>4. Network access and optional analytics</h2>
   <ul class="privacy-list">
     <li>
       The Android app <strong>does not request internet access permission (<code>INTERNET</code>)</strong>
@@ -91,7 +135,7 @@ export const privacyEn = `<p class="badge">
 </section>
 
 <section class="privacy-section" id="permissions">
-  <h2>4. Android app permissions</h2>
+  <h2>5. Android app permissions</h2>
   <ul class="privacy-list">
     <li>
       <strong><code>POST_NOTIFICATIONS</code></strong> (Android 13 and later) is requested only after
@@ -114,7 +158,7 @@ export const privacyEn = `<p class="badge">
 </section>
 
 <section class="privacy-section" id="backups">
-  <h2>5. Backups and data deletion</h2>
+  <h2>6. Backups and data deletion</h2>
   <p>
     You can manually export your saved data from the website. The JSON file contains personal data
     and is not automatically encrypted. You cannot upload it back to the site yet.
@@ -128,7 +172,7 @@ export const privacyEn = `<p class="badge">
 </section>
 
 <section class="privacy-section" id="medical">
-  <h2>6. Medical disclaimer</h2>
+  <h2>7. Medical disclaimer</h2>
   <p>
     I Won't. provides information and support. It is not a medical device, does not diagnose
     conditions and does not replace a consultation with a doctor. If you have seizures,
@@ -138,7 +182,7 @@ export const privacyEn = `<p class="badge">
 </section>
 
 <section class="privacy-section" id="resources">
-  <h2>7. Project resources</h2>
+  <h2>8. Project resources</h2>
   <p>
     Official website: <a href="/en/">небуду.рф</a>. Links to the project’s Telegram bots,
     <a href="https://t.me/ne_kuryu_progress_bot" target="_blank" rel="noopener noreferrer">I DON'T SMOKE on Telegram<span class="sr-only"> (opens in a new tab)</span></a>
