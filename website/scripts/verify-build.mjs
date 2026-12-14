@@ -38,6 +38,8 @@ export async function verifyBuild() {
       const title = getMessage(page === 'home' ? 'App.homeTitle' : 'static.privacyTitle', language);
       const description = getMessage(page === 'home' ? 'static.homeDescription' : 'static.privacyDescription', language);
       assert.ok(html.includes(`<html lang="${language}" translate="no"`), path);
+      if (page === 'privacy') assert.ok(html.includes('id="telegram-bots"'), `Missing Telegram privacy section on ${path}`);
+      if (page === 'home') assert.doesNotMatch(html, /id="telegram-bots"/, `Telegram privacy section must stay off the homepage: ${path}`);
       assert.ok(html.includes(`<title>${title}</title>`), path);
       assert.ok(html.includes(`name="description" content="${description}"`), path);
       assert.ok(html.includes(`rel="canonical" href="${canonical}"`), path);
@@ -178,8 +180,8 @@ export async function verifyBuild() {
   const article = html => html.match(/<article\b[\s\S]*?<\/article>/)?.[0];
   const elementOrder = html => [...article(html).matchAll(/<(h[1-3]|p|li)(?:\s|>)/g)].map(match => match[1]);
   const externalLinks = html => [...article(html).matchAll(/href="((?:https:|mailto:)[^"]+)"/g)].map(match => match[1]);
-  assert.equal(elementOrder(ru).length, 33);
+  assert.equal(elementOrder(ru).length, 41);
   assert.deepEqual(elementOrder(ru), elementOrder(en));
   assert.deepEqual(externalLinks(ru), externalLinks(en));
-  console.log('Verified prerender, localized metadata, localized landing pages, sitemap, JSON-LD, IndexNow key and social images across all pages.');
+  console.log('Verified prerender, localized metadata, Telegram privacy section placement, localized landing pages, sitemap, JSON-LD, IndexNow key and social images across all pages.');
 }
