@@ -27,6 +27,7 @@ function parseJsonLdNodes(html, path) {
 export async function verifyBuild() {
   const keys = Object.keys(languageRoots);
   const sitemap = await readFile('dist/sitemap.xml', 'utf8');
+  await readFile('dist/og-card-en.png');
   const seenTitles = new Set();
 
   for (const language of keys) {
@@ -163,6 +164,12 @@ export async function verifyBuild() {
   assert.equal(lastmodValues.length, 12, 'Expected 12 lastmod tags in sitemap.xml');
   assert.equal((sitemap.match(/<loc>/g) ?? []).length, 12, 'Expected 12 canonical URLs in sitemap.xml');
   assert.ok(sitemap.includes('xmlns:xhtml="http://www.w3.org/1999/xhtml"'), 'Missing XHTML namespace in sitemap.xml');
+  for (const [page, englishPath] of Object.entries(landingPages.en)) {
+    const russianUrl = siteOrigin + landingPages.ru[page];
+    const englishUrl = siteOrigin + englishPath;
+    assert.ok(sitemap.includes(`<xhtml:link rel="alternate" hreflang="ru" href="${russianUrl}" />`), englishPath);
+    assert.ok(sitemap.includes(`<xhtml:link rel="alternate" hreflang="en" href="${englishUrl}" />`), englishPath);
+  }
   for (const date of lastmodValues) {
     assert.match(date, /^\d{4}-\d{2}-\d{2}$/, `Invalid sitemap lastmod date: ${date}`);
   }
