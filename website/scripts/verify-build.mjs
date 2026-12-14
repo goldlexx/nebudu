@@ -196,11 +196,11 @@ export async function verifyBuild() {
   assert.equal(elementOrder(ru).length, 41);
   assert.deepEqual(elementOrder(ru), elementOrder(en));
   assert.deepEqual(externalLinks(ru), externalLinks(en));
-  assert.match(ru, /в «НЕ КУРЮ» автоматический срок её удаления в текущем коде не задан/);
-  assert.match(ru, /в «НЕ ПЬЮ» она сохраняется до 7 дней/);
+  assert.match(ru, /в «НЕ КУРЮ» автоматический срок её\s+удаления в текущем коде не задан/);
+  assert.match(ru, /в «НЕ ПЬЮ» она сохраняется\s+до 7 дней/);
   assert.match(en, /for “I DON'T SMOKE”, the current code does not set an automatic expiry/);
   assert.match(en, /for “I DON'T DRINK”, it remains for up to 7 days/);
-  assert.match(ru, /резервные копии Cloudflare D1 могут сохраняться/i);
-  assert.match(en, /Cloudflare D1 backups may remain/i);
+  assert.match(ru, /резервные\s+копии Cloudflare D1 могут сохраняться/i);
+  assert.match(en, /Cloudflare D1 backups\s+may remain/i);
   console.log('Verified prerender, localized metadata, Telegram privacy section placement, localized landing pages, sitemap, JSON-LD, IndexNow key and social images across all pages.');
 }
