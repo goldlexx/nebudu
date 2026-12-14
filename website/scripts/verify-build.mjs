@@ -27,6 +27,10 @@ function parseJsonLdNodes(html, path) {
 export async function verifyBuild() {
   const keys = Object.keys(languageRoots);
   const sitemap = await readFile('dist/sitemap.xml', 'utf8');
+  const robots = await readFile('dist/robots.txt', 'utf8');
+  assert.match(robots, /User-agent:\s*\*/);
+  assert.match(robots, /Allow:\s*\//);
+  assert.ok(robots.includes(`Sitemap: ${siteOrigin}/sitemap.xml`), 'robots.txt must advertise the canonical sitemap');
   await readFile('dist/og-card-en.png');
   const seenTitles = new Set();
 
@@ -36,15 +40,18 @@ export async function verifyBuild() {
       const html = await readFile('dist' + path + 'index.html', 'utf8');
       const canonical = siteOrigin + path;
       const title = getMessage(page === 'home' ? 'App.homeTitle' : 'static.privacyTitle', language);
+      const escapedTitle = escapeHtml(title);
       const description = getMessage(page === 'home' ? 'static.homeDescription' : 'static.privacyDescription', language);
+      const escapedDescription = escapeHtml(description);
       assert.ok(html.includes(`<html lang="${language}" translate="no"`), path);
       if (page === 'privacy') assert.ok(html.includes('id="telegram-bots"'), `Missing Telegram privacy section on ${path}`);
       if (page === 'home') assert.doesNotMatch(html, /id="telegram-bots"/, `Telegram privacy section must stay off the homepage: ${path}`);
-      assert.ok(html.includes(`<title>${title}</title>`), path);
-      assert.ok(html.includes(`name="description" content="${description}"`), path);
+      assert.ok(html.includes(`<title>${escapedTitle}</title>`), path);
+      assert.ok(html.includes(`name="description" content="${escapedDescription}"`), path);
       assert.ok(html.includes(`rel="canonical" href="${canonical}"`), path);
       assert.ok(html.includes(`property="og:url" content="${canonical}"`), path);
-      assert.ok(html.includes(`name="twitter:title" content="${title}"`), path);
+      assert.ok(html.includes(`name="twitter:title" content="${escapedTitle}"`), path);
+      assert.ok(html.includes(`name="twitter:description" content="${escapedDescription}"`), path);
       assert.ok(sitemap.includes(`<loc>${canonical}</loc>`), path);
       seenTitles.add(title);
       for (const tag of [...keys, 'x-default']) {
@@ -123,11 +130,15 @@ export async function verifyBuild() {
     const ruHead = getHead(ruHtml, ruPath);
     assert.ok(html.includes('<html lang="en" translate="no"'), path);
     assert.ok(title && !seenTitles.has(title), `Duplicate or missing English landing title on ${path}`);
+    assert.ok(title.length <= 60, `English title is too long on ${path}: ${title}`);
     seenTitles.add(title);
-    assert.ok(description.length <= 160, `English meta description is too long on ${path}`);
+    assert.ok(description.length >= 100 && description.length <= 160, `English meta description length is outside 100–160 characters on ${path}`);
+    assert.match(title, page === 'smoke' ? /quit smoking/i : page === 'drink' ? /sober day counter/i : page === 'tyaga' ? /craving support/i : /android app/i, `Search intent missing from title on ${path}`);
     assert.ok(head.includes(`<title>${escapedTitle}</title>`), path);
     assert.ok(head.includes(`name="description" content="${description}"`), path);
     assert.ok(head.includes(`rel="canonical" href="${canonical}"`), path);
+    assert.equal((head.match(/<link rel="canonical"/g) ?? []).length, 1, `Expected one canonical link on ${path}`);
+    assert.doesNotMatch(head, /name="robots"[^>]*noindex/i, `English landing page must remain indexable: ${path}`);
     assert.ok(head.includes(`property="og:title" content="${escapedTitle}"`), path);
     assert.ok(head.includes(`property="og:description" content="${description}"`), path);
     assert.ok(head.includes(`property="og:url" content="${canonical}"`), path);
@@ -144,7 +155,8 @@ export async function verifyBuild() {
     assert.ok(head.includes(`hreflang="x-default" href="${siteOrigin + ruPath}"`), path);
     assert.ok(ruHead.includes(`hreflang="en" href="${canonical}"`), ruPath);
     assert.ok(sitemap.includes(`<loc>${canonical}</loc>`), path);
-    assert.ok(html.includes('<h1') && html.includes('<table class="seo-table"'), path);
+    assert.equal((html.match(/<h1\b/g) ?? []).length, 1, `Expected exactly one H1 on ${path}`);
+    assert.ok(html.includes('<table class="seo-table"'), path);
     assert.match(html, new RegExp('href="' + ruPath + '" hreflang="ru"', 'i'), path);
     assert.match(ruHtml, new RegExp('href="' + path + '" hreflang="en"', 'i'), ruPath);
     assert.ok(html.includes('<noscript>') && html.includes('</noscript>'), path);
@@ -152,7 +164,11 @@ export async function verifyBuild() {
     assert.ok(nodes.some((node) => node.url === canonical && node.inLanguage === 'en'), `WebPage JSON-LD missing on ${path}`);
     assert.ok(nodes.some((node) => node['@type'] === 'BreadcrumbList'), `BreadcrumbList JSON-LD missing on ${path}`);
     if (page === 'android') {
-      assert.ok(nodes.some((node) => node['@type'] === 'SoftwareApplication' && node.installUrl), path);
+      const app = nodes.find((node) => node['@type'] === 'SoftwareApplication');
+      assert.ok(app?.installUrl, path);
+      assert.equal(app.applicationCategory, 'LifestyleApplication', path);
+      assert.ok(app.description && app.featureList?.length >= 4, path);
+      assert.equal(app.offers?.price, '0', path);
     }
     assert.doesNotMatch(html.replace(/Русский|небуду\.рф/g, ''), /\p{Script=Cyrillic}/u, path);
     assert.doesNotMatch(html, /\{\{[\w.]+\}\}/, path);
@@ -183,5 +199,11 @@ export async function verifyBuild() {
   assert.equal(elementOrder(ru).length, 41);
   assert.deepEqual(elementOrder(ru), elementOrder(en));
   assert.deepEqual(externalLinks(ru), externalLinks(en));
+  assert.match(ru, /в «НЕ КУРЮ» автоматический срок её\s+удаления в текущем коде не задан/);
+  assert.match(ru, /в «НЕ ПЬЮ» она сохраняется\s+до 7 дней/);
+  assert.match(en, /for “I DON'T SMOKE”, the current code does not set an automatic expiry/);
+  assert.match(en, /for “I DON'T DRINK”, it remains for up to 7 days/);
+  assert.match(ru, /резервные\s+копии Cloudflare D1 могут сохраняться/i);
+  assert.match(en, /Cloudflare D1 backups\s+may remain/i);
   console.log('Verified prerender, localized metadata, Telegram privacy section placement, localized landing pages, sitemap, JSON-LD, IndexNow key and social images across all pages.');
 }
