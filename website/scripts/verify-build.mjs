@@ -6,6 +6,11 @@ import { getMessage } from '../src/i18n/locale.ts';
 import { RECOVERY_DATA } from '../src/content/siteContent.ts';
 import { englishLandingSeo } from '../src/i18n/landingSeo.ts';
 
+function escapeHtml(value) {
+  return value.replace(/[&<>"']/g, (character) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  })[character]);
+}
 function getHead(html, path) {
   const [, head] = html.match(/<head\b[^>]*>([\s\S]*?)<\/head>/i) ?? [];
   assert.ok(head, `Missing document head on ${path}`);
@@ -32,12 +37,13 @@ export async function verifyBuild() {
       const title = getMessage(page === 'home' ? 'App.homeTitle' : 'static.privacyTitle', language);
       const description = getMessage(page === 'home' ? 'static.homeDescription' : 'static.privacyDescription', language);
       assert.ok(html.includes(`<html lang="${language}" translate="no"`), path);
-      assert.ok(html.includes(`<title>${title}</title>`), path);
+      assert.ok(html.includes(`<title>${escapedTitle}</title>`), path);
       assert.ok(html.includes(`name="description" content="${description}"`), path);
       assert.ok(html.includes(`rel="canonical" href="${canonical}"`), path);
       assert.ok(html.includes(`property="og:url" content="${canonical}"`), path);
-      assert.ok(html.includes(`name="twitter:title" content="${title}"`), path);
+      assert.ok(html.includes(`name="twitter:title" content="${escapedTitle}"`), path);
       assert.ok(sitemap.includes(`<loc>${canonical}</loc>`), path);
+    await readFile('dist/og-card-en.png');
       seenTitles.add(title);
       for (const tag of [...keys, 'x-default']) {
         assert.ok(html.includes(`hreflang="${tag}" href="${siteOrigin}${localeHref(tag === 'x-default' ? 'ru' : tag, page)}"`), path);
@@ -109,6 +115,7 @@ export async function verifyBuild() {
     const canonical = siteOrigin + path;
     const title = getMessage('static.landing.' + page + 'Title', 'en');
     const description = englishLandingSeo[page].description;
+    const escapedTitle = escapeHtml(title);
     const image = siteOrigin + '/og-card-en.png';
     const ruHtml = await readFile('dist' + ruPath + 'index.html', 'utf8');
     const ruHead = getHead(ruHtml, ruPath);
@@ -116,16 +123,18 @@ export async function verifyBuild() {
     assert.ok(title && !seenTitles.has(title), `Duplicate or missing English landing title on ${path}`);
     seenTitles.add(title);
     assert.ok(description.length <= 160, `English meta description is too long on ${path}`);
-    assert.ok(head.includes(`<title>${title}</title>`), path);
+    assert.ok(head.includes(`<title>${escapedTitle}</title>`), path);
     assert.ok(head.includes(`name="description" content="${description}"`), path);
     assert.ok(head.includes(`rel="canonical" href="${canonical}"`), path);
-    assert.ok(head.includes(`property="og:title" content="${title}"`), path);
+    assert.ok(head.includes(`property="og:title" content="${escapedTitle}"`), path);
     assert.ok(head.includes(`property="og:description" content="${description}"`), path);
     assert.ok(head.includes(`property="og:url" content="${canonical}"`), path);
     assert.ok(head.includes(`property="og:image" content="${image}"`), path);
+    assert.ok(head.includes(`property="og:image:alt" content="${escapeHtml(englishLandingSeo[page].imageAlt)}"`), path);
+    assert.ok(head.includes(`name="twitter:image:alt" content="${escapeHtml(englishLandingSeo[page].imageAlt)}"`), path);
     assert.ok(head.includes('property="og:locale" content="en_GB"'), path);
     assert.ok(head.includes('property="og:locale:alternate" content="ru_RU"'), path);
-    assert.ok(head.includes(`name="twitter:title" content="${title}"`), path);
+    assert.ok(head.includes(`name="twitter:title" content="${escapedTitle}"`), path);
     assert.ok(head.includes(`name="twitter:description" content="${description}"`), path);
     assert.ok(head.includes(`name="twitter:image" content="${image}"`), path);
     assert.ok(head.includes(`hreflang="en" href="${canonical}"`), path);
