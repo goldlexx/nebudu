@@ -468,7 +468,7 @@ export const en = {
   "static.notFoundHeading": "Page not ",
   "static.notFoundHeadingEnd": "found",
   "static.privacyTitle": "Privacy Policy | I Won't.",
-  "static.privacyDescription": "How I Won't. handles data on its website, Android app and Telegram bots. See what stays on your device, what bots store, and how deletion and backups work.",
+  "static.privacyDescription": "How I Won't. handles data on its website, Android app and Telegram bots: local storage, optional analytics, Cloudflare D1 and developer contact details.",
   "static.privacyFooter": " A free project to help people overcome addiction, небуду.рф.",
   "WorkspaceSection.calendarDateLabel": "{date}, {state}",
   "WorkspaceSection.attemptRange": "{started} — {ended}",

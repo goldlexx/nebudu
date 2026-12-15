@@ -7,7 +7,7 @@ export const privacyEn = `<p class="badge">
 </h1>
 <p class="lead">
   Version dated 15 December 2026. This document describes how data is handled in the
-  I Won't. Android app (originally «Не буду.», package ID <code>ru.nebudu.app</code>) and on the project website, <code>небуду.рф</code>.
+  I Won't. Android app (originally «Не буду.», package ID <code>ru.nebudu.app</code>) on the project website, <code>небуду.рф</code>, and in the project’s Telegram bots.
 </p>
 
 <section class="privacy-section" id="general">
@@ -61,14 +61,12 @@ export const privacyEn = `<p class="badge">
     Using a bot does not sync data with your personal space on the website or in the app.
   </p>
   <p>
-    You can delete your profile and related records by sending <code>/delete</code> to the
-    relevant bot and confirming the request. The bot removes these records from the active
-    Cloudflare D1 database. Your Telegram message history is not deleted and must be cleared
-    separately in Telegram. A technical marker remains to prevent old updates from recreating
-    a deleted profile: for “I DON'T SMOKE”, the current code does not set an automatic expiry
-    for this marker; for “I DON'T DRINK”, it remains for up to 7 days. Cloudflare D1 backups
-    may remain for the retention period set by Cloudflare and the account configuration;
-    <code>/delete</code> does not remove them immediately.
+    For questions about accessing or deleting your bot data, contact the developer using
+    the contact details in Section 4 of this policy. Clearing your Telegram message history
+    does not by itself delete your profile or records from the bot database. Technical
+    records and Cloudflare D1 backups may remain separately, depending on infrastructure
+    settings and Cloudflare policies. Deleting data from the website or Android app does
+    not affect Telegram bot data.
   </p>
 </section>
 
@@ -187,7 +185,7 @@ export const privacyEn = `<p class="badge">
     Official website: <a href="/en/">небуду.рф</a>. Links to the project’s Telegram bots,
     <a href="https://t.me/ne_kuryu_progress_bot" target="_blank" rel="noopener noreferrer">I DON'T SMOKE on Telegram<span class="sr-only"> (opens in a new tab)</span></a>
     (@ne_kuryu_progress_bot) and
-    <a href="/en/#direction-drink">I DON'T DRINK on Telegram</a>, open only when you choose to follow them.
+    <a href="https://t.me/happy_without_alcohol_bot" target="_blank" rel="noopener noreferrer">I DON'T DRINK on Telegram<span class="sr-only"> (opens in a new tab)</span></a>, open only when you choose to follow them.
     They do not send any entries or data from the app or website.
     Any interaction with Telegram takes place directly through Telegram and the relevant bots.
   </p>

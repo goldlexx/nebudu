@@ -161,7 +161,7 @@ export async function verifyBuild() {
     assert.match(ruHtml, new RegExp('href="' + path + '" hreflang="en"', 'i'), ruPath);
     assert.ok(html.includes('<noscript>') && html.includes('</noscript>'), path);
     const nodes = parseJsonLdNodes(head, path);
-    assert.ok(nodes.some((node) => node.url === canonical && node.inLanguage === 'en'), `WebPage JSON-LD missing on ${path}`);
+    assert.ok(nodes.some((node) => node.url === canonical && node.inLanguage === 'en' && node.isPartOf?.['@id'] === siteOrigin + '/en/#website'), `English WebPage JSON-LD missing localized website reference on ${path}`);
     assert.ok(nodes.some((node) => node['@type'] === 'BreadcrumbList'), `BreadcrumbList JSON-LD missing on ${path}`);
     if (page === 'android') {
       const app = nodes.find((node) => node['@type'] === 'SoftwareApplication');
@@ -181,11 +181,20 @@ export async function verifyBuild() {
   assert.equal(lastmodValues.length, 12, 'Expected 12 lastmod tags in sitemap.xml');
   assert.equal((sitemap.match(/<loc>/g) ?? []).length, 12, 'Expected 12 canonical URLs in sitemap.xml');
   assert.ok(sitemap.includes('xmlns:xhtml="http://www.w3.org/1999/xhtml"'), 'Missing XHTML namespace in sitemap.xml');
-  for (const [page, englishPath] of Object.entries(landingPages.en)) {
-    const russianUrl = siteOrigin + landingPages.ru[page];
-    const englishUrl = siteOrigin + englishPath;
-    assert.ok(sitemap.includes(`<xhtml:link rel="alternate" hreflang="ru" href="${russianUrl}" />`), englishPath);
-    assert.ok(sitemap.includes(`<xhtml:link rel="alternate" hreflang="en" href="${englishUrl}" />`), englishPath);
+  const sitemapEntries = [...sitemap.matchAll(/<url>([\s\S]*?)<\/url>/g)].map((match) => match[1]);
+  const canonicalUrls = new Set(sitemapEntries.map((entry) => entry.match(/<loc>([^<]+)<\/loc>/)?.[1]));
+  assert.equal(canonicalUrls.size, 12, 'Expected 12 unique sitemap URLs');
+  for (const page of ['home', 'privacy', ...Object.keys(landingPages.en)]) {
+    const russianUrl = siteOrigin + localeHref('ru', page);
+    const englishUrl = siteOrigin + localeHref('en', page);
+    for (const canonical of [russianUrl, englishUrl]) {
+      const entry = sitemapEntries.find((item) => item.includes(`<loc>${canonical}</loc>`));
+      assert.ok(entry, `Missing sitemap entry: ${canonical}`);
+      assert.equal((entry.match(/<xhtml:link\b/g) ?? []).length, 3, canonical);
+      for (const [lang, target] of [['ru', russianUrl], ['en', englishUrl], ['x-default', russianUrl]]) {
+        assert.ok(entry.includes(`<xhtml:link rel="alternate" hreflang="${lang}" href="${target}" />`), canonical);
+      }
+    }
   }
   for (const date of lastmodValues) {
     assert.match(date, /^\d{4}-\d{2}-\d{2}$/, `Invalid sitemap lastmod date: ${date}`);
@@ -199,11 +208,12 @@ export async function verifyBuild() {
   assert.equal(elementOrder(ru).length, 41);
   assert.deepEqual(elementOrder(ru), elementOrder(en));
   assert.deepEqual(externalLinks(ru), externalLinks(en));
-  assert.match(ru, /в «НЕ КУРЮ» автоматический срок её\s+удаления в текущем коде не задан/);
-  assert.match(ru, /в «НЕ ПЬЮ» она сохраняется\s+до 7 дней/);
-  assert.match(en, /for “I DON'T SMOKE”, the current code does not set an automatic expiry/);
-  assert.match(en, /for “I DON'T DRINK”, it remains for up to 7 days/);
-  assert.match(ru, /резервные\s+копии Cloudflare D1 могут сохраняться/i);
-  assert.match(en, /Cloudflare D1 backups\s+may remain/i);
+  assert.doesNotMatch(article(ru), /\/delete\b/);
+  assert.doesNotMatch(article(en), /\/delete\b/);
+  assert.match(ru, /контактам, указанным в разделе 4/);
+  assert.match(en, /contact details in Section 4/);
+  assert.match(ru, /резервные копии Cloudflare D1 могут сохраняться/i);
+  assert.match(en, /Cloudflare D1 backups may remain/i);
+  assert.ok(externalLinks(ru).includes('https://t.me/happy_without_alcohol_bot'));
   console.log('Verified prerender, localized metadata, Telegram privacy section placement, localized landing pages, sitemap, JSON-LD, IndexNow key and social images across all pages.');
 }

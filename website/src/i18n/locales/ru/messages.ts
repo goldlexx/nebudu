@@ -466,7 +466,7 @@ export const ru = {
   'static.notFoundHeading': "Страница не ",
   'static.notFoundHeadingEnd': "найдена",
   'static.privacyTitle': "Политика конфиденциальности — Не буду.",
-  'static.privacyDescription': "Как сайт и Android-приложение «Не буду.» хранят данные на устройстве. Узнайте, что сохраняется, какие разрешения нужны и как выгрузить или удалить записи.",
+  'static.privacyDescription': "Как сайт, Android-приложение и Telegram-боты «Не буду.» обрабатывают данные: локальное хранение, аналитика, Cloudflare D1 и контакты разработчика.",
   'static.privacyFooter': " Бесплатный социальный проект помощи в преодолении зависимостей, небуду.рф.",
   'WorkspaceSection.calendarDateLabel': "{date}, {state}",
   'WorkspaceSection.attemptRange': "{started} — {ended}",
