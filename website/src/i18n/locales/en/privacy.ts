@@ -7,7 +7,7 @@ export const privacyEn = `<p class="badge">
 </h1>
 <p class="lead">
   Version dated 15 December 2026. This document describes how data is handled in the
-  I Won't. Android app (originally «Не буду.», package ID <code>ru.nebudu.app</code>) on the project website, <code>небуду.рф</code>, and in the project’s Telegram bots.
+  I Won't. Android app (originally «Не буду.», package ID <code>ru.nebudu.app</code>), on the project website, <code>небуду.рф</code>, and in the project’s Telegram bots.
 </p>
 
 <section class="privacy-section" id="general">
