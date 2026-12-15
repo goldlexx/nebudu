@@ -93,7 +93,7 @@ function localizeEnglishLanding(html: string, page: LandingPageKey) {
       name: title,
       description: seo.description,
       inLanguage: 'en',
-      isPartOf: { '@id': siteOrigin + '/#website' },
+      isPartOf: { '@id': siteOrigin + '/en/#website' },
     },
     {
       '@type': 'BreadcrumbList',
