@@ -27,6 +27,14 @@ export function subscribeTabSync(
   close: () => void;
 } {
   let channel: BroadcastChannel | null = null;
+  let lastFullResetEpoch: string | undefined;
+  const receive = (event: TabSyncEvent) => {
+    if (event.type === 'reset_all') {
+      if (lastFullResetEpoch === event.resetEpoch) return;
+      lastFullResetEpoch = event.resetEpoch;
+    }
+    onEvent(event);
+  };
 
   const isValidEvent = (data: unknown): data is TabSyncEvent => {
     if (!data || typeof data !== 'object') return false;
@@ -45,7 +53,7 @@ export function subscribeTabSync(
       channel = new BroadcastChannel(CHANNEL_NAME);
       channel.onmessage = (msg) => {
         if (isValidEvent(msg.data)) {
-          onEvent(msg.data);
+          receive(msg.data);
         }
       };
     } catch {
@@ -58,7 +66,7 @@ export function subscribeTabSync(
     try {
       const parsed: unknown = JSON.parse(e.newValue);
       if (isValidEvent(parsed)) {
-        onEvent(parsed);
+        receive(parsed);
       }
     } catch {
       // Игнорируем некорректный JSON в служебном сигнале.

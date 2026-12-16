@@ -26,13 +26,16 @@ function safeWrite(key: string, track: TrackId): void {
   }
 }
 
-function safeRemove(key: string): void {
+function safeRemove(key: string): boolean {
   try {
-    if (typeof window === 'undefined' || !window.sessionStorage) return;
+    if (typeof window === 'undefined') return true;
     window.sessionStorage.removeItem(key);
-  } catch {
-    // Ignore storage errors in restricted browsing modes.
-  }
+    return window.sessionStorage.getItem(key) === null;
+  } catch { return false; }
+}
+
+export function clearTrackIntents(): boolean {
+  return [PENDING_TRACK_KEY, CONTEXT_TRACK_KEY, DEMO_TRACK_KEY].map(safeRemove).every(Boolean);
 }
 
 export function setPendingWorkspaceTrack(track: TrackId): void {

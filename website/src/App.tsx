@@ -37,6 +37,7 @@ import {
   type StorageMeta,
 } from './storage/personalDb';
 import { createSenderId, subscribeTabSync } from './storage/tabSync';
+import { clearLocalContext } from './storage/localReset';
 import { useSectionLanguageHash } from './i18n/sectionAnchor';
 import { SectionStrip } from './components/SectionStrip';
 import {
@@ -129,6 +130,14 @@ export function App() {
     return pendingWorkspaceTrackRef.current;
   }, []);
 
+  const resetTabState = useCallback(() => {
+    pendingWorkspaceTrackRef.current = null;
+    hasExplicitDemoTrackRef.current = false;
+    setDemoInput(localizedDemoInput());
+    setJournalDrafts({});
+    return clearLocalContext();
+  }, []);
+
   const reloadFromStorage = useCallback(async () => {
     const seq = ++loadSeqRef.current;
     const now = Date.now();
@@ -157,7 +166,11 @@ export function App() {
           Date.now(),
           { expectedResetEpoch: result.meta.resetEpoch },
         );
-        if (seq === loadSeqRef.current && saved.status === 'saved') {
+        if (seq !== loadSeqRef.current) return;
+        if (saved.status === 'reset_conflict') {
+          nextSnapshot = saved.latestSnapshot;
+          nextMeta = saved.latestMeta;
+        } else if (saved.status === 'saved') {
           nextSnapshot = saved.snapshot;
           nextMeta = saved.meta;
           tabSyncRef.current?.publish('updated', saved.meta.resetEpoch, saved.meta.revision);
@@ -230,6 +243,7 @@ export function App() {
     void reloadFromStorage();
 
     const sync = subscribeTabSync(senderIdRef.current, (event) => {
+      if (event.type === 'reset_all') resetTabState();
       if (
         event.resetEpoch !== storageMetaRef.current.resetEpoch ||
         event.revision > storageMetaRef.current.revision
@@ -243,7 +257,7 @@ export function App() {
       sync.close();
       tabSyncRef.current = null;
     };
-  }, [reloadFromStorage]);
+  }, [reloadFromStorage, resetTabState]);
 
   // Обновление времени счётчика и синхронизация с другими вкладками при возврате на вкладку
   useEffect(() => {
@@ -826,10 +840,11 @@ export function App() {
       acceptStoredSnapshot(res.snapshot, res.meta);
       setCorruptRawData(undefined);
       setStorageStatus('ready');
-      setStorageError(null);
+      const cleared = resetTabState();
+      setStorageError(cleared ? null : t('App.partialLocalReset'));
       setResetGeneration((g) => g + 1);
       tabSyncRef.current?.publish('reset_all', res.meta.resetEpoch, res.meta.revision);
-      return true;
+      return cleared;
     }
     setStorageError(res.reason);
     return false;
