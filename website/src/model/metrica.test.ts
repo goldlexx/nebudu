@@ -1,19 +1,24 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createMetrica, metricaConsentKey } from '../metrica.ts';
+import { createMetrica, metricaConsentKey, metricaSessionDenialKey } from '../metrica.ts';
 
-function fixture(referrer = '') {
+function fixture(referrer = '', values = new Map<string, string>(), session = new Map<string, string>(), failures = { set: false, remove: false }) {
   const location = new URL('https://xn--90agb5a6ab.xn--p1ai/');
   const scripts: Array<{ onload?: () => void; remove(): void }> = [];
   const commands: unknown[][] = [];
-  const values = new Map<string, string>();
   const metrica = createMetrica(12345, {
     location,
     get localStorage() {
       return {
         getItem: (key: string) => values.get(key) ?? null,
-        setItem: (key: string, value: string) => { values.set(key, value); },
+        setItem: (key: string, value: string) => { if (failures.set) throw new Error('blocked'); values.set(key, value); },
+        removeItem: (key: string) => { if (failures.remove) throw new Error('blocked'); values.delete(key); },
       };
+    },
+    sessionStorage: {
+      getItem: (key: string) => session.get(key) ?? null,
+      setItem: (key: string, value: string) => { session.set(key, value); },
+      removeItem: (key: string) => { session.delete(key); },
     },
     ym: (...args: unknown[]) => { commands.push(args); },
   }, {
@@ -182,4 +187,32 @@ test('does not load analytics on arbitrary, duplicate or unsafe campaign paramet
     assert.equal(scripts.length, 0, search);
     assert.deepEqual(commands, []);
   }
+});
+
+test('withdrawal removes stale permission when storing refusal fails', () => {
+  const values = new Map([[metricaConsentKey, 'allowed']]);
+  const old = fixture('', values, new Map(), { set: true, remove: false });
+  old.metrica.sync();
+  old.scripts[0].onload?.();
+  old.metrica.setConsent('denied');
+  assert.equal(values.has(metricaConsentKey), false);
+  assert.deepEqual(old.commands.at(-1), [12345, 'destruct']);
+  const fresh = fixture('', values);
+  fresh.metrica.sync();
+  assert.equal(fresh.scripts.length, 0);
+});
+test('blocked persistent storage falls back to tab refusal and warns across reload', () => {
+  const values = new Map([[metricaConsentKey, 'allowed']]);
+  const session = new Map<string, string>();
+  const old = fixture('', values, session, { set: true, remove: true });
+  assert.equal(old.metrica.setConsent('denied'), 'denied');
+  assert.equal(old.metrica.hasStorageWarning(), true);
+  assert.equal(session.get(metricaSessionDenialKey), 'denied');
+  const fresh = fixture('', values, session);
+  fresh.metrica.sync();
+  assert.equal(fresh.scripts.length, 0);
+  assert.equal(fresh.metrica.hasStorageWarning(), true);
+  fresh.metrica.setConsent('denied');
+  assert.equal(fresh.metrica.hasStorageWarning(), false);
+  assert.equal(values.get(metricaConsentKey), 'denied');
 });

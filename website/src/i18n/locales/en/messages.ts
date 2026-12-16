@@ -36,6 +36,7 @@ export const en = {
   "AnalyticsConsent.terms": "Consent terms",
   "AnalyticsConsent.enabled": "You have allowed analytics.",
   "AnalyticsConsent.disabled": "Analytics is off.",
+  "AnalyticsConsent.storageWarning": "Analytics is off in this tab, but the browser could not reliably save your choice. Withdraw consent again or clear this site's data in your browser settings.",
   "AnalyticsConsent.allow": "Allow analytics",
   "AnalyticsConsent.withdraw": "Withdraw consent",
   "AnalyticsConsent.necessary": "Essential only",

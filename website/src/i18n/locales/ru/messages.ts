@@ -34,6 +34,7 @@ export const ru = {
   'AnalyticsConsent.terms': "Условия согласия",
   'AnalyticsConsent.enabled': "Вы разрешили аналитику.",
   'AnalyticsConsent.disabled': "Аналитика выключена.",
+  'AnalyticsConsent.storageWarning': "Аналитика выключена в этой вкладке, но браузер не смог надёжно сохранить выбор. Повторите отказ или очистите данные сайта в настройках браузера.",
   'AnalyticsConsent.allow': "Разрешить аналитику",
   'AnalyticsConsent.withdraw': "Отозвать согласие",
   'AnalyticsConsent.necessary': "Только необходимые",
