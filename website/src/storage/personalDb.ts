@@ -1,5 +1,6 @@
 import { t } from '../i18n/locale.ts';
 import {
+  PersonalValidationError,
   clearTrackData,
   createEmptySnapshot,
   migrateAndValidateSnapshot,
@@ -8,6 +9,16 @@ import {
   type PersonalSnapshotV1,
 } from '../model/personal.ts';
 import type { TrackId } from '../content/siteContent.ts';
+
+class StorageOperationError extends Error {}
+
+function storageErrorReason(error: unknown, fallback: string): string {
+  if (error instanceof StorageOperationError || error instanceof PersonalValidationError) return error.message;
+  const name = error && typeof error === 'object' && 'name' in error ? error.name : '';
+  if (name === 'QuotaExceededError') return t('personalDb.quotaExceeded');
+  if (name === 'SecurityError' || name === 'NotAllowedError' || name === 'InvalidStateError') return t('personalDb.accessDenied');
+  return fallback;
+}
 
 export const DB_NAME = 'nebudu-local-db';
 export const DB_VERSION = 1;
@@ -69,7 +80,7 @@ function normalizeMeta(raw: unknown): StorageMeta {
 function openDatabase(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     if (typeof window === 'undefined' || !('indexedDB' in window) || !window.indexedDB) {
-      reject(new Error(t('personalDb.noIndexedDb')));
+      reject(new StorageOperationError(t('personalDb.noIndexedDb')));
       return;
     }
 
@@ -77,7 +88,7 @@ function openDatabase(): Promise<IDBDatabase> {
     try {
       request = window.indexedDB.open(DB_NAME, DB_VERSION);
     } catch (err) {
-      reject(err instanceof Error ? err : new Error(t('personalDb.openIndexedDb')));
+      reject(err instanceof Error ? err : new StorageOperationError(t('personalDb.openIndexedDb')));
       return;
     }
 
@@ -90,9 +101,9 @@ function openDatabase(): Promise<IDBDatabase> {
 
     request.onsuccess = () => resolve(request.result);
     request.onerror = () =>
-      reject(request.error ?? new Error(t('personalDb.openStorage')));
+      reject(request.error ?? new StorageOperationError(t('personalDb.openStorage')));
     request.onblocked = () =>
-      reject(new Error(t('personalDb.blocked')));
+      reject(new StorageOperationError(t('personalDb.blocked')));
   });
 }
 
@@ -107,9 +118,7 @@ export async function loadPersonalSnapshot(
     return {
       status: 'unavailable',
       reason:
-        err instanceof Error
-          ? err.message
-          : t('personalDb.storageUnavailable'),
+        storageErrorReason(err, t('personalDb.storageUnavailable')),
     };
   }
 
@@ -130,11 +139,12 @@ export async function loadPersonalSnapshot(
           metaRes = reqMeta.result;
         };
         reqSnap.onerror = () =>
-          reject(reqSnap.error ?? new Error(t('personalDb.readData')));
+          reject(reqSnap.error ?? new StorageOperationError(t('personalDb.readData')));
         reqMeta.onerror = () =>
-          reject(reqMeta.error ?? new Error(t('personalDb.readMetadata')));
+          reject(reqMeta.error ?? new StorageOperationError(t('personalDb.readMetadata')));
         tx.oncomplete = () => resolve({ raw: snapRes, rawMeta: metaRes });
-        tx.onerror = () => reject(tx.error ?? new Error(t('personalDb.indexedDbRead')));
+        tx.onabort = () => reject(tx.error ?? new StorageOperationError(t('personalDb.loadFailed')));
+        tx.onerror = () => reject(tx.error ?? new StorageOperationError(t('personalDb.indexedDbRead')));
       },
     );
 
@@ -189,7 +199,7 @@ export async function loadPersonalSnapshot(
           isEmpty: true,
         };
       }
-      return { status: 'ready', snapshot: synced, meta, isEmpty: false };
+      return { status: 'ready', snapshot: migrated.snapshot, meta, isEmpty: false };
     }
 
     return { status: 'ready', snapshot: synced, meta, isEmpty: false };
@@ -197,9 +207,7 @@ export async function loadPersonalSnapshot(
     return {
       status: 'unavailable',
       reason:
-        err instanceof Error
-          ? err.message
-          : t('personalDb.loadFailed'),
+        storageErrorReason(err, t('personalDb.loadFailed')),
     };
   } finally {
     db.close();
@@ -218,9 +226,7 @@ export async function mutatePersonalSnapshot(
     return {
       status: 'error',
       reason:
-        err instanceof Error
-          ? err.message
-          : t('personalDb.cannotSave'),
+        storageErrorReason(err, t('personalDb.cannotSave')),
     };
   }
 
@@ -310,22 +316,22 @@ export async function mutatePersonalSnapshot(
 
           const putSnap = store.put(revalidated.snapshot, SNAPSHOT_KEY);
           const putMeta = store.put(nextMeta, META_KEY);
-          putSnap.onerror = () => reject(putSnap.error ?? new Error(t('personalDb.writeData')));
-          putMeta.onerror = () => reject(putMeta.error ?? new Error(t('personalDb.writeMetadata')));
+          putSnap.onerror = () => reject(putSnap.error ?? new StorageOperationError(t('personalDb.writeData')));
+          putMeta.onerror = () => reject(putMeta.error ?? new StorageOperationError(t('personalDb.writeMetadata')));
         } catch (err) {
           outcome = {
             status: 'error',
             reason:
-              err instanceof Error ? err.message : t('personalDb.validationFailed'),
+              storageErrorReason(err, t('personalDb.validationFailed')),
           };
           tx.abort();
         }
       };
 
       getSnapReq.onerror = () =>
-        reject(getSnapReq.error ?? new Error(t('personalDb.readBeforeWrite')));
+        reject(getSnapReq.error ?? new StorageOperationError(t('personalDb.readBeforeWrite')));
       getMetaReq.onerror = () =>
-        reject(getMetaReq.error ?? new Error(t('personalDb.readMetaBeforeWrite')));
+        reject(getMetaReq.error ?? new StorageOperationError(t('personalDb.readMetaBeforeWrite')));
 
       getSnapReq.onsuccess = () => {
         rawSnap = getSnapReq.result;
@@ -340,23 +346,22 @@ export async function mutatePersonalSnapshot(
 
       tx.oncomplete = () => {
         if (outcome) resolve(outcome);
+        else reject(new StorageOperationError(t('personalDb.saveFailed')));
       };
       tx.onabort = () => {
-        if (outcome) {
+        if (outcome && outcome.status !== 'saved') {
           resolve(outcome);
           return;
         }
-        reject(tx.error ?? new Error(t('personalDb.writeAborted')));
+        reject(tx.error ?? new StorageOperationError(t('personalDb.writeAborted')));
       };
-      tx.onerror = () => reject(tx.error ?? new Error(t('personalDb.writeTransaction')));
+      tx.onerror = () => reject(tx.error ?? new StorageOperationError(t('personalDb.writeTransaction')));
     });
   } catch (err) {
     return {
       status: 'error',
       reason:
-        err instanceof Error
-          ? err.message
-          : t('personalDb.saveFailed'),
+        storageErrorReason(err, t('personalDb.saveFailed')),
     };
   } finally {
     db.close();
@@ -382,9 +387,7 @@ export async function deleteAllPersonalData(): Promise<StorageDeleteAllResult> {
     return {
       status: 'error',
       reason:
-        err instanceof Error
-          ? err.message
-          : t('personalDb.cannotDelete'),
+        storageErrorReason(err, t('personalDb.cannotDelete')),
     };
   }
 
@@ -399,11 +402,11 @@ export async function deleteAllPersonalData(): Promise<StorageDeleteAllResult> {
       const store = tx.objectStore(STORE_NAME);
       const delReq = store.delete(SNAPSHOT_KEY);
       const putMeta = store.put(nextMeta, META_KEY);
-      delReq.onerror = () => reject(delReq.error ?? new Error(t('personalDb.deleteData')));
-      putMeta.onerror = () => reject(putMeta.error ?? new Error(t('personalDb.updateEpoch')));
+      delReq.onerror = () => reject(delReq.error ?? new StorageOperationError(t('personalDb.deleteData')));
+      putMeta.onerror = () => reject(putMeta.error ?? new StorageOperationError(t('personalDb.updateEpoch')));
       tx.oncomplete = () => resolve();
-      tx.onabort = () => reject(tx.error ?? new Error(t('personalDb.deletionAborted')));
-      tx.onerror = () => reject(tx.error ?? new Error(t('personalDb.deleteTransaction')));
+      tx.onabort = () => reject(tx.error ?? new StorageOperationError(t('personalDb.deletionAborted')));
+      tx.onerror = () => reject(tx.error ?? new StorageOperationError(t('personalDb.deleteTransaction')));
     });
 
     return {
@@ -415,7 +418,7 @@ export async function deleteAllPersonalData(): Promise<StorageDeleteAllResult> {
     return {
       status: 'error',
       reason:
-        err instanceof Error ? err.message : t('personalDb.deleteFailed'),
+        storageErrorReason(err, t('personalDb.deleteFailed')),
     };
   } finally {
     db.close();

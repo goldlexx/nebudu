@@ -94,6 +94,7 @@ export async function verifyBuild() {
     assert.ok(title && !seenTitles.has(title), `Duplicate or missing title on ${path}`);
     seenTitles.add(title);
     assert.ok(description && description.length <= 160, `Description missing or too long on ${path}`);
+    if (landingKey === 'smoke') assert.match(description, /Личные записи хранятся в браузере/);
     assert.ok(head.includes(`rel="canonical" href="${canonical}"`), path);
     assert.ok(head.includes(`property="og:url" content="${canonical}"`), path);
     assert.ok(sitemap.includes(`<loc>${canonical}</loc>`), path);
@@ -208,6 +209,10 @@ export async function verifyBuild() {
   assert.equal(elementOrder(ru).length, 41);
   assert.deepEqual(elementOrder(ru), elementOrder(en));
   assert.deepEqual(externalLinks(ru), externalLinks(en));
+  assert.match(article(ru), /sessionStorage/);
+  assert.match(article(en), /sessionStorage/);
+  assert.match(article(ru), /Полный сброс/);
+  assert.match(article(en), /A full website reset/);
   assert.doesNotMatch(article(ru), /\/delete\b/);
   assert.doesNotMatch(article(en), /\/delete\b/);
   assert.match(ru, /контактам, указанным в разделе 4/);

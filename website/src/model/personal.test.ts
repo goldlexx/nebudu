@@ -36,7 +36,7 @@ import {
   mutatePersonalSnapshot,
 } from '../storage/personalDb.ts';
 
-function createFakeIndexedDb(initialRecords: Record<string, unknown> = {}, failOpenWith?: Error) {
+function createFakeIndexedDb(initialRecords: Record<string, unknown> = {}, failOpenWith?: Error, abortBeforeCommit = false) {
   const stores = new Map<string, Map<string, unknown>>();
   stores.set(STORE_NAME, new Map(Object.entries(initialRecords)));
 
@@ -48,7 +48,8 @@ function createFakeIndexedDb(initialRecords: Record<string, unknown> = {}, failO
       if (!stores.has(name)) stores.set(name, new Map());
     },
     transaction: (storeName: string, _mode: string) => {
-      const storeMap = stores.get(storeName)!;
+      const committed = stores.get(storeName)!;
+      const storeMap = new Map(committed);
       let aborted = false;
       let pending = 0;
       const tx: Record<string, unknown> = {
@@ -69,6 +70,14 @@ function createFakeIndexedDb(initialRecords: Record<string, unknown> = {}, failO
             if (!aborted && pending === 0) {
               queueMicrotask(() => {
                 if (!aborted && typeof tx.oncomplete === 'function') {
+                  if (abortBeforeCommit && _mode === 'readwrite') {
+                    (tx.abort as () => void)();
+                    return;
+                  }
+                  if (_mode === 'readwrite') {
+                    committed.clear();
+                    for (const [key, value] of storeMap) committed.set(key, value);
+                  }
                   (tx.oncomplete as () => void)();
                 }
               });
@@ -478,6 +487,11 @@ describe('clock jumps, DST transitions, and durations over one year', () => {
     assert.equal(viewBack.elapsed.fullDays, 0);
     assert.equal(viewBack.elapsed.elapsedMs, 0);
     assert.equal(viewBack.ringRatio, 0);
+    assert.equal(viewBack.unlockedCount, 5);
+    assert.equal(viewBack.milestones.filter((m) => m.isNext).length, 1);
+    assert.equal(viewBack.milestones.find((m) => m.isNext)?.reached, false);
+    assert.equal(viewBack.nextMilestone?.id, viewBack.milestones.find((m) => !m.reached)?.id);
+    assert.ok(viewBack.milestones.filter((m) => m.reached).every((m) => !m.isNext && m.remainingDays === 0));
   });
 
   it('handles durations over one year (>365 days) cleanly', () => {
@@ -1158,5 +1172,38 @@ describe('personal reasons CRUD, independence, export, and deletion (stage 5)', 
     if (wiped.status === 'deleted') {
       assert.deepEqual(wiped.snapshot.tracks.drink.reasons, []);
     }
+  });
+});
+
+describe('late IndexedDB transaction abort', () => {
+  const originalWindow = globalThis.window;
+  afterEach(() => {
+    if (originalWindow === undefined) delete (globalThis as Record<string, unknown>).window;
+    else globalThis.window = originalWindow;
+  });
+  it('does not expose raw browser exceptions', async () => {
+    for (const name of ['QuotaExceededError', 'SecurityError', 'UnknownError']) {
+      const fake = createFakeIndexedDb({}, new DOMException('raw internal message', name));
+      (globalThis as unknown as Record<string, unknown>).window = { indexedDB: fake.indexedDB };
+      const result = await mutatePersonalSnapshot((cur) => cur);
+      assert.equal(result.status, 'error');
+      if (result.status === 'error') assert.doesNotMatch(result.reason, /raw internal message|QuotaExceededError|SecurityError|UnknownError/);
+    }
+  });
+  it('never reports a saved journal or deletion after a transaction abort', async () => {
+    const before = createEmptySnapshot();
+    const meta = { resetEpoch: 'epoch-test', revision: 3 };
+    const fake = createFakeIndexedDb({ [SNAPSHOT_KEY]: before, [META_KEY]: meta }, undefined, true);
+    (globalThis as unknown as Record<string, unknown>).window = { indexedDB: fake.indexedDB };
+    const now = Date.parse('2026-11-28T12:00:00Z');
+    const result = await mutatePersonalSnapshot((cur) => ({
+      ...cur,
+      tracks: { ...cur.tracks, smoke: upsertJournalEntry(cur.tracks.smoke, '2026-11-27', 'good', 'unsaved', now) },
+    }), now);
+    assert.equal(result.status, 'error');
+    assert.deepEqual(fake.stores.get(STORE_NAME)?.get(SNAPSHOT_KEY), before);
+    assert.deepEqual(fake.stores.get(STORE_NAME)?.get(META_KEY), meta);
+    assert.equal((await deleteAllPersonalData()).status, 'error');
+    assert.deepEqual(fake.stores.get(STORE_NAME)?.get(SNAPSHOT_KEY), before);
   });
 });

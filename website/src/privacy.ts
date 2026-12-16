@@ -2,6 +2,7 @@ import { detectVisibleSectionHash } from './i18n/sectionAnchor';
 import type { ThemePreference } from './model/personal';
 import { loadPersonalSnapshot, mutatePersonalSnapshot } from './storage/personalDb';
 import { createSenderId, subscribeTabSync } from './storage/tabSync';
+import { clearLocalContext } from './storage/localReset';
 import { applyTheme, getSystemTheme } from './theme';
 
 const PRIVACY_SECTIONS = ['general', 'telegram-bots', 'local-data', 'network', 'analytics', 'permissions', 'backups', 'medical', 'resources'] as const;
@@ -46,7 +47,10 @@ async function loadTheme() {
   button.disabled = false;
 }
 
-const sync = subscribeTabSync(createSenderId(), () => void loadTheme());
+const sync = subscribeTabSync(createSenderId(), (event) => {
+  if (event.type === 'reset_all') clearLocalContext();
+  void loadTheme();
+});
 media.addEventListener('change', updateTheme);
 window.addEventListener('pageshow', (event) => {
   if (event.persisted) void loadTheme();

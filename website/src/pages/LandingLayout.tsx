@@ -12,6 +12,7 @@ import { MobileDock } from '../sections/MobileDock';
 import { SosDialog } from '../sections/SosDialog';
 import { loadPersonalSnapshot, mutatePersonalSnapshot } from '../storage/personalDb';
 import { createSenderId, subscribeTabSync } from '../storage/tabSync';
+import { clearLocalContext } from '../storage/localReset';
 import { getContextTrack, setContextTrack, setPendingWorkspaceTrack } from '../storage/trackIntent';
 import { applyTheme, getSystemTheme } from '../theme';
 import { getCurrentLanguage, t } from '../i18n/locale.ts';
@@ -119,7 +120,8 @@ export function LandingLayout({
 
   useEffect(() => {
     void syncFromStorage();
-    const sync = subscribeTabSync(senderIdRef.current, () => {
+    const sync = subscribeTabSync(senderIdRef.current, (event) => {
+      if (event.type === 'reset_all') clearLocalContext();
       void syncFromStorage();
     });
     tabSyncRef.current = sync;

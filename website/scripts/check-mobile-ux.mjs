@@ -361,6 +361,35 @@ async function checkAuditScenarios(context) {
     await assertViewport(page);
   }
 
+  // 7. A full reset clears local context and analytics in both open tabs.
+  await page.goto(new URL('/#workspace/settings', url).href);
+  await page.locator('#toggleDeleteAllBtn').waitFor();
+  const second = await context.newPage();
+  try {
+    await second.goto(new URL('/#workspace/settings', url).href);
+    await second.locator('#toggleDeleteAllBtn').waitFor();
+    await second.waitForFunction(() => !document.querySelector('#toggleDeleteAllBtn')?.disabled);
+    const keys = ['nebudu.workspace-track-intent.v1', 'nebudu.context-track.v1', 'nebudu.demo-track.v1', 'nebudu.sos-timer.v1'];
+    for (const tab of [page, second]) {
+      await tab.evaluate((keys) => {
+        for (const key of keys) sessionStorage.setItem(key, 'drink');
+        localStorage.setItem('nebudu.analytics-consent.v1', 'allowed');
+      }, keys);
+    }
+    await page.locator('#toggleDeleteAllBtn').click();
+    await page.locator('#confirmDeleteAllBtn').click();
+    for (const tab of [page, second]) {
+      await tab.waitForFunction((keys) =>
+        keys.every(key => sessionStorage.getItem(key) === null) &&
+        localStorage.getItem('nebudu.analytics-consent.v1') === 'denied', keys);
+    }
+    await page.locator('#dataStatusMessage').waitFor();
+    await page.reload();
+    await page.waitForFunction(() => localStorage.getItem('nebudu.analytics-consent.v1') === 'denied');
+  } finally {
+    await second.close();
+  }
+
   assert.deepEqual(pageErrors, [], `Page errors: ${pageErrors.join('; ')}`);
   await page.close();
 }

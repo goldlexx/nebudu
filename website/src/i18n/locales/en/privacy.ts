@@ -84,7 +84,7 @@ export const privacyEn = `<p class="badge">
     <li>
       <strong>Website (небуду.рф):</strong> the demo counter runs only in memory until you reload the page.
       Your diary, notes, reasons, dates and progress in your personal space are stored locally in your
-      browser’s <code>IndexedDB</code>. Anyone using the same browser profile can see these entries. Your analytics preference is stored separately in <code>localStorage</code>.
+      browser’s <code>IndexedDB</code>. Anyone using the same browser profile can see these entries. Your analytics preference is stored separately in <code>localStorage</code>. The current tab’s <code>sessionStorage</code> temporarily stores the selected track, navigation context and support timer state. If saving an analytics refusal fails, it may also hold a refusal marker.
     </li>
   </ul>
 </section>
@@ -119,7 +119,7 @@ export const privacyEn = `<p class="badge">
   <p>
     If you choose “Essential only”, the site works in full without Metrica. You can change your choice
     or withdraw consent at any time using “Privacy settings” at the bottom of the page. Withdrawing
-    consent stops further collection.
+    consent turns off analytics. If the browser cannot save the refusal or remove old permission, the site disables analytics in the current tab and warns you to try again or clear the site’s data.
   </p>
   <p>
     For questions about data processing, contact <a href="mailto:me@juldashev.ru">me@juldashev.ru</a>
@@ -165,7 +165,7 @@ export const privacyEn = `<p class="badge">
   </p>
   <p>
     At any time, you can delete the entries for one track (“I DON'T SMOKE” or “I DON'T DRINK”),
-    delete all personal data in Settings, uninstall the app or clear the website’s data in your browser.
+    delete all personal data in Settings, uninstall the app or clear the website’s data in your browser. A full website reset clears entries, settings and temporary context in open tabs and withdraws analytics consent. A technical reset marker prevents stale records from returning; an analytics refusal marker may remain. Browser restrictions may prevent complete cleanup. Downloaded files, Telegram data and other browser profiles are unaffected.
   </p>
 </section>
 

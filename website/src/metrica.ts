@@ -1,6 +1,7 @@
 import { publicAnalyticsPaths, siteOrigin } from './i18n/paths.ts';
 
 export const metricaConsentKey = 'nebudu.analytics-consent.v1';
+export const metricaSessionDenialKey = 'nebudu.analytics-denial.v1';
 const publicPaths = new Set<string>(publicAnalyticsPaths);
 const publicHashes = new Set([
   '',
@@ -33,7 +34,8 @@ type CounterCommand = (id: number, method: string, ...args: unknown[]) => void;
 type CounterStub = CounterCommand & { a: IArguments[]; l: number };
 type CounterWindow = {
   location: Pick<Location, 'origin' | 'pathname' | 'search' | 'hash'>;
-  localStorage: Pick<Storage, 'getItem' | 'setItem'>;
+  localStorage: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
+  sessionStorage?: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
   ym?: CounterCommand;
 };
 type CounterDocument = {
@@ -73,9 +75,29 @@ export function createMetrica(id: number, browser: CounterWindow, page: CounterD
   let active = false;
   let storageFailed = false;
   let lastHitUrl: string | undefined;
+  const listeners = new Set<() => void>();
+  function hasSessionDenial() {
+    try { return browser.sessionStorage?.getItem(metricaSessionDenialKey) === 'denied'; }
+    catch { return false; }
+  }
+  function clearSessionDenial() {
+    try { browser.sessionStorage?.removeItem(metricaSessionDenialKey); } catch { /* fail closed */ }
+  }
+  function persistDenial(): boolean {
+    try {
+      browser.localStorage.setItem(metricaConsentKey, 'denied');
+      if (browser.localStorage.getItem(metricaConsentKey) === 'denied') return true;
+    } catch { /* try removing the old permission */ }
+    try {
+      browser.localStorage.removeItem(metricaConsentKey);
+      if (browser.localStorage.getItem(metricaConsentKey) !== 'allowed') return true;
+    } catch { /* storage may be blocked */ }
+    try { browser.sessionStorage?.setItem(metricaSessionDenialKey, 'denied'); } catch { /* in-memory refusal */ }
+    return false;
+  }
 
   function getConsent(): Consent | null {
-    if (storageFailed) return 'denied';
+    if (storageFailed || hasSessionDenial()) return 'denied';
     try {
       const value = browser.localStorage.getItem(metricaConsentKey);
       return value === 'allowed' || value === 'denied' ? value : null;
@@ -138,14 +160,28 @@ export function createMetrica(id: number, browser: CounterWindow, page: CounterD
 
   return {
     getConsent,
+    hasStorageWarning: () => storageFailed || hasSessionDenial(),
+    subscribe(listener: () => void) {
+      listeners.add(listener);
+      return () => { listeners.delete(listener); };
+    },
     setConsent(value: Consent) {
-      try {
-        browser.localStorage.setItem(metricaConsentKey, value);
-        storageFailed = false;
-      } catch {
-        storageFailed = true;
+      if (value === 'denied') {
+        storageFailed = !persistDenial();
+        if (!storageFailed) clearSessionDenial();
+      } else {
+        try {
+          browser.localStorage.setItem(metricaConsentKey, value);
+          if (browser.localStorage.getItem(metricaConsentKey) !== value) throw new Error('Consent was not stored');
+          clearSessionDenial();
+          storageFailed = hasSessionDenial();
+        } catch {
+          persistDenial();
+          storageFailed = true;
+        }
       }
       sync();
+      for (const listener of listeners) listener();
       return getConsent();
     },
     sync,

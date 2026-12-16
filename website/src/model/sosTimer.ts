@@ -107,17 +107,16 @@ let intervalId: number | null = null;
 let listenersAttached = false;
 const listeners = new Set<() => void>();
 
-function persistState(state: SosTimerState) {
+function persistState(state: SosTimerState): boolean {
   try {
-    if (typeof window === 'undefined' || !window.sessionStorage) return;
+    if (typeof window === 'undefined') return true;
     if (state.status === 'idle') {
       window.sessionStorage.removeItem(SOS_TIMER_STORAGE_KEY);
     } else {
       window.sessionStorage.setItem(SOS_TIMER_STORAGE_KEY, serializeSosTimerState(state));
     }
-  } catch {
-    // Ignore storage errors in restricted browsing modes.
-  }
+    return state.status !== 'idle' || window.sessionStorage.getItem(SOS_TIMER_STORAGE_KEY) === null;
+  } catch { return false; }
 }
 
 function notifyListeners() {
@@ -204,11 +203,13 @@ function pauseSharedTimer() {
   notifyListeners();
 }
 
-function resetSharedTimer() {
+export function resetSharedTimer(): boolean {
+  hydrated = true;
   currentState = resetSosTimerState();
-  persistState(currentState);
+  const cleared = persistState(currentState);
   stopTicker();
   notifyListeners();
+  return cleared;
 }
 
 function subscribe(listener: () => void) {

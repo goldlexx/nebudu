@@ -9,9 +9,15 @@ export function AnalyticsConsent() {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [consent, setConsent] = useState<ReturnType<NonNullable<typeof metrica>['getConsent']>>(null);
 
+  const [storageWarning, setStorageWarning] = useState(false);
+
   useEffect(() => {
     if (!counter) return;
-    const update = () => setConsent(counter.getConsent());
+    const update = () => {
+      setConsent(counter.getConsent());
+      setStorageWarning(counter.hasStorageWarning());
+    };
+    const unsubscribe = counter.subscribe(update);
     const openFromLink = () => {
       const dialog = dialogRef.current;
       if (window.location.hash === '#analytics-settings' && dialog && !dialog.open) {
@@ -28,6 +34,7 @@ export function AnalyticsConsent() {
     update();
     openFromLink();
     return () => {
+      unsubscribe();
       window.removeEventListener('storage', onStorage);
       window.removeEventListener('pageshow', update);
       window.removeEventListener('hashchange', openFromLink);
@@ -75,7 +82,7 @@ export function AnalyticsConsent() {
               terms: <a key="terms" href={localeHref(getCurrentLanguage(), 'privacy', '#analytics')}>{t('AnalyticsConsent.terms')}</a>,
             })}
           </p>
-          <p role="status">{consent === 'allowed' ? t('AnalyticsConsent.enabled') : t('AnalyticsConsent.disabled')}</p>
+          <p role="status">{storageWarning ? t('AnalyticsConsent.storageWarning') : consent === 'allowed' ? t('AnalyticsConsent.enabled') : t('AnalyticsConsent.disabled')}</p>
           <div className="btns">
             <button type="button" className="btn" onClick={() => counter && setConsent(counter.setConsent('allowed'))}>{t('AnalyticsConsent.allow')}</button>
             <button type="button" className="btn" onClick={() => counter && setConsent(counter.setConsent('denied'))}>
