@@ -8,6 +8,8 @@ import {
 } from '../content/siteContent.ts';
 import { pluralizeDays } from './demo.ts';
 
+export class PersonalValidationError extends Error {}
+
 export type ThemePreference = 'system' | 'light' | 'dark';
 export type JournalMood = 'good' | 'hard' | 'slip';
 
@@ -478,7 +480,7 @@ export function applyStartCorrection<T extends SmokeTrackStateV1 | DrinkTrackSta
 ): T {
   const startMs = Date.parse(newStartedAtIso);
   if (!Number.isFinite(startMs) || startMs > nowMs) {
-    throw new Error(t('personal.futureCorrection'));
+    throw new PersonalValidationError(t('personal.futureCorrection'));
   }
   const preview = previewStartCorrection(trackState, newStartedAtIso, nowMs);
   return {
@@ -518,7 +520,7 @@ export function restartTrackCounter<T extends SmokeTrackStateV1 | DrinkTrackStat
 ): T {
   const restartMs = Date.parse(restartAtIso);
   if (!Number.isFinite(restartMs) || restartMs > nowMs) {
-    throw new Error(t('personal.futureRestart'));
+    throw new PersonalValidationError(t('personal.futureRestart'));
   }
 
   const prevStartedAt = trackState.counter.startedAt;
@@ -527,7 +529,7 @@ export function restartTrackCounter<T extends SmokeTrackStateV1 | DrinkTrackStat
   if (prevStartedAt !== null) {
     const prevStartMs = Date.parse(prevStartedAt);
     if (Number.isFinite(prevStartMs) && restartMs < prevStartMs) {
-      throw new Error(t('personal.restartBeforeStart'));
+      throw new PersonalValidationError(t('personal.restartBeforeStart'));
     }
     const completed = computeElapsed(prevStartedAt, restartMs).fullDays;
     const archived: AttemptRecord = {
@@ -815,17 +817,17 @@ export function upsertJournalEntry<T extends SmokeTrackStateV1 | DrinkTrackState
   nowMs: number,
 ): T {
   if (!isValidLocalDateKey(dateKey)) {
-    throw new Error(t('personal.invalidJournalDate'));
+    throw new PersonalValidationError(t('personal.invalidJournalDate'));
   }
   if (isFutureLocalDateKey(dateKey, nowMs)) {
-    throw new Error(t('personal.futureJournalDate'));
+    throw new PersonalValidationError(t('personal.futureJournalDate'));
   }
   if (mood !== 'good' && mood !== 'hard' && mood !== 'slip') {
-    throw new Error(t('personal.invalidMood'));
+    throw new PersonalValidationError(t('personal.invalidMood'));
   }
   const normalizedNote = rawNote.trim();
   if (normalizedNote.length > JOURNAL_NOTE_MAX_LENGTH) {
-    throw new Error(t('personal.noteTooLong', { JOURNAL_NOTE_MAX_LENGTH }));
+    throw new PersonalValidationError(t('personal.noteTooLong', { JOURNAL_NOTE_MAX_LENGTH }));
   }
 
   // Запись срыва меняет только дневник и не сбрасывает счётчик автоматически.
@@ -880,10 +882,10 @@ export function areReasonsEqual(a: readonly string[], b: readonly string[]): boo
 export function normalizeReasonText(rawText: string): string {
   const trimmed = rawText.trim();
   if (!trimmed) {
-    throw new Error(t('personal.emptyReason'));
+    throw new PersonalValidationError(t('personal.emptyReason'));
   }
   if (trimmed.length > REASON_MAX_LENGTH) {
-    throw new Error(t('personal.reasonTooLong', { REASON_MAX_LENGTH }));
+    throw new PersonalValidationError(t('personal.reasonTooLong', { REASON_MAX_LENGTH }));
   }
   return trimmed;
 }
@@ -894,7 +896,7 @@ export function addPersonalReason<T extends SmokeTrackStateV1 | DrinkTrackStateV
 ): T {
   const normalized = normalizeReasonText(rawText);
   if (trackState.reasons.includes(normalized)) {
-    throw new Error(t('personal.duplicateReason'));
+    throw new PersonalValidationError(t('personal.duplicateReason'));
   }
   return {
     ...trackState,
@@ -908,12 +910,12 @@ export function updatePersonalReason<T extends SmokeTrackStateV1 | DrinkTrackSta
   rawText: string,
 ): T {
   if (!Number.isInteger(index) || index < 0 || index >= trackState.reasons.length) {
-    throw new Error(t('personal.reasonNotFound'));
+    throw new PersonalValidationError(t('personal.reasonNotFound'));
   }
   const normalized = normalizeReasonText(rawText);
   const duplicateIndex = trackState.reasons.indexOf(normalized);
   if (duplicateIndex !== -1 && duplicateIndex !== index) {
-    throw new Error(t('personal.duplicateReason'));
+    throw new PersonalValidationError(t('personal.duplicateReason'));
   }
   const nextReasons = [...trackState.reasons];
   nextReasons[index] = normalized;
@@ -928,7 +930,7 @@ export function deletePersonalReason<T extends SmokeTrackStateV1 | DrinkTrackSta
   index: number,
 ): T {
   if (!Number.isInteger(index) || index < 0 || index >= trackState.reasons.length) {
-    throw new Error(t('personal.reasonNotFound'));
+    throw new PersonalValidationError(t('personal.reasonNotFound'));
   }
   return {
     ...trackState,

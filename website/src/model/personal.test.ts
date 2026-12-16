@@ -1181,6 +1181,15 @@ describe('late IndexedDB transaction abort', () => {
     if (originalWindow === undefined) delete (globalThis as Record<string, unknown>).window;
     else globalThis.window = originalWindow;
   });
+  it('does not expose raw browser exceptions', async () => {
+    for (const name of ['QuotaExceededError', 'SecurityError', 'UnknownError']) {
+      const fake = createFakeIndexedDb({}, new DOMException('raw internal message', name));
+      (globalThis as unknown as Record<string, unknown>).window = { indexedDB: fake.indexedDB };
+      const result = await mutatePersonalSnapshot((cur) => cur);
+      assert.equal(result.status, 'error');
+      if (result.status === 'error') assert.doesNotMatch(result.reason, /raw internal message|QuotaExceededError|SecurityError|UnknownError/);
+    }
+  });
   it('never reports a saved journal or deletion after a transaction abort', async () => {
     const before = createEmptySnapshot();
     const meta = { resetEpoch: 'epoch-test', revision: 3 };
