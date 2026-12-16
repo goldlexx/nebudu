@@ -393,8 +393,10 @@ export function computePersonalProgress(
     }
   }
 
+  const isReached = (m: (typeof MILESTONES)[number]) =>
+    hasStarted && (Boolean(trackState.achievements[m.id]) || fullDays >= m.days);
   const nextMilestone = hasStarted
-    ? (MILESTONES.find((m) => m.days > fullDays) ?? null)
+    ? (MILESTONES.find((m) => !isReached(m)) ?? null)
     : MILESTONES[0];
   const remainingToNextDays = hasStarted
     ? nextMilestone
@@ -409,12 +411,12 @@ export function computePersonalProgress(
         : 1;
 
   const firstUnreachedIndex = hasStarted
-    ? MILESTONES.findIndex((m) => fullDays < m.days)
+    ? MILESTONES.findIndex((m) => !isReached(m))
     : -1;
 
   const startedAtMs = startedAt ? Date.parse(startedAt) : Number.NaN;
   const milestones = MILESTONES.map((m, index) => {
-    const reached = hasStarted && (Boolean(trackState.achievements[m.id]) || fullDays >= m.days);
+    const reached = isReached(m);
     return {
       id: m.id,
       days: m.days,
@@ -423,7 +425,7 @@ export function computePersonalProgress(
       isNext: hasStarted && index === firstUnreachedIndex,
       // Показываем момент достижения порога, даже если браузер сохранил отметку позже.
       reachedAt: reached ? new Date(startedAtMs + m.days * MS_PER_DAY).toISOString() : null,
-      remainingDays: hasStarted ? Math.max(0, m.days - fullDays) : m.days,
+      remainingDays: reached ? 0 : hasStarted ? Math.max(0, m.days - fullDays) : m.days,
     };
   });
 

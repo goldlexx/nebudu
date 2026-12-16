@@ -134,6 +134,7 @@ export async function loadPersonalSnapshot(
         reqMeta.onerror = () =>
           reject(reqMeta.error ?? new Error(t('personalDb.readMetadata')));
         tx.oncomplete = () => resolve({ raw: snapRes, rawMeta: metaRes });
+        tx.onabort = () => reject(tx.error ?? new Error(t('personalDb.loadFailed')));
         tx.onerror = () => reject(tx.error ?? new Error(t('personalDb.indexedDbRead')));
       },
     );
@@ -189,7 +190,7 @@ export async function loadPersonalSnapshot(
           isEmpty: true,
         };
       }
-      return { status: 'ready', snapshot: synced, meta, isEmpty: false };
+      return { status: 'ready', snapshot: migrated.snapshot, meta, isEmpty: false };
     }
 
     return { status: 'ready', snapshot: synced, meta, isEmpty: false };
@@ -340,9 +341,10 @@ export async function mutatePersonalSnapshot(
 
       tx.oncomplete = () => {
         if (outcome) resolve(outcome);
+        else reject(new Error(t('personalDb.saveFailed')));
       };
       tx.onabort = () => {
-        if (outcome) {
+        if (outcome && outcome.status !== 'saved') {
           resolve(outcome);
           return;
         }
